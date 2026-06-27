@@ -1,0 +1,154 @@
+"""Configuration settings for agent evaluations.
+
+This module provides centralized configuration management using Pydantic settings,
+supporting environment variables and .env file loading.
+"""
+
+from typing import Any
+
+from pydantic import AliasChoices, BaseModel, Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine.url import URL
+
+from aieng.llm_proxy_config import apply_project_llm_environment
+
+
+apply_project_llm_environment()
+
+
+class DatabaseConfig(BaseModel):
+    """Database connection configuration."""
+
+    driver: str = Field(
+        ...,
+        description="SQLAlchemy dialect (e.g., 'sqlite', 'postgresql', 'mysql+pymysql').",
+    )
+    username: str | None = Field(
+        default=None,
+        description="Database username. For SQLite or integrated authentication, this can be None.",
+    )
+    host: str | None = Field(default=None, description="Database host address or file path for SQLite.")
+    password: SecretStr | None = Field(
+        default=None,
+        description="Database password. For SQLite or integrated authentication, this can be None.",
+    )
+    port: int | None = Field(default=None, description="Database port number.")
+    database: str | None = Field(default=None, description="Database name or file path for SQLite.")
+    query: dict[str, Any] = Field(
+        default_factory=dict,
+        description="URL query parameters (e.g. {'mode': 'ro'} for read-only SQLite).",
+    )
+
+    def build_uri(self) -> str:
+        """Construct the SQLAlchemy connection URI safely using the official URL object.
+
+        This handles special character escaping in passwords automatically.
+
+        Returns
+        -------
+        str
+            The full database connection URI.
+        """
+        return URL.create(
+            drivername=self.driver,
+            username=self.username,
+            password=self.password.get_secret_value() if self.password else None,
+            host=self.host,
+            port=self.port,
+            database=self.database,
+            query=self.query,
+        ).render_as_string(hide_password=False)
+
+
+class Configs(BaseSettings):
+    """Central configuration for all agent evaluations.
+
+    This class automatically loads configuration values from environment variables
+    and a .env file. Service-specific fields are optional - agents validate
+    required fields at initialization.
+
+    Examples
+    --------
+    >>> from aieng.configs import Configs
+    >>> config = Configs()
+    >>> print(config.default_worker_model)
+    'gemini-2.5-flash'
+    """
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        env_ignore_empty=True,
+        env_nested_delimiter="__",
+        extra="ignore",
+    )
+
+    aml_db: DatabaseConfig | None = Field(
+        default=None,
+        description="Anti-Money Laundering database configuration. Used by the Fraud Investigation Agent.",
+    )
+
+    report_generation_db: DatabaseConfig | None = Field(
+        default=None,
+        description="Database configuration for the the Report Generation Agent.",
+    )
+
+    # === Core LLM Settings ===
+    openai_base_url: str = Field(
+        default="https://generativelanguage.googleapis.com/v1beta/openai/",
+        validation_alias=AliasChoices("LLM_PROXY_URL", "OPENAI_BASE_URL"),
+        description="Base URL for OpenAI-compatible API (defaults to Gemini endpoint).",
+    )
+    openai_api_key: SecretStr = Field(
+        validation_alias=AliasChoices("LLM_API_KEY", "GOOGLE_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY"),
+        description=(
+            "API key for OpenAI-compatible API "
+            "(accepts LLM_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY, or GOOGLE_API_KEY)."
+        ),
+    )
+    default_planner_model: str = Field(
+        default="gemini-2.5-pro",
+        description="Model name for planning/complex reasoning tasks.",
+    )
+    default_worker_model: str = Field(
+        default="gemini-2.5-flash",
+        description="Model name for worker/simple tasks.",
+    )
+    default_evaluator_model: str = Field(
+        default="gemini-2.5-pro",
+        description="Model name for LLM-as-judge evaluation tasks.",
+    )
+    default_temperature: float = Field(
+        default=1.0,
+        ge=0.0,
+        le=2.0,
+        description="Default temperature for LLM generation. Lower values (0.0-0.3) produce more consistent outputs.",
+    )
+
+    # === Tracing (Langfuse) ===
+    langfuse_public_key: str | None = Field(
+        default=None,
+        pattern=r"^pk-lf-.*$",
+        description="Langfuse public key for tracing (must start with 'pk-lf-').",
+    )
+    langfuse_secret_key: SecretStr | None = Field(
+        default=None,
+        description="Langfuse secret key for tracing (must start with 'sk-lf-').",
+    )
+    langfuse_host: str = Field(
+        default="https://us.cloud.langfuse.com",
+        validation_alias="LANGFUSE_HOST",
+        description="Langfuse base URL.",
+    )
+
+    # Validators for the SecretStr fields
+    @field_validator("langfuse_secret_key")
+    @classmethod
+    def validate_langfuse_secret(cls, v: SecretStr | None) -> SecretStr | None:
+        """Validate that the Langfuse secret key starts with 'sk-lf-'."""
+        if v is not None and not v.get_secret_value().startswith("sk-lf-"):
+            raise ValueError("Langfuse secret key must start with 'sk-lf-'")
+        return v
+
+
+

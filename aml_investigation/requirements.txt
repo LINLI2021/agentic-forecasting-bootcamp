@@ -1,0 +1,15 @@
+gradio>=4.0
+click
+scikit-learn>=1.7.0
+langfuse>=3.10.3,<4.0
+google-adk>=1.31.1
+openai
+google-genai
+-e ./aieng-eval-agents
+pandas
+python-dotenv
+kagglehub
+sqlalchemy
+sqlglot
+ipykernel
+truststore

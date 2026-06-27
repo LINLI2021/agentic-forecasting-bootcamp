@@ -1,0 +1,83 @@
+digraph AML_Evaluator_System_Code_Accurate {
+    rankdir=LR;
+    newrank=true;
+    splines=true;
+    nodesep=0.35;
+    ranksep=0.65;
+
+    graph [fontname="Segoe UI", bgcolor="white", pad=0.12];
+    node [fontname="Segoe UI", fontsize=12, color="#000000", penwidth=1.5];
+    edge [fontname="Segoe UI", fontsize=10, color="#333333", arrowsize=0.85];
+
+    GUI [label="GUI", shape=box, style="rounded,filled", fillcolor="#cfe8cf"];
+    EvalCLI [label="Evaluation CLI Runner", shape=box, style="rounded,filled", fillcolor="#cfe8cf", color="#000000", penwidth=1.5];
+    SkillCLI [label="Skill Consolidation CLI Runner", shape=box, style="rounded,filled", fillcolor="#cfe8cf"];
+
+    EvalWorkflow [label="Evaluation Orchestrator", shape=box, style="rounded,filled", fillcolor="#f8c7c7", color="#000000", penwidth=1.5];
+    Investigator [label="Investigator Agent", shape=box, style="rounded,filled", fillcolor="#f8c7c7", color="#000000", penwidth=1.5];
+    Critic [label="Critique Memo Agent", shape=box, style="rounded,filled", fillcolor="#f8c7c7"];
+    Consolidator [label="Skill Consolidator Agent", shape=box, style="rounded,filled", fillcolor="#f8c7c7"];
+    Human [label="Human Review /\nApply Approved Updates", shape=box, style="rounded,filled", fillcolor="#fff3cd", color="#b58900", penwidth=1.7];
+
+    QueryTools [label="Query Tools", shape=box, style="rounded,filled", fillcolor="#ffe0b2", color="#000000", penwidth=1.5];
+    ReportTools [label="Report Tools", shape=box, style="rounded,filled", fillcolor="#ffe0b2"];
+    EvalTools [label="Validation Agent +\nEvaluation Hooks", shape=box, style="rounded,filled", fillcolor="#ffe0b2", color="#000000", penwidth=1.5];
+    MemoTools [label="Memo Tools", shape=box, style="rounded,filled", fillcolor="#ffe0b2"];
+    SkillTools [label="Skill Tools", shape=box, style="rounded,filled", fillcolor="#ffe0b2"];
+
+    Database [label="AML Database", shape=cylinder, style="filled", fillcolor="#e3e3e3", color="#000000", penwidth=1.5];
+    Reports [label="Reports", shape=folder, style="filled", fillcolor="#bfe3ff"];
+    TraceStore [label="Trace Store /\nObservability", shape=ellipse, style="filled", fillcolor="#e3e3e3", color="#000000", penwidth=1.5];
+    Memos [label="Critique Memos", shape=folder, style="filled", fillcolor="#f6bfd1"];
+    Skills [label="Skills /\nPrompts", shape=folder, style="filled", fillcolor="#d8ccff"];
+
+    { rank=same; GUI; EvalCLI; SkillCLI; }
+    { rank=same; EvalWorkflow; Investigator; Critic; Consolidator; Human; }
+    { rank=same; QueryTools; ReportTools; EvalTools; MemoTools; SkillTools; }
+    { rank=same; Database; Reports; TraceStore; Memos; Skills; }
+
+    GUI -> EvalCLI [style=invis, weight=400];
+    EvalCLI -> SkillCLI [style=invis, weight=400];
+
+    EvalWorkflow -> Investigator [style=invis, weight=350];
+    Investigator -> Critic [style=invis, weight=350];
+    Critic -> Consolidator [style=invis, weight=350];
+    Consolidator -> Human [style=invis, weight=350];
+
+    QueryTools -> ReportTools [style=invis, weight=400];
+    ReportTools -> EvalTools [style=invis, weight=400];
+    EvalTools -> MemoTools [style=invis, weight=400];
+    MemoTools -> SkillTools [style=invis, weight=400];
+
+    Database -> Reports [style=invis, weight=400];
+    Reports -> TraceStore [style=invis, weight=400];
+    TraceStore -> Memos [style=invis, weight=400];
+    Memos -> Skills [style=invis, weight=400];
+    GUI -> Investigator [label="send user query"];
+    EvalCLI -> EvalWorkflow [label="start evaluation"];
+    EvalWorkflow -> Investigator [label="run cases"];
+    SkillCLI -> Consolidator [label="consolidate lessons"];
+
+    Investigator -> QueryTools [label="invoke"];
+    QueryTools -> Database [label="query AML data"];
+
+    Investigator -> EvalTools [label="prediction + trace"];
+    EvalTools -> Critic [label="failed case-trials only"];
+    EvalTools -> TraceStore [label="store traces"];
+    EvalTools -> ReportTools [label="provide evaluation results", constraint=false];
+
+    Critic -> MemoTools [label="write critique", constraint=false];
+    TraceStore -> Critic [label="read trace context", constraint=false];
+    MemoTools -> Memos [label="save memos"];
+    MemoTools -> ReportTools [label="memo metrics", constraint=false];
+
+    Memos -> SkillTools [label="read lessons"];
+    Consolidator -> SkillTools [label="draft updates", constraint=false];
+    SkillTools -> Skills [label="write skill updates"];
+    SkillTools -> ReportTools [label="skill summary", constraint=false];
+
+    ReportTools -> Reports [label="write report"];
+
+    Skills -> Human [label="validate generated skills", color="#b58900"];
+    Human -> EvalTools [label="manually apply approved updates", style=dashed, color="#b58900", constraint=false];
+}

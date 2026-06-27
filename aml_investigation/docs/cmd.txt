@@ -1,0 +1,7 @@
+
+
+python -m evaluator.cli evaluate --dataset-path data/tp_cases.jsonl --dataset-name aml-tp-orig --investigator-prompt-profile original --num-trials 1 --reliability-threshold 0.95 --disable-skill-validation
+
+python -m evaluator.cli evaluate --dataset-path data/tp_cases.jsonl --dataset-name aml-tp-opt --investigator-prompt-profile optimized --num-trials 1 --reliability-threshold 0.95 --enable-skill-validation
+
+python skill_consolidator/cli.py consolidate-skills --memo-dir memos/raw --skill-dir skills/aml_patterns --skill-consolidator-prompt-path prompts/skill_consolidator_prompt.md
