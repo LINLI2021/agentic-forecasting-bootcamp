@@ -32,7 +32,7 @@ The agent backbone supports two modes:
 
 A common decomposition is a Gemini-backed **Context Retrieval Agent** for search grounding and source-aware context, and a provider-flexible **Analyst Agent** for reasoning, code execution, and synthesis.
 
-**LLM routing.** Everything routes through the Vector proxy (`proxy.vectorinstitute.ai`) — there are no direct-Gemini sub-agents. Web search is a `search_web` tool backed by the proxy's `{"googleSearch": {}}` extension; code execution runs in an E2B sandbox (provider-independent); the analyst/reasoning model is auto-wrapped in `LiteLlm` pointing at the proxy. LLM Processes use the same proxy seam. See [`vector-llm-proxy.md`](vector-llm-proxy.md) for the full convention and the history of the proxy fixes that made this possible.
+**LLM routing.** Everything routes through the Vector proxy (`proxy.vectorinstitute.ai`) — there are no direct-Gemini sub-agents. Web search is a `search_web` tool backed by the proxy's `{"googleSearch": {}}` extension; code execution runs in an E2B sandbox (provider-independent); the analyst/reasoning model is auto-wrapped in `LiteLlm` pointing at the proxy. LLM Processes use the same proxy seam. For networks that require a corporate outbound hop, agent construction maps optional `WEB_PROXY_URL` configuration to the standard HTTP(S) proxy variables before clients are created. See [`vector-llm-proxy.md`](vector-llm-proxy.md) for the full convention and the history of the proxy fixes that made this possible.
 
 ## Extension ideas
 
@@ -41,7 +41,7 @@ The repository is a foundation. Each reference implementation's README ends with
 ### Deepen a reference implementation
 
 - **BoC live forecasting** — extend `meeting_schedule.yaml` with the Bank's published future dates and forecast each announcement the day before it happens: genuinely out-of-sample, and the honest test that backtest leakage precludes. Needs annual calendar maintenance.
-- **Reports as predictor context** — wire cutoff-filtered documents into the forecast prompt: BoC press releases / Monetary Policy Reports through the LLM-Process `user_prompt_suffix` or the `build_boc_news_config` retrieval seam, and the analogous food-CPI CFPR wiring (extraction already exists; mirror BoC's `PressReleaseStore`). Measure the lift over the quantitative-only baseline.
+- **Reports as predictor context** — the food-CPI reference now ships cutoff-filtered CFPR context through `DocumentStore` and the quantile-grid LLM-Process (`report_sources=["cfpr"]`), with a quantitative-only row for comparison. Extend the same pattern to additional document families, including BoC Monetary Policy Reports; use the existing BoC press-release store/retrieval seam and preserve publication-date cutoffs.
 - **Memory-augmented agent** — an agent that learns from its own resolved prediction errors over time; a generalization of the energy adaptive agent across use cases.
 
 ### Agent and analyst depth

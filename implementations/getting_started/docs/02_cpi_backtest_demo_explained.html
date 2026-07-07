@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CPI Gasoline Backtest — Code Walkthrough</title>
+  <style>
+    :root {
+      --ink:#18212b; --muted:#5b6874; --paper:#f5f3ec; --panel:#fffdf8;
+      --navy:#12304a; --blue:#176b87; --teal:#1d8a78; --gold:#d59a2f;
+      --rust:#b84e32; --rose:#e94560; --line:#d9d7cf; --code:#102536;
+      --shadow:0 14px 36px rgba(18,48,74,.10);
+    }
+    *{box-sizing:border-box} html{scroll-behavior:smooth}
+    body{margin:0;color:var(--ink);background:radial-gradient(circle at 8% 3%,rgba(213,154,47,.13),transparent 25rem),radial-gradient(circle at 92% 12%,rgba(29,138,120,.11),transparent 28rem),var(--paper);font:16px/1.65 "Segoe UI",system-ui,-apple-system,sans-serif}
+    a{color:var(--blue);text-underline-offset:3px} code,pre{font-family:Consolas,"SFMono-Regular",monospace} code{padding:.12rem .34rem;border-radius:4px;background:#e8eef0;font-size:.92em}
+    .hero{position:relative;overflow:hidden;padding:4.8rem max(1.4rem,calc((100vw - 1180px)/2)) 4.2rem;color:#fff;background:linear-gradient(125deg,#0d263b 0%,#14506b 55%,#177467 100%)}
+    .hero:after{content:"";position:absolute;width:30rem;height:30rem;right:-9rem;top:-18rem;border:1px solid rgba(255,255,255,.25);border-radius:50%;box-shadow:0 0 0 4rem rgba(255,255,255,.03),0 0 0 9rem rgba(255,255,255,.025)}
+    .eyebrow{margin:0 0 .8rem;color:#f2c76f;font-size:.78rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase}
+    h1{max-width:900px;margin:0;font-size:clamp(2.4rem,6vw,4.8rem);line-height:1.03;letter-spacing:-.045em}
+    .hero .lede{max-width:820px;margin:1.35rem 0 0;color:#d8e8ed;font-size:clamp(1.05rem,2vw,1.3rem)}
+    .hero-meta{display:flex;flex-wrap:wrap;gap:.65rem;margin-top:2rem}.pill{padding:.35rem .8rem;border:1px solid rgba(255,255,255,.28);border-radius:999px;background:rgba(255,255,255,.08);font-size:.86rem}
+    .layout{display:grid;grid-template-columns:250px minmax(0,860px);gap:3rem;max-width:1180px;margin:0 auto;padding:2.8rem 1.4rem 5rem}
+    nav{position:sticky;top:1.2rem;align-self:start;padding:1.2rem;border:1px solid var(--line);border-radius:14px;background:rgba(255,253,248,.9);box-shadow:var(--shadow);backdrop-filter:blur(8px)}
+    nav strong{display:block;margin-bottom:.55rem;color:var(--navy);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase}nav a{display:block;padding:.27rem 0;color:var(--muted);text-decoration:none;font-size:.89rem}nav a:hover{color:var(--rust)}
+    main{min-width:0}section{margin:0 0 4.2rem;scroll-margin-top:1.5rem}h2{margin:0 0 1rem;color:var(--navy);font-size:clamp(1.65rem,3vw,2.25rem);line-height:1.2;letter-spacing:-.025em}h3{margin:2rem 0 .6rem;color:var(--blue);font-size:1.22rem}p{margin:.6rem 0 1rem}.section-kicker{margin-bottom:.4rem;color:var(--rust);font-size:.76rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+    .card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin:1.2rem 0}.card{padding:1.15rem;border:1px solid var(--line);border-top:4px solid var(--teal);border-radius:11px;background:var(--panel);box-shadow:0 8px 20px rgba(18,48,74,.06)}.card:nth-child(2){border-top-color:var(--gold)}.card:nth-child(3){border-top-color:var(--rust)}.card h3{margin:0 0 .4rem;color:var(--navy);font-size:1rem}.card p{margin:0;color:var(--muted);font-size:.92rem}
+    .flow{display:grid;grid-template-columns:repeat(6,1fr);gap:.5rem;align-items:stretch;margin:1.4rem 0}.flow-step{position:relative;display:grid;place-items:center;min-height:94px;padding:.7rem;border-radius:10px;background:var(--navy);color:white;text-align:center;font-size:.8rem;line-height:1.35}.flow-step:not(:last-child):after{content:"→";position:absolute;z-index:2;right:-.64rem;color:var(--gold);font-size:1.15rem;font-weight:800}.flow-step span{display:block;color:#9fd9d1;font-size:.68rem}
+    .callout{margin:1.25rem 0;padding:1rem 1.15rem;border-left:5px solid var(--gold);border-radius:0 9px 9px 0;background:#fff7df}.callout.info{border-left-color:var(--blue);background:#eaf4f7}.callout.warn{border-left-color:var(--rust);background:#fff0e9}.callout strong{color:var(--navy)}
+    .code-block{margin:1rem 0 1.25rem;border-radius:11px;overflow:hidden;box-shadow:var(--shadow)}.code-label{padding:.5rem .9rem;color:#a9c7d2;background:#0a1c29;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}pre{margin:0;padding:1rem 1.1rem 1.2rem;overflow-x:auto;background:var(--code);color:#eaf3f5;font-size:.84rem;line-height:1.55;tab-size:4}pre code{padding:0;background:none;color:inherit;font-size:inherit}.kw{color:#f4b860}.str{color:#93d6bb}.name{color:#8dc7f2}.comment{color:#8da1ae}
+    table{width:100%;margin:1.2rem 0;border-collapse:collapse;border-radius:10px;overflow:hidden;background:var(--panel);box-shadow:0 5px 16px rgba(18,48,74,.05);font-size:.9rem}th,td{padding:.72rem .78rem;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}th{color:#fff;background:var(--navy);font-size:.76rem;letter-spacing:.04em;text-transform:uppercase}tr:last-child td{border-bottom:0}tbody tr:nth-child(even){background:#f5f8f7}
+    .output{padding:.9rem 1rem;border:1px dashed #9db0b8;border-radius:8px;background:#f3f7f7;color:#344853;font-family:Consolas,monospace;font-size:.84rem;white-space:pre-wrap}.formula{margin:1rem 0;padding:1rem;border:1px solid #bad4d2;border-radius:9px;background:#eef8f5;color:#154b44;text-align:center;font:1.05rem/1.5 Georgia,serif}.source-list li,li{margin:.4rem 0}.small{color:var(--muted);font-size:.88rem}.metric{font-size:2rem;font-weight:800;color:var(--teal);line-height:1}.metric-label{color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.07em}
+    footer{padding:2rem 1.4rem 3rem;color:var(--muted);text-align:center;font-size:.86rem}
+    @media(max-width:900px){.layout{grid-template-columns:1fr}nav{position:static;columns:2}nav strong{column-span:all}.card-grid{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.flow-step{min-height:auto}.flow-step:not(:last-child):after{content:"↓";right:50%;bottom:-.85rem;top:auto}}
+    @media(max-width:600px){nav{columns:1}.hero{padding-top:3.3rem}th,td{padding:.5rem}table{font-size:.79rem}}
+    @media print{body{background:#fff;font-size:11pt}.hero{padding:2rem;background:var(--navy)!important;print-color-adjust:exact}.layout{display:block;max-width:none;padding:1.5rem}nav{display:none}section,.card{break-inside:avoid}pre{white-space:pre-wrap}}
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <p class="eyebrow">Getting Started · Annotated Notebook Guide</p>
+    <h1>The CPI backtest, end to end</h1>
+    <p class="lede">A code-level walkthrough of <code>02_cpi_backtest_demo.ipynb</code>: YAML specs, cutoff-scoped origins, naive and AutoARIMA predictors, probabilistic payloads, CRPS scoring, diagnostics, protected evaluation, and result serialization.</p>
+    <div class="hero-meta"><span class="pill">301 monthly origins</span><span class="pill">2 predictors</span><span class="pill">continuous probabilistic forecasts</span><span class="pill">CRPS · lower is better</span></div>
+  </header>
+
+  <div class="layout">
+    <nav aria-label="Page contents">
+      <strong>On this page</strong>
+      <a href="#purpose">1. Purpose</a><a href="#flow">2. Execution flow</a><a href="#imports">3. Imports</a>
+      <a href="#data">4. Register data</a><a href="#spec">5. Load YAML spec</a><a href="#predictors">6. Predictors</a>
+      <a href="#backtest">7. Backtest loop</a><a href="#crps">8. CRPS</a><a href="#comparison">9. Compare results</a>
+      <a href="#plot">10. Plot construction</a><a href="#failures">11. Worst cases</a><a href="#eval">12. Protected eval</a>
+      <a href="#shelter">13. Shelter variant</a><a href="#serialize">14. YAML output</a><a href="#reference">15. API reference</a>
+      <a href="#nuances">16. Nuances</a><a href="#sources">17. Source map</a>
+    </nav>
+
+    <main>
+      <section id="purpose">
+        <p class="section-kicker">The experiment</p><h2>What the notebook demonstrates</h2>
+        <p>The notebook evaluates one-month-ahead forecasts for Canada’s gasoline CPI at every monthly origin from January 2000 through January 2025. Gasoline is deliberately awkward: abrupt price regimes expose where persistence and univariate time-series extrapolation fail.</p>
+        <div class="card-grid">
+          <article class="card"><div class="metric">301</div><div class="metric-label">candidate origins</div><p>Generated inclusively from the YAML start and end dates with monthly stride 1.</p></article>
+          <article class="card"><div class="metric">24</div><div class="metric-label">warmup observations</div><p>Every origin needs at least two years of cutoff-visible history.</p></article>
+          <article class="card"><div class="metric">h = 1</div><div class="metric-label">forecast horizon</div><p>One <code>MS</code> frequency step: the next month-start timestamp.</p></article>
+        </div>
+        <div class="callout info"><strong>Separation of responsibilities:</strong> <code>ForecastingTask</code> defines what to predict; <code>BacktestSpec</code> defines when to issue predictions; each <code>Predictor</code> defines how; the harness resolves and scores the answers.</div>
+      </section>
+
+      <section id="flow">
+        <p class="section-kicker">Mental model</p><h2>One origin through the pipeline</h2>
+        <div class="flow" role="img" aria-label="Backtest origin processing flow">
+          <div class="flow-step"><div><span>SPEC</span>origin date</div></div><div class="flow-step"><div><span>CONTEXT</span>cut off history</div></div>
+          <div class="flow-step"><div><span>PREDICTOR</span>forecast distribution</div></div><div class="flow-step"><div><span>RESOLVE</span>observed value</div></div>
+          <div class="flow-step"><div><span>SCORE</span>CRPS</div></div><div class="flow-step"><div><span>RESULT</span>append pair</div></div>
+        </div>
+        <p>This sequence repeats separately for the naive predictor and AutoARIMA. With 301 origins, AutoARIMA is fitted 301 times. The resulting <code>BacktestResult</code> keeps the spec, predictions, scores, metric, mean, run time, and skipped-origin count together.</p>
+      </section>
+
+      <section id="imports">
+        <p class="section-kicker">Cells 1, 3, 5, 7, 9, and 18</p><h2>Imports and their roles</h2>
+        <table><thead><tr><th>Name</th><th>Used for</th><th>Key behavior</th></tr></thead><tbody>
+          <tr><td><code>datetime</code>, <code>timezone</code></td><td>Current resolution cutoff.</td><td>Creates a timezone-aware current UTC time, then removes timezone metadata to match the project’s naive datetimes.</td></tr>
+          <tr><td><code>Path</code></td><td>Repository, cache, and spec paths.</td><td>Platform-safe path joining and file opening.</td></tr>
+          <tr><td><code>matplotlib.dates as mdates</code></td><td>Year ticks.</td><td><code>DateFormatter</code> controls labels; <code>YearLocator(2)</code> places ticks every two years.</td></tr>
+          <tr><td><code>matplotlib.pyplot as plt</code></td><td>Two-panel figure.</td><td>Creates axes, lines, scatter points, interval shading, legends, and display.</td></tr>
+          <tr><td><code>pandas as pd</code></td><td>Tables and timestamps.</td><td>Builds comparison frames, joins by forecast date, filters dates, and computes means.</td></tr>
+          <tr><td><code>yaml</code></td><td>Read specs and write results.</td><td><code>safe_load</code> parses trusted data types without arbitrary object construction; <code>dump</code> serializes the JSON-safe result dict.</td></tr>
+          <tr><td><code>DataService</code>, <code>SeriesMetadata</code>, <code>StatCanAdapter</code></td><td>Register gasoline and shelter.</td><td>Same adapter → store → cutoff path explained in the first notebook guide.</td></tr>
+          <tr><td><code>BacktestSpec</code></td><td>Validate the YAML.</td><td>A Pydantic model combining a task with origin window, stride, and warmup.</td></tr>
+          <tr><td><code>LastValuePredictor</code></td><td>Performance floor.</td><td>Repeats the latest visible value at every quantile.</td></tr>
+          <tr><td><code>DartsAutoARIMAPredictor</code></td><td>Probabilistic numerical baseline.</td><td>Fits Darts AutoARIMA and estimates quantiles from Monte Carlo samples.</td></tr>
+          <tr><td><code>backtest</code></td><td>Run both models.</td><td>Delegates to the shared evaluation loop, then packages a <code>BacktestResult</code>.</td></tr>
+          <tr><td><code>ForecastingTask</code></td><td>Create the shelter variant.</td><td>Defines a second target while reusing the original time window.</td></tr>
+        </tbody></table>
+        <div class="callout warn"><strong>Path correction:</strong> the notebook’s explanatory markdown mentions older shorthand paths such as <code>aieng.forecasting.methods.naive</code>. The executable imports are authoritative: <code>methods.baselines.naive</code> and <code>methods.numerical.darts_arima</code>.</div>
+      </section>
+
+      <section id="data">
+        <p class="section-kicker">Cell 3</p><h2>Register gasoline and shelter</h2>
+        <div class="code-block"><div class="code-label">Central pattern</div><pre><code>svc = DataService()
+gasoline_adapter = StatCanAdapter(
+    table_id=<span class="str">"18-10-0004-11"</span>,
+    member_filter={<span class="str">"GEO"</span>: <span class="str">"Canada"</span>,
+                   <span class="str">"Products and product groups"</span>: <span class="str">"Gasoline"</span>},
+    cache_dir=ROOT / <span class="str">"data"</span> / <span class="str">"statcan"</span>,
+)
+svc.register(<span class="str">"cpi_gasoline_canada"</span>, gasoline_adapter, SeriesMetadata(...))</code></pre></div>
+        <p><code>register</code> calls the adapter’s <code>fetch()</code>. The adapter reads <code>18100004-eng.zip</code>, filters the raw table, returns <code>timestamp</code>, <code>value</code>, and approximate <code>released_at</code>, and stores a defensive copy in memory. Shelter is pre-registered only so the final extension can run without repeating setup.</p>
+        <p><code>svc.summary()</code> reports metadata and full stored date ranges. These are cache-snapshot values; refreshing StatCan changes the row counts and end date.</p>
+      </section>
+
+      <section id="spec">
+        <p class="section-kicker">Cell 5</p><h2>Turn YAML into a validated specification</h2>
+        <div class="code-block"><div class="code-label">Notebook code</div><pre><code>spec_path = ROOT / <span class="str">"implementations"</span> / <span class="str">"getting_started"</span> / <span class="str">"specs"</span> / <span class="str">"cpi_gasoline_1m.yaml"</span>
+<span class="kw">with</span> spec_path.open() <span class="kw">as</span> f:
+    spec = BacktestSpec.model_validate(yaml.safe_load(f))
+
+origins = spec.origins()</code></pre></div>
+        <ol><li><code>Path.open()</code> returns a text file handle and the context manager closes it automatically.</li><li><code>yaml.safe_load(f)</code> creates nested Python dictionaries, lists, strings, and numbers.</li><li><code>BacktestSpec.model_validate(...)</code> recursively builds both <code>BacktestSpec</code> and its nested <code>ForecastingTask</code>, parses date strings as datetimes, and validates constraints.</li><li><code>origins()</code> calls <code>pd.date_range(start, end, freq="MS")</code> and applies <code>[::stride]</code>.</li></ol>
+        <table><thead><tr><th>Field</th><th>Current value</th><th>Operational meaning</th></tr></thead><tbody>
+          <tr><td><code>start</code> / <code>end</code></td><td>2000-01-01 / 2025-01-01</td><td>Both endpoints are included, producing 301 month-start origins.</td></tr>
+          <tr><td><code>stride</code></td><td>1</td><td>Use every monthly candidate.</td></tr><tr><td><code>warmup</code></td><td>24</td><td>Skip an origin if fewer than 24 target observations are visible at its cutoff.</td></tr>
+          <tr><td><code>horizons</code></td><td>[1]</td><td>One prediction per usable origin, for the next month.</td></tr><tr><td><code>payload_type</code></td><td>continuous (default)</td><td>Requires <code>ContinuousForecast</code> and selects CRPS.</td></tr>
+        </tbody></table>
+        <div class="output">Task:    cpi_gasoline_canada_1m
+Target:  cpi_gasoline_canada
+Horizon: 1 months
+Origins: 301 (2000-01-01 → 2025-01-01)
+Warmup:  24 observations</div>
+      </section>
+
+      <section id="predictors">
+        <p class="section-kicker">Cell 7</p><h2>Two predictors, two uncertainty stories</h2>
+        <h3><code>LastValuePredictor</code></h3>
+        <ol><li>Calls <code>context.get_series(target_series_id)</code>, which is already cutoff-filtered.</li><li>Takes <code>series_df["value"].iloc[-1]</code>.</li><li>Uses that same value as the point forecast and at all eleven standard quantiles.</li><li>Converts <code>MS</code> to a pandas offset and creates one <code>Prediction</code> per requested horizon.</li></ol>
+        <p>The resulting distribution has zero spread. For this degenerate ensemble, CRPS behaves like absolute error, making the baseline easy to interpret but poorly calibrated.</p>
+        <h3><code>DartsAutoARIMAPredictor(num_samples=500)</code></h3>
+        <ol><li>Retrieves the same cutoff-visible history.</li><li>Converts it to a Darts <code>TimeSeries</code>, filling missing monthly dates.</li><li>Creates and fits a fresh <code>AutoARIMA</code> at that origin.</li><li>Calls <code>model.predict(n=task.horizon, num_samples=500)</code>.</li><li>Extracts the 500 samples for each horizon, uses their median as the point forecast, and calculates eleven standard quantiles with NumPy.</li></ol>
+        <div class="callout"><strong>Compute implication:</strong> the model is fitted once per origin, not once for the whole backtest. This preserves honest expanding-history evaluation but makes the AutoARIMA run much slower than the naive run.</div>
+      </section>
+
+      <section id="backtest">
+        <p class="section-kicker">Cell 9</p><h2>What <code>backtest()</code> actually runs</h2>
+        <div class="code-block"><div class="code-label">Notebook code</div><pre><code>naive_results = backtest(predictor=naive_predictor, spec=spec, data_service=svc)
+arima_results = backtest(predictor=arima_predictor, spec=spec, data_service=svc)</code></pre></div>
+        <p>Both calls enter the shared <code>run_eval_loop</code>:</p>
+        <ol><li>Create <code>ForecastContext(store, as_of=origin)</code>. This is the predictor’s only data view.</li><li>Fetch the target through that context and enforce the 24-observation warmup.</li><li>Call <code>predictor.predict(task, context)</code>. The default allows two retries after the first failure—three total attempts—waiting two seconds between retries.</li><li>For each returned prediction, resolve the actual at <code>forecast_date</code>. Resolution deliberately queries the data service with today as <code>as_of</code>, not the historical origin.</li><li>Dispatch scoring from task payload type. Here continuous means CRPS.</li><li>Append prediction and score in parallel. Count an origin as skipped when warmup fails, prediction repeatedly fails, or no forecast date resolves.</li></ol>
+        <p><code>backtest</code> then computes <code>np.mean(scores)</code> and builds a validated <code>BacktestResult</code>. Its validator requires the prediction and score lists to have equal length.</p>
+        <div class="output">Predictor                       Origins  Skipped  Mean CRPS
+------------------------------------------------------------
+last_value_naive                    301        0    10.1083
+darts_autoarima                     301        0     8.4757</div>
+        <p class="small">These are the notebook’s saved results. AutoARIMA sampling and refitting can make later values differ slightly.</p>
+      </section>
+
+      <section id="crps">
+        <p class="section-kicker">Scoring internals</p><h2>How CRPS is computed here</h2>
+        <p>Continuous Ranked Probability Score compares the entire forecast distribution with the observed value. Lower is better: a good forecast is both centered near the outcome and appropriately sharp.</p>
+        <div class="formula">score = properscoring.crps_ensemble(actual, sorted forecast quantile values)</div>
+        <p>The project does not pass AutoARIMA’s original 500 Monte Carlo samples to the scorer. Each <code>Prediction</code> stores only eleven quantile values, and <code>_crps_for_prediction</code> treats those sorted values as a compact ensemble approximation.</p>
+        <div class="callout warn"><strong>Interpretation nuance:</strong> quantiles are not independent random samples. The implementation explicitly describes this as a reasonable approximation supported by the standard 0.05–0.95 grid. Comparisons are consistent across predictors because both use the same stored payload format.</div>
+      </section>
+
+      <section id="comparison">
+        <p class="section-kicker">Cell 11</p><h2>Reshape results into a per-date comparison</h2>
+        <div class="code-block"><div class="code-label">Notebook helper</div><pre><code><span class="kw">def</span> <span class="name">result_to_df</span>(result, label):
+    <span class="kw">return</span> pd.DataFrame({
+        <span class="str">"origin"</span>: [p.as_of.date() <span class="kw">for</span> p <span class="kw">in</span> result.predictions],
+        <span class="str">"forecast_date"</span>: [p.forecast_date.date() <span class="kw">for</span> p <span class="kw">in</span> result.predictions],
+        f<span class="str">"point_{label}"</span>: [p.payload.point_forecast <span class="kw">for</span> p <span class="kw">in</span> result.predictions],
+        f<span class="str">"crps_{label}"</span>: result.scores,
+    }).set_index(<span class="str">"forecast_date"</span>)</code></pre></div>
+        <ul><li>List comprehensions preserve prediction order.</li><li>The dynamic label creates predictor-specific column names.</li><li><code>set_index("forecast_date")</code> makes the resolution date the join key.</li><li><code>naive_df.join(..., how="inner")</code> retains only dates scored by both predictors.</li><li><code>crps_reduction = crps_naive - crps_arima</code>: positive means AutoARIMA improved; negative means it was worse.</li></ul>
+        <div class="formula">relative reduction = mean(CRPS<sub>naive</sub> − CRPS<sub>ARIMA</sub>) / mean(CRPS<sub>naive</sub>) × 100</div>
+        <p>The saved run reports a mean reduction of 1.6326 CRPS points, or 16.2% relative to the naive mean.</p>
+      </section>
+
+      <section id="plot">
+        <p class="section-kicker">Cell 13</p><h2>Build the two-panel diagnostic figure</h2>
+        <h3>Actual series</h3><p><code>svc.get_series(..., as_of=now)</code> retrieves every currently released gasoline observation. Filtering <code>timestamp &gt;= 2008-01-01</code> changes only the visible chart window.</p>
+        <h3>Prediction arrays</h3><p>List comprehensions extract forecast dates, medians, q10, q90, and scores. <code>quantiles.get(0.10, point_forecast)</code> provides a defensive fallback if a predictor omitted that quantile. Boolean masks and paired <code>zip</code> comprehensions trim all arrays consistently to the chart window.</p>
+        <h3>Top panel</h3><ul><li><code>plot</code> draws observed CPI.</li><li><code>fill_between(q10, q90)</code> shades the central 80% AutoARIMA interval.</li><li>Circles mark AutoARIMA medians; triangles mark naive points.</li><li>The legend interpolates each full-run mean CRPS.</li></ul>
+        <h3>Bottom panel</h3><p>Two score lines expose when errors spike. Dashed horizontal lines show full-run mean scores. Both axes use two-year ticks formatted as four-digit years. <code>gridspec_kw={"height_ratios": [3, 1]}</code> gives the forecast panel three times the vertical space.</p>
+      </section>
+
+      <section id="failures">
+        <p class="section-kicker">Cell 15</p><h2>Find the worst AutoARIMA origins</h2>
+        <div class="code-block"><div class="code-label">Notebook code</div><pre><code>worst = comparison.sort_values(<span class="str">"crps_arima"</span>, ascending=<span class="kw">False</span>).head(<span class="name">8</span>)
+worst_display = worst.reset_index().assign(
+    origin=<span class="kw">lambda</span> df: df[<span class="str">"origin"</span>].astype(str),
+    forecast_date=<span class="kw">lambda</span> df: df[<span class="str">"forecast_date"</span>].astype(str),
+)[[...selected columns...]]</code></pre></div>
+        <p>Descending sort puts the largest errors first; <code>head(8)</code> selects eight; <code>reset_index</code> turns forecast date back into a column; <code>assign</code> formats both dates for display; final bracket selection controls column order.</p>
+        <p>The saved output clusters around the 2008 collapse, the 2020 demand shock, and the 2022 surge and reversal. This is diagnostic evidence rather than proof that those events caused every error: the code merely ranks forecast misses, while the markdown supplies the economic interpretation.</p>
+      </section>
+
+      <section id="eval">
+        <p class="section-kicker">Cell 16 · commented out</p><h2>The protected evaluation path</h2>
+        <p>The code block is markdown, so running the notebook does not import <code>EvalSpec</code>, create a tracker, spend a run, or write <code>data/eval_runs.yaml</code>. If copied into a code cell, the path is:</p>
+        <ol><li>Parse and validate <code>cpi_gasoline_eval_2025.yaml</code>.</li><li><code>EvalTracker.runs_for(spec_id)</code> reads the local YAML counter, returning zero if no file exists.</li><li><code>evaluate</code> refuses the run if the tracked count is already at <code>max_runs</code>.</li><li>It calls the same <code>run_eval_loop</code> used by <code>backtest</code>.</li><li>Only after a successful loop, <code>tracker.record</code> increments the counter and writes the run timestamp.</li><li><code>EvalResult.run_number</code> records the resulting attempt number.</li></ol>
+        <div class="callout warn"><strong>Current spec/prose mismatch:</strong> prose says the origin window ends in March 2026, but the YAML sets <code>end: "2026-04-01"</code>. <code>EvalSpec.origins()</code> includes both endpoints, so the executable spec currently generates an April 2026 origin as well. With h=1, that predicts May 2026. The guide reports this behavior without changing the protected window.</div>
+        <div class="callout info"><strong>What the budget protects:</strong> the counter is keyed by <code>spec_id</code> in the selected local tracker file. It is not a remote identity service. Sharing or deleting tracker files changes the practical enforcement boundary.</div>
+      </section>
+
+      <section id="shelter">
+        <p class="section-kicker">Cell 18</p><h2>Reuse the machinery for Shelter</h2>
+        <p>The cell constructs a new <code>ForecastingTask</code> and <code>BacktestSpec</code> in Python. It swaps only the task identity and target series, while copying <code>start</code>, <code>end</code>, <code>stride</code>, and <code>warmup</code> from the gasoline spec.</p>
+        <p>Both existing predictor instances are reusable because they are task-driven: they read <code>task.target_series_id</code> and <code>task.frequency</code> at prediction time. The saved output shows much lower absolute CRPS for Shelter, but direct magnitudes across differently scaled and differently volatile targets should be interpreted cautiously.</p>
+        <div class="output">Target               Predictor             Mean CRPS
+-------------------------------------------------------
+Gasoline             Naive                    10.108
+Gasoline             AutoARIMA                 8.476
+Shelter              Naive                     0.728
+Shelter              AutoARIMA                 0.426</div>
+      </section>
+
+      <section id="serialize">
+        <p class="section-kicker">Cell 20</p><h2>Serialize the result to YAML</h2>
+        <div class="code-block"><div class="code-label">Notebook code</div><pre><code>result_dict = arima_results.model_dump(mode=<span class="str">"json"</span>)
+result_yaml = yaml.dump(result_dict, default_flow_style=<span class="kw">False</span>, allow_unicode=<span class="kw">True</span>)
+
+print(<span class="str">"\n"</span>.join(result_yaml.splitlines()[:<span class="name">35</span>]))
+print(<span class="str">"..."</span>)</code></pre></div>
+        <ul><li><code>model_dump(mode="json")</code> recursively converts Pydantic models, datetimes, and float-key dictionaries to JSON-compatible Python values.</li><li><code>yaml.dump(..., default_flow_style=False)</code> produces block-style YAML rather than compact braces.</li><li><code>allow_unicode=True</code> preserves Unicode characters.</li><li><code>splitlines()[:35]</code> previews only the first 35 lines; it does not truncate <code>result_yaml</code> itself.</li></ul>
+        <div class="callout"><strong>Timestamps:</strong> <code>as_of</code> is the historical information cutoff; <code>forecast_date</code> is the resolution target; <code>issued_at</code> is the wall-clock time when this notebook run generated that prediction. It is therefore normal for a prediction with <code>as_of=2000</code> to have <code>issued_at=2026</code>.</div>
+      </section>
+
+      <section id="reference">
+        <p class="section-kicker">Imported and inherited APIs</p><h2>Function and class reference</h2>
+        <table><thead><tr><th>API used</th><th>Returns</th><th>Relevant contract</th></tr></thead><tbody>
+          <tr><td><code>BacktestSpec.model_validate</code></td><td>Validated spec</td><td>Inherited Pydantic parser; recursively validates the nested task.</td></tr>
+          <tr><td><code>BacktestSpec.origins</code></td><td><code>list[datetime]</code></td><td>Explicit dates if provided; otherwise inclusive pandas frequency grid with stride.</td></tr>
+          <tr><td><code>Predictor.predict</code></td><td><code>list[Prediction]</code></td><td>One prediction per requested horizon; receives only cutoff-scoped context.</td></tr>
+          <tr><td><code>backtest</code></td><td><code>BacktestResult</code></td><td>Runs, resolves, scores, averages, and records skipped origins.</td></tr>
+          <tr><td><code>ForecastContext.get_series</code></td><td>DataFrame</td><td>Filters by effective release date at the origin.</td></tr>
+          <tr><td><code>ContinuousForecast</code></td><td>Validated payload</td><td>Point estimate plus quantile mapping with keys strictly between zero and one.</td></tr>
+          <tr><td><code>Prediction</code></td><td>Validated record</td><td>Predictor/task IDs, issued/as-of/forecast dates, payload, and optional metadata.</td></tr>
+          <tr><td><code>EvalTracker</code></td><td>Persistent count manager</td><td>Reads and writes a YAML file; directory must already exist.</td></tr>
+          <tr><td><code>evaluate</code></td><td><code>EvalResult</code></td><td>Budget check + shared evaluation loop + successful-run recording.</td></tr>
+          <tr><td><code>model_dump(mode="json")</code></td><td><code>dict</code></td><td>Inherited Pydantic serialization suitable for YAML dumping.</td></tr>
+        </tbody></table>
+      </section>
+
+      <section id="nuances">
+        <p class="section-kicker">Before adapting this notebook</p><h2>Important nuances and likely pitfalls</h2>
+        <ol>
+          <li><strong>Results are stochastic.</strong> AutoARIMA emits Monte Carlo samples and the notebook does not set a random seed, so quantiles, point forecasts, CRPS, and worst-origin ordering may shift slightly.</li>
+          <li><strong>Resolution is intentionally not cutoff-limited to the origin.</strong> A predictor sees only origin-time data; the scorer later queries currently available observations to learn what actually happened.</li>
+          <li><strong>The release calendar is approximate.</strong> StatCan’s adapter uses <code>timestamp + 21 days</code>, measured from month start, which can expose monthly CPI earlier than its real publication date.</li>
+          <li><strong>The YAML comment and executable count differ.</strong> The reference spec commentary mentions roughly 276 origins, but inclusive January 2000 through January 2025 contains 301, matching the notebook output.</li>
+          <li><strong>CRPS is approximated from stored quantiles.</strong> It does not score the original 500 Monte Carlo draws directly.</li>
+          <li><strong>The statsforecast warnings are dependency warnings.</strong> The saved output’s invalid-escape <code>SyntaxWarning</code> messages originate inside the installed package; the backtest still completes.</li>
+          <li><strong><code>ROOT</code> assumes notebook-directory CWD.</strong> <code>Path.cwd().resolve().parents[1]</code> is correct when the kernel starts in <code>implementations/getting_started</code>.</li>
+          <li><strong>Mean CRPS hides timing.</strong> The per-origin table and plot are essential because regime-shift failures are clustered rather than uniform.</li>
+        </ol>
+      </section>
+
+      <section id="sources">
+        <p class="section-kicker">Repository sources</p><h2>Source map</h2>
+        <ul class="source-list">
+          <li><a href="../02_cpi_backtest_demo.ipynb">The explained notebook</a></li>
+          <li><a href="../specs/cpi_gasoline_1m.yaml">Reference backtest YAML</a></li>
+          <li><a href="../specs/cpi_gasoline_eval_2025.yaml">Protected eval YAML</a></li>
+          <li><a href="../../../aieng-forecasting/aieng/forecasting/evaluation/backtest.py"><code>BacktestSpec</code>, loop, resolution, scoring, and <code>backtest</code></a></li>
+          <li><a href="../../../aieng-forecasting/aieng/forecasting/evaluation/eval.py"><code>EvalSpec</code>, <code>EvalTracker</code>, and <code>evaluate</code></a></li>
+          <li><a href="../../../aieng-forecasting/aieng/forecasting/evaluation/prediction.py">Forecast payload and prediction models</a></li>
+          <li><a href="../../../aieng-forecasting/aieng/forecasting/evaluation/task.py"><code>ForecastingTask</code></a></li>
+          <li><a href="../../../aieng-forecasting/aieng/forecasting/data/context.py"><code>ForecastContext</code></a></li>
+          <li><a href="../../../aieng-forecasting/aieng/forecasting/methods/baselines/naive.py"><code>LastValuePredictor</code></a></li>
+          <li><a href="../../../aieng-forecasting/aieng/forecasting/methods/numerical/darts_arima.py"><code>DartsAutoARIMAPredictor</code></a></li>
+          <li><a href="01_cpi_data_exploration_explained.html">Companion guide: CPI data exploration</a></li>
+        </ul>
+      </section>
+    </main>
+  </div>
+  <footer>Companion guide for <code>implementations/getting_started/02_cpi_backtest_demo.ipynb</code> · generated from the current notebook, specs, and source implementations.</footer>
+</body>
+</html>

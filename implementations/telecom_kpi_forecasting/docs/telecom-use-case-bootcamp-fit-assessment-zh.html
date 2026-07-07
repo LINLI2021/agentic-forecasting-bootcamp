@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Telecom 天线 Tilt 预测用例零基础说明与 Bootcamp 符合性评估</title>
+  <style>
+    :root {
+      --ink: #172033;
+      --muted: #5d6878;
+      --nav: #18212f;
+      --line: #d5dde8;
+      --panel: #ffffff;
+      --page: #f4f6f8;
+      --blue: #175cd3;
+      --blue-bg: #eef4ff;
+      --green: #087a55;
+      --green-bg: #ecfdf3;
+      --amber: #9a4f00;
+      --amber-bg: #fff7e8;
+      --red: #b42318;
+      --red-bg: #fff1f0;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--page);
+      font: 16px/1.72 system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    }
+    nav {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: 292px;
+      overflow: auto;
+      padding: 24px 18px;
+      color: #dbe4f0;
+      background: var(--nav);
+    }
+    nav strong { display: block; margin-bottom: 14px; color: #fff; font-size: 18px; }
+    nav a {
+      display: block;
+      padding: 6px 8px;
+      color: #cbd5e1;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: 14px;
+    }
+    nav a:hover { color: #fff; background: #2a3749; }
+    main { max-width: 1200px; margin-left: 292px; padding: 38px 44px 88px; }
+    article { padding: 38px 46px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+    h1 { margin: 0 0 12px; font-size: 34px; line-height: 1.28; letter-spacing: 0; }
+    h2 { margin-top: 54px; padding-top: 10px; border-top: 2px solid #e6ebf1; font-size: 27px; letter-spacing: 0; }
+    h3 { margin-top: 30px; font-size: 21px; letter-spacing: 0; }
+    h4 { margin: 20px 0 6px; font-size: 17px; }
+    p, li { max-width: 92ch; }
+    a { color: #164da8; }
+    code { padding: .12em .35em; background: #eef1f5; border-radius: 4px; font-size: .92em; overflow-wrap: anywhere; }
+    table { width: 100%; margin: 18px 0 28px; border-collapse: collapse; font-size: 15px; }
+    th, td { padding: 11px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { background: #eef2f6; }
+    .table-wrap { overflow-x: auto; }
+    .lead { color: var(--muted); font-size: 19px; }
+    .small { color: var(--muted); font-size: 14px; }
+    .box { margin: 18px 0; padding: 16px 18px; border-left: 5px solid var(--blue); background: var(--blue-bg); border-radius: 6px; }
+    .good { border-color: var(--green); background: var(--green-bg); }
+    .warn { border-color: #eaaa08; background: var(--amber-bg); }
+    .danger { border-color: var(--red); background: var(--red-bg); }
+    .verdict { padding: 20px; border: 2px solid var(--green); background: var(--green-bg); border-radius: 8px; font-size: 18px; }
+    .status { display: inline-block; padding: 2px 9px; border-radius: 99px; font-weight: 700; white-space: nowrap; }
+    .yes { color: #05603a; background: #dff8e9; }
+    .partial { color: #855000; background: #fff0c2; }
+    .optional { color: #344054; background: #e9edf2; }
+    .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 22px 0; }
+    .flow span { padding: 10px 13px; border: 1px solid #b9cdfd; background: var(--blue-bg); border-radius: 6px; }
+    .flow b { color: var(--blue); }
+    .term { font-weight: 700; color: #0d4778; }
+    .method { margin: 22px 0; padding: 4px 0 8px 18px; border-left: 4px solid #91a4bd; }
+    .method h3 { margin-top: 10px; }
+    @media (max-width: 920px) {
+      nav { position: static; width: auto; }
+      main { margin: 0; padding: 18px; }
+      article { padding: 24px 20px; }
+      h1 { font-size: 29px; }
+    }
+    @media print {
+      nav { display: none; }
+      main { margin: 0; padding: 0; }
+      article { border: 0; }
+    }
+  </style>
+</head>
+<body>
+<nav aria-label="目录">
+  <strong>零基础指南</strong>
+  <a href="#answer">1. 先说结论</a>
+  <a href="#basics">2. 先理解预测问题</a>
+  <a href="#contract">3. 预测合同</a>
+  <a href="#data">4. 需要哪些数据</a>
+  <a href="#scale">5. 需要多少站点</a>
+  <a href="#methods">6. 所有预测方法</a>
+  <a href="#comparison">7. 推荐比较方案</a>
+  <a href="#split">8. 开发与评估切分</a>
+  <a href="#metrics">9. 怎样判断好坏</a>
+  <a href="#leakage">10. 数据泄漏与因果边界</a>
+  <a href="#steps">11. 实施步骤</a>
+  <a href="#readiness">12. 数据准入清单</a>
+  <a href="#fit">13. Bootcamp 符合性</a>
+  <a href="#glossary">14. 术语表</a>
+</nav>
+
+<main><article>
+  <header>
+    <h1>Telecom 天线 Tilt KPI 预测：零基础说明与 Bootcamp 符合性评估</h1>
+    <p class="lead">这份报告从最基本的问题开始，解释我们要预测什么、为什么不需要几百个站点、每种预测方法怎样工作，以及怎样公平地开发和评估。</p>
+    <p class="small">更新日期：2026-07-02。范围限定为 Samsung LTE/NR planned antenna tilt change，不包含 azimuth change。</p>
+  </header>
+
+  <section id="answer">
+    <h2>1. 先说结论</h2>
+    <div class="verdict"><strong>建议：Conditional Go（有条件通过）。</strong><br>这个用例适合 Bootcamp。第一版应做小规模、site-specific（针对已知站点）的预测 POC，不需要一开始收集几百个站点。</div>
+    <p>你的理解基本正确：可以把一个特定 cell/sector/carrier 的某项 KPI 看成一条独立时间序列，就像把 CPI 看成一条随时间变化的数值序列。要预测这个实体未来 24 小时的正常 KPI 路径，主要需要它自己的历史 KPI。</p>
+    <div class="box warn">
+      <strong>但要分清两个目标：</strong>
+      <ol>
+        <li><strong>预测 KPI 未来会是多少：</strong>单站点自己的历史数据可以完成第一版。</li>
+        <li><strong>学习 tilt change 造成了多少影响：</strong>还需要过去发生过的 tilt event；只有普通 KPI 历史，无法告诉模型“如果没有 tilt，本来会怎样”。</li>
+      </ol>
+    </div>
+    <p>因此，推荐从 5 至 10 个代表性站点开发管道，完整 POC 使用 5 至 20 个站点。每条 KPI 时间序列至少准备 8 至 12 周小时数据。LightGBM 不是第一版的必需项；当以后有较多跨站点 tilt event 时再加入。</p>
+  </section>
+
+  <section id="basics">
+    <h2>2. 先理解我们到底在预测什么</h2>
+    <h3>2.1 Site、cell、sector 和 KPI 不是同一个东西</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>词语</th><th>简单解释</th><th>本项目中的作用</th></tr></thead>
+      <tbody>
+        <tr><td>Site（站点）</td><td>一个物理基站位置。</td><td>一个 site 通常包含多个 sector 和多个 LTE/NR cell。</td></tr>
+        <tr><td>Sector（扇区）</td><td>天线主要覆盖的一个方向或区域。</td><td>Tilt change 通常作用在具体 sector，而不是抽象的整个城市。</td></tr>
+        <tr><td>Cell / carrier</td><td>在特定技术、频段或载波上提供服务的逻辑实体。</td><td>很多 KPI 实际按 cell 或 carrier 记录。</td></tr>
+        <tr><td>KPI</td><td>衡量网络表现的数字，例如 DL throughput、SINR、drop rate。</td><td>它是模型要预测的目标数值。</td></tr>
+        <tr><td>Time series（时间序列）</td><td>同一个指标按时间顺序排列的一串数值。</td><td>例如 Cell A 每小时的 DL throughput。</td></tr>
+      </tbody>
+    </table></div>
+    <div class="box"><strong>必须先固定数据粒度（grain）：</strong>建议一条预测序列定义为 <code>cell_id × technology × band/carrier × kpi_name</code>。不要一会儿按 site、一会儿按 cell 评分，否则结果无法解释。</div>
+
+    <h3>2.2 一个最简单的例子</h3>
+    <p>假设 Cell A 的天线将在星期一上午 09:00 调整 electrical downtilt。我们在 08:00 签发预测，只使用 08:00 之前能看到的信息，然后预测 09:00 后第 1 至第 24 小时的 DL throughput。</p>
+    <div class="flow">
+      <span>08:00 签发预测</span><b>→</b><span>09:00 tilt 生效</span><b>→</b><span>预测未来 24 个小时</span><b>→</b><span>取得真实 KPI 并评分</span>
+    </div>
+    <p>如果同时预测三个 KPI，那么每次 change/entity 会产生 3 × 24 = 72 个预测值。它们是同一次事件的相关结果，不能假装成 72 次独立 tilt event。</p>
+  </section>
+
+  <section id="contract">
+    <h2>3. 建议锁定的 Forecast Contract</h2>
+    <p><span class="term">Forecast contract（预测合同）</span>不是法律合同，而是一组不可随意改变的实验规则。它确保所有方法回答同一个问题。</p>
+    <div class="table-wrap"><table>
+      <tbody>
+        <tr><th>预测问题</th><td>在计划的 Samsung LTE/NR antenna tilt change 生效前，预测受影响 cell/sector 在生效后第 1 至第 24 小时的 KPI 数值、区间和退化风险。</td></tr>
+        <tr><th>范围</th><td>第一版只做 tilt，包括 mechanical tilt、electrical tilt 或二者组合；不包含 azimuth。</td></tr>
+        <tr><th>实体</th><td>一个明确的 <code>change_id × affected_cell_id × technology × band/carrier</code>。</td></tr>
+        <tr><th>频率</th><td>每小时一次。</td></tr>
+        <tr><th>预测 horizon</th><td>生效后 lead hour 1, 2, ..., 24。</td></tr>
+        <tr><th>第一版 KPI</th><td>建议先选一个主 KPI，例如 DL throughput。管道稳定后再加入 SINR/CQI，以及 drop rate 或 HO success rate。</td></tr>
+        <tr><th>预测输出</th><td>点预测、预测区间或分位数，以及预先定义的 degradation probability。</td></tr>
+        <tr><th>真实答案</th><td>从 <code>actual_activation</code> 开始对齐的实际小时 KPI，并保留数据质量标志。</td></tr>
+      </tbody>
+    </table></div>
+    <div class="box good"><strong>为什么建议先做一个 KPI：</strong>先证明时间对齐、回测和比较方法正确，比同时处理很多 counter 定义更重要。第一条完整可审计的预测管道建立后，再扩展 KPI 比较稳妥。</div>
+  </section>
+
+  <section id="data">
+    <h2>4. 需要哪些数据</h2>
+    <h3>4.1 第一版必须有的数据</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>数据</th><th>例子</th><th>为什么需要</th></tr></thead>
+      <tbody>
+        <tr><td>小时 KPI 历史</td><td>timestamp、cell_id、kpi_name、value、numerator、denominator</td><td>让 Seasonal Naive、AutoARIMA/ETS 学习趋势与周期，也是未来评分的真实答案。</td></tr>
+        <tr><td>Tilt change 记录</td><td>change_id、old/new mechanical tilt、old/new electrical tilt、tilt_delta</td><td>说明将要发生什么改变。</td></tr>
+        <tr><td>三个时间字段</td><td><code>prediction_issued_at</code>、<code>planned_activation</code>、<code>actual_activation</code></td><td>决定预测时允许看到什么，并正确对齐生效后的 24 小时。</td></tr>
+        <tr><td>实体映射</td><td>site、sector、cell、technology、band、carrier</td><td>确保 change 与正确的 KPI 序列连接。</td></tr>
+        <tr><td>数据质量标志</td><td>missing、partial hour、counter reset、outage</td><td>防止把坏数据当成网络真实变化。</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>4.2 很有价值但可以第二步加入的数据</h3>
+    <ul>
+      <li><strong>Traffic/load：</strong>active users、data volume、PRB utilization。高负载和低负载下，同一个 KPI 数值含义不同。</li>
+      <li><strong>Topology/neighbors：</strong>邻区、距离、频段、handover 关系。Tilt 可能改变覆盖深度、重叠和移动性表现。</li>
+      <li><strong>Alarms/incidents：</strong>用于识别 KPI 下降是不是由停电、传输故障或其他维护造成。</li>
+      <li><strong>变更前文本：</strong>change ticket、工程原因、优化观察、预期效果。它们是 LLM/Agent 最重要的额外输入。</li>
+    </ul>
+
+    <h3>4.3 三个时间字段为什么都需要</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>字段</th><th>通俗定义</th><th>注意事项</th></tr></thead>
+      <tbody>
+        <tr><td><code>prediction_issued_at</code></td><td>模型答案真正保存的时刻。</td><td>这是 information cutoff。这个时刻之后产生的数据不能作为输入。</td></tr>
+        <tr><td><code>planned_activation</code></td><td>预测时已知的计划生效时间。</td><td>计划可能延迟，因此不能把它自动当成实际生效时间。</td></tr>
+        <tr><td><code>actual_activation</code></td><td>配置真正生效的时刻。</td><td>用于事后对齐 ground truth，但预测时不能偷看后来才确认的信息。</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="scale">
+    <h2>5. 到底需要多少站点和多少历史数据</h2>
+    <p>数量取决于你想证明什么。第一版是针对已知站点预测自己的 KPI，不是训练一个能适用于全网所有新站点的通用模型，因此不需要几百个站点。</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>阶段</th><th>建议规模</th><th>能够证明什么</th></tr></thead>
+      <tbody>
+        <tr><td>管道开发</td><td>5 至 10 个代表性站点</td><td>证明数据连接、时间对齐、基线、LLM 调用和评分流程能够运行。</td></tr>
+        <tr><td>完整 site-specific POC</td><td>5 至 20 个站点；每条 KPI 至少 8 至 12 周小时历史</td><td>证明方法在若干不同站点和条件下可以重复使用。</td></tr>
+        <tr><td>更稳健的季节性建模</td><td>若可取得，优先使用 6 至 12 个月历史</td><td>覆盖节假日、长期流量变化或年度周期；这不是第一版硬门槛。</td></tr>
+        <tr><td>POC 评估</td><td>5 至 10 个站点，或所有 POC 站点最后 2 至 4 周的未触碰数据</td><td>检验模型能否预测这些已知站点的未来。</td></tr>
+        <tr><td>学习 tilt 增量影响</td><td>最好至少有 30 至 50 个可比历史 tilt event</td><td>开始判断模型是否学到了 tilt 与结果的关系；数量少时结论只能算探索性。</td></tr>
+        <tr><td>可选全局 LightGBM</td><td>许多站点以及至少数百个正确对齐的 tilt event</td><td>学习跨站点共同规律，或预测开发阶段没有见过的新站点。</td></tr>
+      </tbody>
+    </table></div>
+    <div class="box warn"><strong>重要：</strong>24 个 lead hour 不是 24 个独立事件。如果只有 10 次 tilt change，即使表里有 240 行 post-change KPI，也仍然只有 10 个独立 tilt event。</div>
+  </section>
+
+  <section id="methods">
+    <h2>6. 所有推荐预测方法，逐个解释</h2>
+    <p>我们不是为了选最复杂的模型，而是建立一条由简单到复杂的比较阶梯。复杂方法只有稳定地超过简单方法，才说明增加的成本有价值。</p>
+
+    <div class="method">
+      <h3>6.1 Seasonal Naive：季节性朴素基线</h3>
+      <p><strong>它怎样预测：</strong>直接复制一个有相同周期的位置。例如预测星期二 14:00，可使用昨天 14:00 或上星期二 14:00 的 KPI。</p>
+      <p><strong>直观比喻：</strong>如果你不知道明天同一时刻的交通量，就先猜它和昨天或上周同一时刻差不多。</p>
+      <ul>
+        <li><strong>输入：</strong>只需要该 KPI 的历史。</li>
+        <li><strong>优点：</strong>简单、透明、速度快，很难出现复杂实现错误。</li>
+        <li><strong>缺点：</strong>不能理解趋势、负载变化或 tilt 原因。</li>
+        <li><strong>为什么必须做：</strong>如果复杂模型连它都赢不了，就没有部署复杂模型的理由。</li>
+      </ul>
+    </div>
+
+    <div class="method">
+      <h3>6.2 AutoARIMA：自动选择的统计时间序列模型</h3>
+      <p><strong>它怎样预测：</strong>ARIMA 会研究近期数值、变化方向和误差之间的关系。AutoARIMA 自动尝试若干参数组合，选出较合适的 ARIMA 设置。</p>
+      <p><strong>直观比喻：</strong>它不只是复制昨天，而是观察“最近在上升还是下降”“过去的偏差通常怎样延续”。</p>
+      <ul>
+        <li><strong>输入：</strong>一个特定 KPI 的历史序列。</li>
+        <li><strong>优点：</strong>适合 site-specific 单变量预测；比手动调 ARIMA 参数容易。</li>
+        <li><strong>缺点：</strong>不自然地使用 change ticket、topology 等丰富信息；每条序列可能要分别拟合。</li>
+        <li><strong>适合第一版吗：</strong>适合。它是 Seasonal Naive 之后最重要的统计基线之一。</li>
+      </ul>
+    </div>
+
+    <div class="method">
+      <h3>6.3 ETS：误差、趋势、季节性模型</h3>
+      <p><strong>ETS</strong> 代表 Error、Trend、Seasonality。它把时间序列拆成当前水平、上升或下降趋势，以及每天或每周重复的季节模式。</p>
+      <p><strong>直观比喻：</strong>今天的 KPI 水平是多少？它最近在往哪个方向走？每天同一时刻或每周同一天是否重复？</p>
+      <ul>
+        <li><strong>输入：</strong>一个 KPI 的历史序列。</li>
+        <li><strong>优点：</strong>容易解释，适合趋势和季节性明显的数据。</li>
+        <li><strong>缺点：</strong>复杂非线性关系和外部工程信息处理能力有限。</li>
+        <li><strong>与 AutoARIMA 的关系：</strong>二者都是统计基线，不一定都要保留。可以在验证数据上选择表现较好的一个。</li>
+      </ul>
+    </div>
+
+    <div class="method">
+      <h3>6.4 Change-aware LightGBM：可选的跨站点 ML 模型</h3>
+      <p><strong>它怎样预测：</strong>LightGBM 是基于很多 decision tree（决策树）组合的机器学习模型。它可以同时使用 KPI lags、rolling averages、traffic、band、topology、tilt delta 和 lead hour。</p>
+      <p><strong>直观比喻：</strong>它从大量过去案例中学习类似规则，例如“高负载、某频段、较大 downtilt 时，某类 KPI 更容易下降”。</p>
+      <ul>
+        <li><strong>输入：</strong>多个站点的大量结构化历史案例。</li>
+        <li><strong>优点：</strong>能学习非线性关系，也能建立一个跨站点使用的 global model。</li>
+        <li><strong>缺点：</strong>需要较多正确对齐的 tilt event；样本少时容易学到偶然规律；它不能直接理解自由文本。</li>
+        <li><strong>第一版是否必需：</strong>不必需。只有当有许多站点和至少数百个事件，或明确要预测 unseen sites 时再加入。</li>
+      </ul>
+    </div>
+
+    <div class="method">
+      <h3>6.5 LLM Forecasting：让语言模型读取上下文</h3>
+      <p><strong>它怎样预测：</strong>把该站点的历史摘要、统计模型预测、计划 tilt 配置和允许使用的工程文字放入 prompt，让 LLM 输出统一格式的 24 小时预测、区间、风险与理由。</p>
+      <ul>
+        <li><strong>LLM structured-only：</strong>只给结构化数字和统计基线，不给工程文本。</li>
+        <li><strong>LLM structured + text：</strong>在相同数字基础上，再给 change ticket、工程原因和变更前告警。</li>
+        <li><strong>比较这两种版本的目的：</strong>判断文本是否真的提供额外价值，而不是把所有提升都笼统归功于 LLM。</li>
+      </ul>
+      <div class="box"><strong>第一版通常不需要训练或 fine-tune LLM。</strong>我们主要是在预测时向现有 LLM 提供正确的上下文、工具和输出格式。这里的“开发”主要是 prompt、数据准备、检索和评估，不是从头训练一个大模型。</div>
+    </div>
+
+    <div class="method">
+      <h3>6.6 Agentic Forecasting：能调用工具的 LLM</h3>
+      <p>Agentic 方法仍然使用 LLM，但它不只读取一段 prompt。它可以按受控流程调用工具，例如：</p>
+      <ol>
+        <li>取得目标 cell 的 KPI 历史和数据质量摘要。</li>
+        <li>调用 Seasonal Naive 或 AutoARIMA 工具取得数值锚点。</li>
+        <li>只检索 <code>prediction_issued_at</code> 之前可见的 change ticket 和工程说明。</li>
+        <li>检查 pre-cutoff alarms 和相似历史案例。</li>
+        <li>输出固定 schema 的预测、概率、证据引用和限制。</li>
+      </ol>
+      <p><strong>它的优势：</strong>可组合数字工具和文字证据。<strong>它的风险：</strong>可能过度自信、引用无关信息或被事后文本泄漏答案，因此必须有严格 cutoff 和结构化输出验证。</p>
+    </div>
+  </section>
+
+  <section id="comparison">
+    <h2>7. 推荐的公平比较方案</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>层级</th><th>方法</th><th>要回答的问题</th><th>第一版</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Seasonal Naive</td><td>最简单的周期复制能达到什么水平？</td><td><span class="status yes">必须</span></td></tr>
+        <tr><td>2</td><td>AutoARIMA 或 ETS</td><td>只使用该站点 KPI 历史，统计模型是否更准？</td><td><span class="status yes">必须</span></td></tr>
+        <tr><td>3</td><td>LLM/Agent structured-only</td><td>LLM 使用数字摘要和基线后表现怎样？</td><td><span class="status yes">必须</span></td></tr>
+        <tr><td>4</td><td>LLM/Agent structured + pre-cutoff text</td><td>工程文字是否带来可测量的增量价值？</td><td><span class="status yes">必须</span></td></tr>
+        <tr><td>5</td><td>Change-aware LightGBM</td><td>跨站点结构化 ML 能否学习共同的 tilt-response pattern？</td><td><span class="status optional">可选</span></td></tr>
+      </tbody>
+    </table></div>
+    <p>所有方法必须使用相同的 forecast origins、相同 KPI、相同 24 个 lead hour 和相同测试数据。否则不能说某个方法更好。</p>
+    <div class="box good"><strong>核心实验：</strong>比较层级 3 与层级 4。这叫 <span class="term">ablation study（消融实验）</span>，意思是只增加“工程文本”这一项，其余条件不变，从而测量文本本身的价值。</div>
+  </section>
+
+  <section id="split">
+    <h2>8. 开发、验证和最终评估怎样切分</h2>
+    <p>时间序列不能像普通表格一样随机打乱。随机切分可能把未来信息放进训练数据，造成看起来很准、实际无法使用的结果。</p>
+    <h3>8.1 推荐的 site-specific 切分</h3>
+    <ol>
+      <li><strong>开发/训练窗口：</strong>使用每个站点较早的历史，开发特征、prompt 和模型。</li>
+      <li><strong>验证窗口：</strong>使用后续的一段时间选择 AutoARIMA/ETS、调整 prompt 和阈值。</li>
+      <li><strong>最终测试窗口：</strong>保留最后 2 至 4 周，在所有设计冻结前不查看评分。</li>
+      <li><strong>Rolling-origin backtest：</strong>把历史中的多个时刻依次当成“现在”，每次只用当时之前的数据预测未来 24 小时。</li>
+    </ol>
+    <h3>8.2 什么时候需要 held-out sites</h3>
+    <p>如果目标只是预测 POC 中已经知道的站点，不必强制保留完全没见过的新站点。如果目标变成“模型要部署到任意新站点”，就必须把一些 site 完全排除在开发之外，作为 unseen-site test。</p>
+    <h3>8.3 Tilt event 的切分规则</h3>
+    <p>同一个 tilt event 的 24 小时不能分散到训练集和测试集。事件相关的 change ticket、配置和 post-change KPI 必须整体属于一个 split。</p>
+  </section>
+
+  <section id="metrics">
+    <h2>9. 怎样判断预测好不好</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>指标</th><th>它衡量什么</th><th>外行怎样理解</th><th>建议</th></tr></thead>
+      <tbody>
+        <tr><td>MAE</td><td>预测值与真实值之间绝对误差的平均。</td><td>平均错了多少 KPI 单位，越小越好。</td><td>点预测主指标。</td></tr>
+        <tr><td>RMSE</td><td>对大误差惩罚更重。</td><td>偶尔出现很大的错误时，RMSE 会明显变差。</td><td>作为辅助指标。</td></tr>
+        <tr><td>Quantile loss</td><td>分位数预测是否合理。</td><td>不仅猜一个数，也判断偏低和偏高的可能范围。</td><td>有 p10/p50/p90 时使用。</td></tr>
+        <tr><td>CRPS</td><td>整个概率分布与真实结果的距离。</td><td>综合评价“中心准不准”和“不确定性合不合理”。</td><td>能输出完整概率预测时使用。</td></tr>
+        <tr><td>Interval coverage</td><td>真实值落在预测区间中的比例。</td><td>声称 80% 区间时，长期应约有 80% 真实值落在里面。</td><td>必须同时报告区间宽度。</td></tr>
+        <tr><td>Brier Score</td><td>退化概率的准确度。</td><td>模型说“70% 会退化”是否长期真的约 70% 发生。</td><td>评价 degradation probability。</td></tr>
+      </tbody>
+    </table></div>
+    <p>评分不能只给一个全局数字。至少要按 KPI、lead hour、LTE/NR、band、tilt delta 和 load regime 分开检查。Agent 还要另外评价：证据是否来自 cutoff 前、引用是否支持结论、是否诚实说明数据限制。</p>
+  </section>
+
+  <section id="leakage">
+    <h2>10. 最容易犯的错误：数据泄漏和因果误解</h2>
+    <h3>10.1 什么是 data leakage</h3>
+    <p><span class="term">Data leakage（数据泄漏）</span>是指模型在预测时看到了现实中当时不可能知道的信息。例如把 post-change alarm、rollback 原因或事后调查结论放进 prompt。这样的回测成绩会虚高。</p>
+    <div class="box danger"><strong>绝对不能作为预测输入：</strong>变更后的 KPI、实施完成结果、rollback 说明、事后告警、post-implementation review，以及预测时尚未发布的文档版本。</div>
+
+    <h3>10.2 预测不是自动证明因果</h3>
+    <p>实际 post-change KPI 可以观察，但“如果不做 tilt，本来会是多少”不能同时观察。这叫 <span class="term">counterfactual（反事实）</span>。</p>
+    <ul>
+      <li><strong>安全的主目标：</strong>预测实际 KPI 数值和退化概率。</li>
+      <li><strong>谨慎的次目标：</strong>post-change KPI 减去模型估计的 no-change baseline。</li>
+      <li><strong>不能直接声称：</strong>所有差异都由 tilt 导致。其他故障、流量变化和同步维护也可能影响 KPI。</li>
+    </ul>
+    <p>如果以后要证明 tilt 的因果效果，需要增加 matched controls、causal impact 或其他因果设计。这不应成为第一版 Bootcamp POC 的负担。</p>
+
+    <h3>10.3 Synthetic data 的边界</h3>
+    <p>合成数据可以证明代码、工具调用、cutoff、输出 schema 和评分管道能工作；它不能证明模型能预测真实 Samsung 网络。只用 synthetic data 时，成果名称应是“技术管道 POC”，不是“业务有效性验证”。</p>
+  </section>
+
+  <section id="steps">
+    <h2>11. 推荐实施步骤</h2>
+    <ol>
+      <li><strong>锁定一个 KPI：</strong>建议先从 DL throughput 开始，并确认单位、聚合方式和 denominator。</li>
+      <li><strong>选择 5 至 10 个代表性站点：</strong>覆盖不同 traffic、band 或 LTE/NR 条件，但不要为了数量牺牲数据质量。</li>
+      <li><strong>制作一张干净的小时序列表：</strong>固定 grain，处理时区、缺失小时、counter reset 和重复记录。</li>
+      <li><strong>锁定 forecast contract：</strong>预测时刻、生效时刻、24 小时 horizon 和输出 schema 不再随方法改变。</li>
+      <li><strong>先跑 Seasonal Naive：</strong>建立最低比较线并验证评分代码。</li>
+      <li><strong>加入 AutoARIMA 或 ETS：</strong>对每条 KPI series 独立拟合，并用滚动回测选择方法。</li>
+      <li><strong>建立 structured-only Agent：</strong>让 Agent 读取相同历史摘要和统计基线。</li>
+      <li><strong>加入 cutoff 前工程文本：</strong>形成 structured + text 版本，做消融比较。</li>
+      <li><strong>冻结最终测试：</strong>使用最后 2 至 4 周或预先保留的真实事件，只在方案冻结后结算。</li>
+      <li><strong>根据数据决定是否加 LightGBM：</strong>只有跨站点历史事件足够、且全局泛化是明确目标时再开发。</li>
+      <li><strong>做一次真正的前瞻预测：</strong>在尚未发生的 tilt change 前保存预测，24 小时后取得 ground truth。这是最有说服力的验证。</li>
+    </ol>
+  </section>
+
+  <section id="readiness">
+    <h2>12. 正式启动前的数据准入清单</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>问题</th><th>最低 Go 条件</th><th>为什么重要</th></tr></thead>
+      <tbody>
+        <tr><td>每条 KPI 有多长历史？</td><td>至少 8 至 12 周小时数据，并说明缺失率。</td><td>太短时无法可靠学习周期和做多次回测。</td></tr>
+        <tr><td>实体粒度清楚吗？</td><td>change 能稳定连接到 cell/sector/technology/band/carrier。</td><td>连接错实体会让所有结果失去意义。</td></tr>
+        <tr><td>实际生效时间可信吗？</td><td>每次 change 有足够精确的 <code>actual_activation</code>。</td><td>否则 lead hour 1 至 24 会整体错位。</td></tr>
+        <tr><td>KPI 定义一致吗？</td><td>单位、numerator、denominator、聚合规则和 counter 版本已知。</td><td>同名 KPI 可能在不同系统有不同定义。</td></tr>
+        <tr><td>文本在 cutoff 前可见吗？</td><td>每份 ticket/note 有创建时间或版本时间。</td><td>防止事后信息泄漏给 Agent。</td></tr>
+        <tr><td>能识别其他异常吗？</td><td>可以标记 outage、其他 change、maintenance、traffic spike 和 rollback。</td><td>避免把无关故障误解释为 tilt 影响。</td></tr>
+        <tr><td>数据允许使用吗？</td><td>脱敏、访问权限、保留政策和项目环境传输获得确认。</td><td>这是正式使用内部 telecom 数据的前提。</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="fit">
+    <h2>13. 为什么这个用例符合 Bootcamp</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Bootcamp 要求</th><th>本用例怎样满足</th><th>状态</th></tr></thead>
+      <tbody>
+        <tr><td>明确的未来问题</td><td>在 tilt 生效前预测后续 24 小时 KPI。</td><td><span class="status yes">符合</span></td></tr>
+        <tr><td>客观 ground truth</td><td>24 小时后可取得实际小时 KPI。</td><td><span class="status yes">符合</span></td></tr>
+        <tr><td>与传统方法比较</td><td>Seasonal Naive、AutoARIMA/ETS 与 LLM/Agent 使用相同测试 origins。</td><td><span class="status yes">符合</span></td></tr>
+        <tr><td>自然语言上下文</td><td>Change ticket 和工程原因可能提供数字历史中没有的信息。</td><td><span class="status partial">需验证</span></td></tr>
+        <tr><td>概率预测</td><td>可输出 quantiles、prediction interval 和 degradation probability。</td><td><span class="status yes">符合</span></td></tr>
+        <tr><td>诚实评估</td><td>内部事件适合 cutoff-aware backtest，也能在 24 小时内做 live evaluation。</td><td><span class="status partial">需执行</span></td></tr>
+        <tr><td>有限时间可完成</td><td>Tilt-only、一个主 KPI、5 至 20 个站点使第一版范围可控。</td><td><span class="status yes">符合</span></td></tr>
+        <tr><td>数据合法可用</td><td>尚需确认脱敏、权限和项目环境可访问性。</td><td><span class="status partial">需确认</span></td></tr>
+      </tbody>
+    </table></div>
+    <div class="verdict"><strong>最终建议：Conditional Go。</strong><br>先完成小规模 site-specific POC，证明数据、基线、LLM 上下文和评估链路。不要把“训练一个跨站点全局 ML 模型”设为第一版前置条件。项目成功后，再根据 tilt event 数量决定是否扩展到 LightGBM 和 unseen-site generalization。</div>
+  </section>
+
+  <section id="glossary">
+    <h2>14. 常用术语表</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>英文</th><th>中文解释</th></tr></thead>
+      <tbody>
+        <tr><td>Forecast origin</td><td>模型站在什么时刻开始预测；本项目中通常是 prediction issued time。</td></tr>
+        <tr><td>Horizon / lead hour</td><td>要预测未来多远，例如 lead hour 6 是生效后第 6 小时。</td></tr>
+        <tr><td>Ground truth</td><td>事后实际发生的真实结果，用于给预测评分。</td></tr>
+        <tr><td>Baseline</td><td>作为比较起点的简单方法，不代表不重要。</td></tr>
+        <tr><td>Feature</td><td>模型的输入字段，例如 KPI lag、traffic、band、tilt delta。</td></tr>
+        <tr><td>Lag</td><td>过去某个时间点的数值，例如 lag 24 是 24 小时前的 KPI。</td></tr>
+        <tr><td>Rolling-origin backtest</td><td>在历史中模拟多个“当时”，每次只使用当时之前的数据预测未来。</td></tr>
+        <tr><td>Cutoff</td><td>预测可使用信息的最后时刻。</td></tr>
+        <tr><td>Data leakage</td><td>模型错误地看到未来或事后信息。</td></tr>
+        <tr><td>Quantile</td><td>概率分布上的位置，例如 p50 是中位预测，p10/p90 可组成区间。</td></tr>
+        <tr><td>Calibration</td><td>模型给出的概率是否与长期实际发生频率一致。</td></tr>
+        <tr><td>Ablation</td><td>只移除或加入一个组成部分，以测量它真正带来的价值。</td></tr>
+        <tr><td>Site-specific model</td><td>针对一个已知站点或一条 KPI 序列建立的模型。</td></tr>
+        <tr><td>Global model</td><td>把多个站点的数据放在一起训练，并尝试学习共同规律的模型。</td></tr>
+        <tr><td>Unseen site</td><td>模型开发阶段完全没有见过、只在最终测试出现的站点。</td></tr>
+        <tr><td>Counterfactual</td><td>没有采取某项行动时本来会发生什么；通常无法直接观察。</td></tr>
+      </tbody>
+    </table></div>
+    <p class="small">主要依据：<a href="telecom-antenna-change-forecasting-use-case.html">Telecom antenna tilt forecasting use case</a>、<a href="1.%20Overview%20Agentic%20Forecasting%20Bootcamp.pdf">Agentic Forecasting Bootcamp Overview</a>，以及仓库中的 Energy/Oil、S&amp;P 500、Food Price 和 BoC reference implementations。</p>
+  </section>
+</article></main>
+</body>
+</html>

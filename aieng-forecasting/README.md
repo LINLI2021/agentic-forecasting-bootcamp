@@ -35,6 +35,12 @@ Current extras:
 - `llm` — LiteLLM-based LLM-process predictors; Langfuse tracing via `langfuse_otel`
 - `agentic` — Google ADK runner (`AdkTextRunner`), generic agent factory (`build_adk_agent`), Track 1 predictor wrapper (`AgentPredictor`), structured agent output schemas, E2B code interpreter, and Langfuse / OpenInference tracing
 
+Agentic HTTP calls can use a corporate outbound proxy by setting
+`WEB_PROXY_URL`. `build_adk_agent` maps it to the standard HTTP(S) proxy
+variables automatically; set `WEB_PROXY_MODE=false` to disable it or `auto` to
+apply it only when the proxy hostname resolves. See
+[`planning-docs/vector-llm-proxy.md`](../planning-docs/vector-llm-proxy.md#required-environment-variables).
+
 > **E2B setup:** the `agentic` extra requires a one-time sandbox image build.
 > See [Build the E2B sandbox image](../README.md#build-the-e2b-sandbox-image-agentic-implementations-only) in the root README.
 

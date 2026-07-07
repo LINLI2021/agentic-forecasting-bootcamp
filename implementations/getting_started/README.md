@@ -87,6 +87,11 @@ shelter), shows the cutoff-enforcement pattern, plots levels and
 year-over-year change, and constructs a `ForecastingTask` by hand so
 you can see what the YAML spec turns into.
 
+For a detailed cell-by-cell explanation—including every imported project
+class and the internal adapter → store → cutoff call chain—open the standalone
+[`docs/01_cpi_data_exploration_explained.html`](docs/01_cpi_data_exploration_explained.html)
+companion guide in a browser.
+
 ### 2. Run the backtest - `02_cpi_backtest_demo.ipynb`
 
 Walks through the full cycle:
@@ -103,6 +108,12 @@ Walks through the full cycle:
 7. Re-run the same predictors against shelter for a side-by-side
    regime-contrast.
 8. Serialise the `BacktestResult` to YAML.
+
+The standalone
+[`docs/02_cpi_backtest_demo_explained.html`](docs/02_cpi_backtest_demo_explained.html)
+guide explains every cell, imported API, predictor implementation, origin loop,
+CRPS calculation, plotting transformation, protected-eval path, and serialized
+result field.
 
 ### 3. Write your own predictor
 
@@ -192,6 +203,7 @@ what you're building:
 ```text
 getting_started/                 # this directory
 ├── README.md
+├── docs/                        # standalone notebook explanation guides
 ├── specs/                       # backtest and eval YAML
 ├── concierge_agent/             # repo concierge ADK agent + catalog + artifacts
 ├── 00_environment_check.ipynb   # self-guided setup preflight — run this first

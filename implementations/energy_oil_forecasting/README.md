@@ -1,5 +1,7 @@
 # WTI Crude Oil Price Forecasting
 
+> New to forecasting? Read the **[zero-background Chinese folder guide](docs/energy-oil-forecasting-folder-guide-zh.html)** for a file-by-file map, plain-language explanations of time-series/probability concepts, and a guided reading order.
+
 > **Reference implementation 3 of 4.** Recommended order: [getting_started](../getting_started/) → [S&P 500](../sp500_forecasting/) → [food CPI](../food_price_forecasting/) → **energy / WTI** → [BoC rate decisions](../boc_rate_decisions/). Each stands on its own.
 
 The **high-frequency, context-driven** reference implementation. Unlike long-horizon annual CPI forecasting, the daily resolution of oil markets makes genuinely prospective, real-time evaluation practical: you can lock an agent configuration today and measure its accuracy on unresolved horizons within weeks.

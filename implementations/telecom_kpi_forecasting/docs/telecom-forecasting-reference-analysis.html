@@ -1,0 +1,1308 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forecasting Reference Implementations for Telecom KPI Prediction</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172033;
+      --muted: #59657a;
+      --line: #dbe2ea;
+      --paper: #ffffff;
+      --wash: #f4f7fa;
+      --navy: #152b4f;
+      --blue: #1769aa;
+      --cyan: #0c8292;
+      --green: #247a52;
+      --amber: #a76309;
+      --red: #a23b3b;
+      --shadow: 0 12px 32px rgba(23, 32, 51, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: var(--wash);
+      color: var(--ink);
+      font: 16px/1.62 "Segoe UI", Inter, Arial, sans-serif;
+    }
+
+    a { color: var(--blue); }
+    a:hover { color: var(--cyan); }
+
+    .hero {
+      color: #fff;
+      background:
+        radial-gradient(circle at 88% 16%, rgba(49, 190, 184, 0.28), transparent 29rem),
+        linear-gradient(130deg, #10233f, #174c72 62%, #176b78);
+      padding: 4.5rem 1.5rem 4rem;
+    }
+
+    .hero-inner, main {
+      width: min(1160px, 100%);
+      margin: 0 auto;
+    }
+
+    .eyebrow {
+      margin: 0 0 0.6rem;
+      color: #a9e2e3;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      max-width: 900px;
+      margin: 0;
+      font-size: clamp(2.15rem, 5vw, 4rem);
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+    }
+
+    .subtitle {
+      max-width: 820px;
+      margin: 1.25rem 0 0;
+      color: #dcebf4;
+      font-size: 1.15rem;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.7rem;
+      margin-top: 1.5rem;
+    }
+
+    .pill {
+      display: inline-block;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      padding: 0.35rem 0.75rem;
+      background: rgba(255, 255, 255, 0.09);
+      color: #fff;
+      font-size: 0.87rem;
+    }
+
+    main { padding: 2rem 1.25rem 5rem; }
+
+    .toc, section, .callout {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+    }
+
+    .toc {
+      margin-top: -3.2rem;
+      padding: 1.25rem 1.5rem;
+    }
+
+    .toc strong { color: var(--navy); }
+    .toc-links { display: flex; flex-wrap: wrap; gap: 0.45rem 1.1rem; margin-top: 0.55rem; }
+    .toc a { text-decoration: none; font-size: 0.94rem; }
+
+    .floating-toc {
+      position: fixed;
+      top: 1rem;
+      left: 1rem;
+      z-index: 20;
+      width: 250px;
+      max-height: calc(100vh - 2rem);
+      overflow-y: auto;
+      border: 1px solid rgba(21, 43, 79, 0.18);
+      border-radius: 14px;
+      padding: 0.9rem;
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 14px 38px rgba(16, 35, 63, 0.16);
+      backdrop-filter: blur(10px);
+    }
+
+    .floating-toc summary {
+      display: list-item;
+      margin-bottom: 0.5rem;
+      color: var(--navy);
+      cursor: pointer;
+      font-size: 0.8rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .floating-toc a {
+      display: block;
+      border-left: 2px solid transparent;
+      padding: 0.28rem 0.45rem;
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.3;
+      text-decoration: none;
+    }
+
+    .floating-toc a:hover,
+    .floating-toc a:focus {
+      border-left-color: var(--cyan);
+      background: #edf7f8;
+      color: var(--navy);
+    }
+
+    section {
+      margin-top: 1.5rem;
+      padding: clamp(1.35rem, 3vw, 2.4rem);
+    }
+
+    h2, h3, h4 { color: var(--navy); line-height: 1.23; }
+    h2 { margin: 0 0 1rem; font-size: clamp(1.55rem, 3vw, 2.25rem); }
+    h3 { margin: 1.8rem 0 0.65rem; font-size: 1.3rem; }
+    h4 { margin: 1.2rem 0 0.45rem; }
+    p { margin: 0.65rem 0; }
+
+    .lede { color: var(--muted); font-size: 1.07rem; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+      margin-top: 1.15rem;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1.1rem;
+      background: #fbfcfe;
+    }
+
+    .card h3 { margin-top: 0; }
+
+    .answer {
+      border-left: 5px solid var(--green);
+      padding: 0.9rem 1rem;
+      background: #edf8f2;
+    }
+
+    .warning {
+      border-left-color: var(--amber);
+      background: #fff8e8;
+    }
+
+    .info {
+      border-left-color: var(--blue);
+      background: #eef6fc;
+    }
+
+    .answer strong { color: var(--navy); }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin: 1rem 0;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      font-size: 0.94rem;
+    }
+
+    th, td {
+      padding: 0.8rem 0.9rem;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th { background: #edf2f7; color: var(--navy); font-weight: 700; }
+    tr:last-child td { border-bottom: 0; }
+
+    .yes { color: var(--green); font-weight: 700; }
+    .partial { color: var(--amber); font-weight: 700; }
+    .no { color: var(--red); font-weight: 700; }
+
+    code {
+      border-radius: 5px;
+      padding: 0.1rem 0.3rem;
+      background: #edf1f5;
+      color: #7a2443;
+      font: 0.9em Consolas, "Cascadia Code", monospace;
+    }
+
+    pre {
+      overflow-x: auto;
+      border-radius: 12px;
+      padding: 1rem;
+      background: #111d2d;
+      color: #e7f1f8;
+      font: 0.88rem/1.55 Consolas, "Cascadia Code", monospace;
+    }
+
+    pre code { padding: 0; background: transparent; color: inherit; }
+
+    ul, ol { padding-left: 1.35rem; }
+    li + li { margin-top: 0.35rem; }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(135px, 1fr));
+      gap: 0.55rem;
+      margin: 1.2rem 0;
+    }
+
+    .flow div {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 86px;
+      border: 1px solid #b9cfdd;
+      border-radius: 10px;
+      padding: 0.75rem;
+      background: #f3f9fc;
+      color: var(--navy);
+      text-align: center;
+      font-weight: 650;
+    }
+
+    .flow div:not(:last-child)::after {
+      content: "→";
+      position: absolute;
+      right: -0.55rem;
+      z-index: 2;
+      color: var(--blue);
+      font-size: 1.1rem;
+    }
+
+    .system-diagram {
+      display: grid;
+      gap: 0.75rem;
+      margin: 1.25rem 0;
+      border: 1px solid #c8d8e3;
+      border-radius: 14px;
+      padding: 1rem;
+      background: linear-gradient(145deg, #f8fbfd, #eef5f8);
+    }
+
+    .diagram-row {
+      display: grid;
+      grid-template-columns: 145px 1fr;
+      gap: 0.75rem;
+      align-items: stretch;
+    }
+
+    .diagram-label {
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      padding: 0.7rem;
+      background: var(--navy);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .diagram-nodes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 0.55rem;
+    }
+
+    .diagram-node {
+      border: 1px solid #b8cedd;
+      border-radius: 9px;
+      padding: 0.72rem;
+      background: #fff;
+      color: var(--navy);
+      text-align: center;
+      font-size: 0.9rem;
+      font-weight: 650;
+    }
+
+    .diagram-arrow {
+      color: var(--cyan);
+      text-align: center;
+      font-size: 1.35rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .code-map a { text-decoration: none; }
+
+    footer {
+      padding: 1.5rem;
+      color: var(--muted);
+      text-align: center;
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 840px) {
+      .grid { grid-template-columns: 1fr; }
+      .flow { grid-template-columns: 1fr; }
+      .flow div:not(:last-child)::after { content: "↓"; right: auto; bottom: -0.8rem; }
+      .diagram-row { grid-template-columns: 1fr; }
+      .floating-toc { width: min(220px, calc(100% - 2rem)); }
+    }
+
+    @media (max-width: 1500px) {
+      .floating-toc {
+        top: auto;
+        bottom: 1rem;
+        left: 1rem;
+        width: 220px;
+        max-height: min(52vh, 470px);
+      }
+    }
+
+    @media print {
+      body { background: #fff; font-size: 11pt; }
+      .hero { padding: 2rem 0; background: var(--navy); }
+      main { padding: 0; }
+      .toc { margin-top: 1rem; }
+      .floating-toc { display: none; }
+      section, .toc { break-inside: avoid; box-shadow: none; }
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow">Reference implementation analysis</p>
+      <h1>Forecasting Telecom KPIs with Historical and Descriptive Context</h1>
+      <p class="subtitle">
+        An assessment of the Food Price, Energy/Oil, Bank of Canada, and S&amp;P 500
+        implementations, with a recommended design for forecasting three telecom KPI values
+        after a network change using topology, configuration, change descriptions, vendor manuals
+        and 3GPP documents.
+      </p>
+      <div class="meta">
+        <span class="pill">Repository: agentic-forecasting-bootcamp</span>
+        <span class="pill">Prepared: June 28, 2026</span>
+        <span class="pill">Getting Started excluded</span>
+      </div>
+    </div>
+  </header>
+
+  <details class="floating-toc" aria-label="Floating table of contents" open>
+    <summary>On this page</summary>
+    <a href="#summary">Executive summary</a>
+    <a href="#comparison">Use-case comparison</a>
+    <a href="#context-signals">Agentic context signals</a>
+    <a href="#langfuse">Langfuse findings</a>
+    <a href="#cases">Detailed use-case analysis</a>
+    <a href="#project-contract">Project forecast contract</a>
+    <a href="#dataset-design">Dataset design</a>
+    <a href="#recommendation">Reference strategy</a>
+    <a href="#model-design">Baselines and models</a>
+    <a href="#agentic-method">Agentic forecasting</a>
+    <a href="#architecture">System diagram</a>
+    <a href="#evaluation">Langfuse evaluation</a>
+    <a href="#code-map">Reference code map</a>
+  </details>
+
+  <main>
+    <nav class="toc" aria-label="Table of contents">
+      <strong>Contents</strong>
+      <div class="toc-links">
+        <a href="#summary">Executive summary</a>
+        <a href="#comparison">Use-case comparison</a>
+        <a href="#context-signals">Agentic context signals</a>
+        <a href="#langfuse">Langfuse findings</a>
+        <a href="#cases">Detailed analysis</a>
+        <a href="#project-contract">Project forecast contract</a>
+        <a href="#dataset-design">Dataset design</a>
+        <a href="#recommendation">Reference strategy</a>
+        <a href="#model-design">Baselines and models</a>
+        <a href="#agentic-method">Agentic forecasting</a>
+        <a href="#architecture">System diagram</a>
+        <a href="#evaluation">Langfuse evaluation</a>
+        <a href="#code-map">Reference code map</a>
+      </div>
+    </nav>
+
+    <section id="summary">
+      <h2>Executive summary</h2>
+      <div class="answer">
+        <strong>Only the Bank of Canada use case implements explicit Langfuse-based agent evaluation.</strong>
+        It downloads forecast traces, evaluates the agent's rationale against an authoritative release,
+        and uploads qualitative scores to the same Langfuse trace.
+      </div>
+      <div class="grid">
+        <div class="card">
+          <h3>Continuous numeric forecasting</h3>
+          <p><span class="yes">Yes:</span> Food Price, Energy/Oil, and S&amp;P 500.</p>
+          <p><span class="no">No:</span> Bank of Canada is primarily ordered categorical, with a binary special case.</p>
+        </div>
+        <div class="card">
+          <h3>Best telecom starting point</h3>
+          <p><strong>S&amp;P 500</strong> is the closest data architecture because it combines a continuous target with a leak-safe panel of structured numeric covariates.</p>
+          <p>Add the <strong>Energy/Oil</strong> agent pattern, <strong>Food Price</strong> document context, and <strong>BoC</strong> Langfuse evaluator.</p>
+        </div>
+      </div>
+      <p class="lede">
+        No single implementation currently provides continuous KPI forecasting, full covariate histories,
+        cutoff-safe descriptive documents, a tool-using agent, and Langfuse process scoring in one package.
+        The repository provides all the necessary patterns, but they must be composed.
+      </p>
+      <div class="answer info">
+        <strong>Recommended project shape:</strong> create one immutable forecast snapshot when each change completes or activates,
+        predict a 24-point hourly path for each of the three KPIs, anchor the agent on a change-aware LightGBM distribution,
+        and evaluate numerical accuracy plus evidence-grounded reasoning after the outcomes resolve.
+      </div>
+    </section>
+
+    <section id="comparison">
+      <h2>Use-case comparison</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Use case</th>
+              <th>Forecast output</th>
+              <th>Context</th>
+              <th>Agentic?</th>
+              <th>Evaluation</th>
+              <th>Langfuse process evaluation?</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Food Price</strong></td>
+              <td>Continuous CPI trajectories for nine targets, 12 monthly horizons</td>
+              <td>Historical CPI plus cutoff-filtered Food Price Report documents</td>
+              <td>Main experiment uses LLMPs; separate starter agent</td>
+              <td>CRPS primary, MAPE secondary</td>
+              <td><span class="no">No</span> — optional tracing only</td>
+            </tr>
+            <tr>
+              <td><strong>Energy/Oil</strong></td>
+              <td>Continuous WTI trajectory; binary shock; qualitative scenarios</td>
+              <td>Price history, bounded news retrieval, optional Python and AutoARIMA tools</td>
+              <td><span class="yes">Yes</span>, including an adaptive agent</td>
+              <td>CRPS/MAE, Brier, coverage and protected evaluation</td>
+              <td><span class="partial">Tracing, not trace grading</span></td>
+            </tr>
+            <tr>
+              <td><strong>BoC Rate Decisions</strong></td>
+              <td>Cut/hold/hike probabilities; binary cut/no-cut reference</td>
+              <td>Decision history, rate path, macro features, optional news; releases used by evaluator</td>
+              <td><span class="yes">Yes</span></td>
+              <td>RPS/Brier plus rationale alignment</td>
+              <td><span class="yes">Yes</span> — canonical trace evaluator</td>
+            </tr>
+            <tr>
+              <td><strong>S&amp;P 500</strong></td>
+              <td>Continuous cumulative log returns at 1, 5 and 21 business days</td>
+              <td>Target history plus 11 structured macro/market covariates</td>
+              <td>Canonical experiment: no; starter agent: yes</td>
+              <td>CRPS and direction metrics</td>
+              <td><span class="no">No</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="context-signals">
+      <h2>Which use cases use context signals for agentic forecasting?</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Use case</th><th>Context signals used by an agent</th><th>Status</th><th>Relevance to this project</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Energy/Oil</strong></td>
+              <td>WTI history and summary, cutoff-aware market/news retrieval, optional Python diagnostics, skills and AutoARIMA forecast tool</td>
+              <td><span class="yes">Yes — primary agentic implementation</span></td>
+              <td>Best reference for combining target history, retrieved context and a statistical forecast anchor; adapt its cadence to hourly KPI data.</td>
+            </tr>
+            <tr>
+              <td><strong>BoC Rate Decisions</strong></td>
+              <td>Rate path, prior decisions, CPI, unemployment, bond yield and derived macro snapshot; optional cutoff-aware news retrieval</td>
+              <td><span class="yes">Yes — primary agentic implementation</span></td>
+              <td>Best reference for serializing multiple structured signals into one agent prompt. Local press releases currently support evaluation, not the main forecast.</td>
+            </tr>
+            <tr>
+              <td><strong>S&amp;P 500</strong></td>
+              <td>Starter agent receives target history, latest structured covariate snapshot and optional cutoff-aware search</td>
+              <td><span class="partial">Starter agent only</span></td>
+              <td>Best structured-covariate data pattern, but the canonical multivariate experiment is numerical/LLMP rather than agentic.</td>
+            </tr>
+            <tr>
+              <td><strong>Food Price</strong></td>
+              <td>Starter agent receives CPI history and optional cutoff-aware search; the richer CFPR report context is wired to the LLMP</td>
+              <td><span class="partial">Starter agent only; report path is not agentic</span></td>
+              <td>Best document storage and cutoff pattern, but its extracted report context must be added to an AgentPredictor for this project.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="answer">
+        <strong>Best agentic context reference:</strong> start from Energy/Oil's <code>AgentPredictor</code>, add BoC-style
+        structured signal serialization, and replace web search with filtered retrieval over change records, vendor manuals
+        and applicable 3GPP sections.
+      </div>
+    </section>
+
+    <section id="langfuse">
+      <h2>What “uses Langfuse” means in this repository</h2>
+      <p>There are two distinct levels of integration, and conflating them overstates what a use case implements.</p>
+      <div class="grid">
+        <div class="card">
+          <h3>Level 1 — tracing and observability</h3>
+          <p>The agent or LLMP records model calls, tools, metadata and a trace identifier. This supports debugging and inspection.</p>
+          <p>Energy/Oil uses this level. Core <code>AgentPredictor</code> can automatically enable tracing when Langfuse is installed and configured.</p>
+        </div>
+        <div class="card">
+          <h3>Level 2 — trace-driven evaluation</h3>
+          <p>An evaluator downloads the trace, grades the reasoning or process, and uploads scores to Langfuse.</p>
+          <p>Only BoC implements this end-to-end through <code>evaluate_trace_alignment()</code>.</p>
+        </div>
+      </div>
+      <div class="answer info">
+        <strong>Accuracy still belongs in the forecasting harness.</strong>
+        CRPS, Brier and RPS evaluate resolved outcomes. Langfuse process metrics should complement—not replace—these proper scoring rules.
+      </div>
+    </section>
+
+    <section id="cases">
+      <h2>Detailed use-case analysis</h2>
+
+      <h3>1. Food Price Forecasting</h3>
+      <p>
+        This use case forecasts nine continuous Canadian food CPI series over a January–December trajectory.
+        It is the strongest reference for combining numerical history with long-form descriptive documents.
+      </p>
+      <ul>
+        <li><strong>Target:</strong> CPI index levels, not categories.</li>
+        <li><strong>Horizons:</strong> 6–17 months from a July origin.</li>
+        <li><strong>Context:</strong> extracted Food Price Report PDFs stored as dated documents.</li>
+        <li><strong>Cutoff rule:</strong> only documents with <code>publication_date &lt;= as_of</code> are visible.</li>
+        <li><strong>Methods:</strong> Naive, AutoARIMA, sampled-trajectory LLMP and quantile-grid LLMP.</li>
+      </ul>
+      <p>
+        The report-grounded quantile-grid recipe is economical because it makes one LLM call per origin.
+        Its main limitation for telecom reuse is that the canonical experiment does not include a multivariate
+        numerical covariate panel.
+      </p>
+
+      <h3>2. Energy/Oil Forecasting</h3>
+      <p>
+        This is the repository's strongest continuous agentic reference. It serializes historical WTI data into
+        a structured prompt and progressively adds bounded search, code execution, forecasting skills, an AutoARIMA
+        tool, and adaptive strategy state.
+      </p>
+      <ul>
+        <li><strong>Continuous task:</strong> WTI point forecasts and quantiles at 5, 10 and 21 business days.</li>
+        <li><strong>Binary task:</strong> probability of a greater-than-$5 upward shock.</li>
+        <li><strong>Qualitative task:</strong> scenario cards with probabilities and ranges.</li>
+        <li><strong>Descriptive context:</strong> cutoff-aware market and geopolitical search.</li>
+        <li><strong>Agent tooling:</strong> Python diagnostics or a controlled AutoARIMA function tool.</li>
+      </ul>
+      <p>
+        This maps naturally to a telecom agent that receives KPI history, retrieves change and incident context,
+        runs diagnostics, and returns calibrated quantiles plus a rationale. It does not, however, demonstrate a
+        full structured covariate panel or a Langfuse trace grader.
+      </p>
+
+      <h3>3. Bank of Canada Rate Decisions</h3>
+      <p>
+        BoC is not a continuous forecasting reference: its primary output is an ordered distribution over
+        <code>cut &lt; hold &lt; hike</code>. Its value to the telecom project lies in structured prompt construction
+        and process evaluation.
+      </p>
+      <ul>
+        <li>The agent sees a rate path, decision history and a leak-safe macro snapshot.</li>
+        <li>The output preserves <code>reasoning</code> and <code>key_signals</code>.</li>
+        <li>A later evaluator retrieves the trace and compares its rationale with the Bank's published release.</li>
+        <li>It pushes <code>rationale_alignment</code> and <code>right_for_right_reasons</code> to Langfuse.</li>
+      </ul>
+      <div class="answer warning">
+        <strong>Temporal distinction:</strong> the published BoC release is evaluator evidence, not forecast-time evidence.
+        For telecom, a planned change record available before the origin can be predictor context; a post-change incident
+        review should be evaluator-only context.
+      </div>
+
+      <h3>4. S&amp;P 500 Forecasting</h3>
+      <p>
+        This is the closest data-modeling reference for telecom KPIs. It forecasts continuous returns while registering
+        a panel of target-aligned, leak-safe covariates such as VIX, rates, inflation, unemployment, oil and other markets.
+      </p>
+      <ul>
+        <li><strong>Numerical comparison:</strong> target-only versus covariate-aware linear regression and LightGBM.</li>
+        <li><strong>LLMP comparison:</strong> target-only versus labeled covariate-history prompt blocks.</li>
+        <li><strong>Cutoff discipline:</strong> covariates are lagged and carry availability timestamps.</li>
+        <li><strong>Starter agent:</strong> continuous output with an optional latest-value covariate snapshot and search.</li>
+      </ul>
+      <p>
+        The canonical S&amp;P experiment has no production agent or document ingestion. Its starter agent is useful,
+        but currently includes only the latest covariate value rather than the full covariate histories used by the LLMP.
+      </p>
+    </section>
+
+    <section id="project-contract">
+      <h2>Project forecast contract</h2>
+      <p class="lede">
+        The project is an event-conditioned forecast: when a network change completes or activates, use the information
+        available at that moment to predict the next 24 hourly values of all three KPIs for the affected cells.
+      </p>
+
+      <h3>Recommended unit of prediction</h3>
+      <p>Use one evaluation item per:</p>
+      <pre><code>change_id × affected_cell_or_cohort × kpi_id × lead_hour
+
+lead_hour = 1, 2, 3, ..., 24</code></pre>
+      <p>
+        Keep the training table in this long form even if the runtime agent returns all three KPIs together.
+        Each change/entity produces <strong>72 resolved values</strong>: three KPIs multiplied by 24 hourly leads.
+        This makes missing labels, KPI-specific transformations, weighting and per-hour evaluation much easier.
+      </p>
+
+      <div class="grid">
+        <div class="card">
+          <h3>Forecast origin</h3>
+          <p>Because the targets occur after the change is applied, freeze the forecast snapshot at the actual completion or activation timestamp.</p>
+          <pre><code>forecast_origin = actual_change_end
+label_hour_1 = first complete telemetry hour after forecast_origin
+forecast_hours = label_hour_1 + [0h, 1h, ..., 23h]</code></pre>
+          <p>Everything supplied to a model must have <code>available_at &lt;= forecast_origin</code>.</p>
+        </div>
+        <div class="card">
+          <h3>Forecast targets</h3>
+          <p>Return absolute post-change KPI values as the primary output and expected change versus baseline as a secondary output.</p>
+          <pre><code>absolute KPI at h
+delta from pre-change level
+delta from no-change counterfactual</code></pre>
+        </div>
+      </div>
+
+      <h3>Recommended horizons</h3>
+      <p>
+        Use <code>frequency="h"</code> and <code>horizons=[1, 2, ..., 24]</code>. Start the labels at the first complete
+        telemetry hour after the change finishes so the first label is not a partial hour. Preserve all 24 individual values;
+        additionally summarize hours 1–6, 7–12 and 13–24 for operational reporting.
+      </p>
+
+      <h3>Historical context window</h3>
+      <p>
+        Supply at least four weeks of hourly history and preferably eight to twelve weeks when available. Include lag 24
+        (same hour yesterday), lag 168 (same hour last week), hour-of-day, day-of-week, maintenance-window indicators and
+        traffic denominators. These signals are essential for separating normal daily/weekly cycles from a change effect.
+      </p>
+
+      <div class="answer warning">
+        <strong>Prediction is not causal attribution.</strong> Accurately forecasting the post-change KPI does not prove the
+        network change caused the outcome. If causal impact is required, maintain a separate matched-control or
+        difference-in-differences analysis using comparable unaffected cells.
+      </div>
+    </section>
+
+    <section id="dataset-design">
+      <h2>Dataset design</h2>
+      <p class="lede">
+        Keep source facts normalized and time-versioned. Build model-ready feature snapshots from them at each forecast origin;
+        do not make one giant mutable training CSV the source of truth.
+      </p>
+
+      <h3>Core tables</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Table</th><th>Grain</th><th>Important fields</th><th>Purpose</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>kpi_observation</code></td>
+              <td>Cell × hourly timestamp × KPI</td>
+              <td><code>cell_id</code>, <code>timestamp</code>, <code>kpi_id</code>, <code>value</code>, numerator, denominator, <code>available_at</code>, quality flag</td>
+              <td>Historical target and related metric series. Preserve numerator/denominator for rate KPIs.</td>
+            </tr>
+            <tr>
+              <td><code>site_topology_scd</code></td>
+              <td>Versioned cell/topology entity</td>
+              <td>site, cell, cluster, market, region, technology, band, sector, vendor, neighbors, <code>effective_from/to</code>, <code>available_at</code></td>
+              <td>Reconstruct topology exactly as it was known at the forecast origin.</td>
+            </tr>
+            <tr>
+              <td><code>site_configuration_scd</code></td>
+              <td>Cell × parameter × effective version</td>
+              <td>parameter name, typed value, unit, software version, source snapshot, <code>effective_from/to</code>, <code>available_at</code></td>
+              <td>Stores before/after configuration without overwriting history.</td>
+            </tr>
+            <tr>
+              <td><code>network_change</code></td>
+              <td>One change request</td>
+              <td>change ID, type, status, planned/actual start and end, approval time, risk, summary, description, rollback plan, <code>available_at</code></td>
+              <td>Defines the event, forecast origin and descriptive change context.</td>
+            </tr>
+            <tr>
+              <td><code>network_change_scope</code></td>
+              <td>Change × affected entity</td>
+              <td>change ID, site/cell/cluster ID, scope type, expected impact, control/affected flag</td>
+              <td>Supports multi-cell changes and matched unaffected controls.</td>
+            </tr>
+            <tr>
+              <td><code>configuration_delta</code></td>
+              <td>Change × cell × parameter</td>
+              <td>before value, proposed value, implemented value, numeric delta, categorical transition, source record</td>
+              <td>Provides the most important structured representation of what the change actually modifies.</td>
+            </tr>
+            <tr>
+              <td><code>technical_document</code></td>
+              <td>One versioned document</td>
+              <td>document ID, type, vendor, title, version, 3GPP release, publication/effective date, checksum, access class</td>
+              <td>Catalogs parameter manuals, vendor guidance and 3GPP specifications.</td>
+            </tr>
+            <tr>
+              <td><code>document_chunk</code></td>
+              <td>Document × section/chunk</td>
+              <td>chunk ID, section path, text, parameter names, technology, software applicability, embedding, citation coordinates</td>
+              <td>Supports filtered retrieval with precise, reviewable citations.</td>
+            </tr>
+            <tr>
+              <td><code>forecast_example</code></td>
+              <td>Change × entity × KPI × lead hour</td>
+              <td><code>t0</code>, lead hour 1–24, feature snapshot ID, target timestamp, resolved value, overlap flags, split, eligibility reason</td>
+              <td>Immutable index of training, validation, protected-test and prospective examples.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Why slowly changing dimensions matter</h3>
+      <p>
+        Topology and configuration are not timeless attributes. Use effective-dated, append-only records—commonly called
+        SCD Type 2—so a historical backtest cannot accidentally read today's vendor, neighbor map, software release or
+        parameter value.
+      </p>
+
+      <h3>Feature snapshot for each forecast</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Feature family</th><th>Suggested representation</th></tr></thead>
+          <tbody>
+            <tr><td>Three KPI histories</td><td>Hourly raw lags; lags 1/2/3/6/12/24/48/168; rolling mean/std/min/max; hour/day seasonality; missingness; numerator and denominator</td></tr>
+            <tr><td>Topology</td><td>Technology, band, vendor, sector, cluster, neighbor count, hierarchy IDs and cohort statistics</td></tr>
+            <tr><td>Configuration</td><td>Current values, proposed values, numeric deltas, changed-parameter mask and software transition</td></tr>
+            <tr><td>Change metadata</td><td>Change class, planned duration, maintenance window, risk, rollback availability and scope size</td></tr>
+            <tr><td>Operational context</td><td>Traffic, alarms, outages, utilization, recent incidents and concurrent maintenance</td></tr>
+            <tr><td>Retrieved documents</td><td>Only chunks applicable to the vendor, technology, software version and changed parameters</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Training and evaluation split</h3>
+      <ul>
+        <li>Split chronologically by <code>actual_change_start</code>; never use random row splitting.</li>
+        <li>Keep all cells belonging to the same <code>change_id</code> in one split to prevent near-duplicate leakage.</li>
+        <li>Reserve a protected recent period for final evaluation and then run prospective forecasts.</li>
+        <li>Add vendor-, region- or software-held-out slices to measure generalization to unfamiliar conditions.</li>
+        <li>Mark overlapping changes, outages and incidents. Exclude ambiguous cases initially or model the overlaps explicitly.</li>
+      </ul>
+
+      <div class="answer info">
+        <strong>Document retrieval filter:</strong> retrieve by changed parameter, vendor, technology, software version,
+        3GPP release and document validity before semantic similarity. This prevents a semantically similar but inapplicable
+        manual from entering the forecast rationale.
+      </div>
+    </section>
+
+    <section id="recommendation">
+      <h2>Recommended repository reference strategy</h2>
+      <p class="lede">
+        Start with the S&amp;P 500 multivariate experiment, then add the context and evaluation patterns from the other cases.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Project need</th><th>Repository reference</th><th>How to adapt it</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Continuous KPI and structured features</td>
+              <td>S&amp;P 500</td>
+              <td>Replace return targets and macro covariates with telecom KPI and network series.</td>
+            </tr>
+            <tr>
+              <td>Continuous tool-using forecast agent</td>
+              <td>Energy/Oil</td>
+              <td>Replace the WTI prompt builder with KPI history, topology scope, covariates and change context.</td>
+            </tr>
+            <tr>
+              <td>Cutoff-safe change descriptions</td>
+              <td>Food Price</td>
+              <td>Store change requests, maintenance summaries and release notes in <code>DocumentStore</code>.</td>
+            </tr>
+            <tr>
+              <td>Reasoning evaluation in Langfuse</td>
+              <td>BoC</td>
+              <td>Compare cited drivers with authoritative change records and post-incident evidence.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Suggested targets and covariates</h3>
+      <pre><code>Target
+  volte_dropped_call_rate
+
+Structured covariates
+  volte_call_attempts
+  active_user_count
+  handover_failure_rate
+  erab_setup_failure_rate
+  packet_loss
+  latency
+  prb_utilization
+  alarm_count
+  outage_minutes
+  completed_change_count
+  planned_change_risk_score
+
+Descriptive context
+  approved network changes
+  software and configuration releases
+  maintenance windows
+  incidents and alarm summaries
+  topology or vendor notes</code></pre>
+
+      <h3>Model roster</h3>
+      <ol>
+        <li><strong>Last-value Naive:</strong> establishes the minimum performance floor.</li>
+        <li><strong>AutoARIMA:</strong> univariate statistical reference.</li>
+        <li><strong>LightGBM with covariates:</strong> strong structured-data baseline.</li>
+        <li><strong>LLMP with covariates and documents:</strong> measures whether descriptive context adds value.</li>
+        <li><strong>AgentPredictor:</strong> adds retrieval, tools and a rationale that can be process-scored.</li>
+      </ol>
+
+      <div class="answer warning">
+        <strong>Rate modeling caution:</strong> dropped-call rate is bounded and denominator-sensitive.
+        Preserve call-attempt volume, consider modeling dropped calls and attempts separately, or predict a logit-transformed
+        rate. Returned quantiles must ultimately be constrained to the valid business range.
+      </div>
+    </section>
+
+    <section id="model-design">
+      <h2>Baseline models and recommended forecasting method</h2>
+
+      <h3>Baseline ladder</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Level</th><th>Model</th><th>Inputs</th><th>Why it is required</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>0</td>
+              <td>Global or cohort mean</td>
+              <td>KPI, lead hour 1–24, technology/vendor cohort</td>
+              <td>Detects whether complex models add value beyond base rates.</td>
+            </tr>
+            <tr>
+              <td>1</td>
+              <td>Last-value Naive</td>
+              <td>Latest complete hourly KPI at <code>t0</code>, repeated for lead hours 1–24</td>
+              <td>Strong persistence floor and a deliberately flat 24-hour path.</td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>Seasonal Naive</td>
+              <td>Values at lag 24 hours and lag 168 hours</td>
+              <td>Controls for hour-of-day and day-of-week seasonality.</td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>AutoARIMA</td>
+              <td>Each hourly KPI history independently; forecast 24 steps</td>
+              <td>Provides an interpretable univariate benchmark with a non-flat 24-hour trajectory.</td>
+            </tr>
+            <tr>
+              <td>4</td>
+              <td>Change-aware LightGBM</td>
+              <td>KPI lags, topology, configuration deltas, traffic, alarms and change metadata</td>
+              <td>Recommended primary structured-data baseline and likely first production candidate.</td>
+            </tr>
+            <tr>
+              <td>5</td>
+              <td>Hybrid LLMP/agent</td>
+              <td>Structured features, baseline forecast and retrieved technical documents</td>
+              <td>Tests whether descriptive context adds calibrated predictive value and better explanations.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Recommended two-stage model</h3>
+      <p>
+        Separate ordinary KPI evolution from the expected change effect. This gives the model a disciplined statistical
+        anchor and makes the contribution of change-specific information measurable.
+      </p>
+      <pre><code>no_change_forecast(kpi, lead_hour)
+  = model(history, seasonality, traffic, alarms)
+
+change_effect(kpi, lead_hour)
+  = model(config_delta, topology, change_type, similar_changes)
+
+post_change_forecast
+  = no_change_forecast + change_effect</code></pre>
+      <p>
+        Train either 24 direct models per KPI (one for each <code>lead_hour</code>) or one pooled model with
+        <code>lead_hour</code> as an explicit feature. Start with separate models for the three KPIs unless there is enough
+        data to justify a shared multi-task model. Separate models make KPI-specific transformations, loss functions and diagnostics clearer.
+      </p>
+
+      <h3>Probabilistic output</h3>
+      <ul>
+        <li>Produce a median and standard quantiles rather than only one point value.</li>
+        <li>Use quantile LightGBM, bootstrap ensembles or conformalized residuals to form prediction intervals.</li>
+        <li>For bounded rate KPIs, model on a logit scale or constrain returned quantiles to the legal range.</li>
+        <li>Weight rate errors by denominator volume when low-traffic cells would otherwise dominate the score.</li>
+      </ul>
+
+      <div class="answer">
+        <strong>Recommended first production contender:</strong> change-aware LightGBM with quantile or conformal
+        intervals. It can consume the structured data directly, is faster and easier to validate than an agent, and provides
+        the anchor that the agent must beat.
+      </div>
+    </section>
+
+    <section id="agentic-method">
+      <h2>Agentic forecasting method</h2>
+      <p class="lede">
+        Use a hybrid agent, not a free-form agent. Deterministic services should assemble data, run the baseline and retrieve
+        applicable documents; the agent should synthesize those bounded inputs into a structured probabilistic forecast.
+      </p>
+
+      <h3>Recommended agent tools</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tool</th><th>Responsibility</th><th>Control</th></tr></thead>
+          <tbody>
+            <tr><td><code>get_kpi_history</code></td><td>Return the three cutoff-filtered KPI histories and denominators</td><td>Read-only; fixed cell scope and origin</td></tr>
+            <tr><td><code>get_topology_snapshot</code></td><td>Return effective topology at the forecast origin</td><td>Versioned snapshot only</td></tr>
+            <tr><td><code>get_configuration_delta</code></td><td>Return before/proposed values for changed parameters</td><td>Change ID and affected cells required</td></tr>
+            <tr><td><code>retrieve_technical_context</code></td><td>Retrieve relevant change text, vendor manuals and 3GPP sections</td><td>Metadata filters, ACLs and dated corpus</td></tr>
+            <tr><td><code>run_baseline_forecast</code></td><td>Return Naive, AutoARIMA and change-aware LightGBM distributions</td><td>Auditable fixed model interface</td></tr>
+            <tr><td><code>set_model_response</code></td><td>Submit schema-validated final output</td><td>No prose-only completion accepted</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Agent workflow</h3>
+      <ol>
+        <li>Read the immutable change, scope and forecast-origin payload.</li>
+        <li>Inspect KPI histories, traffic denominators, topology and exact configuration deltas.</li>
+        <li>Call the statistical/ML forecast tool to obtain a calibrated anchor.</li>
+        <li>Retrieve only technically applicable document chunks and similar historical changes.</li>
+        <li>Adjust the anchor only when evidence supports the direction and magnitude; state the adjustment.</li>
+        <li>Return 72 forecast records: three KPIs × 24 lead hours, each with quantiles, expected delta and breach probability, plus evidence IDs and limitations.</li>
+      </ol>
+
+      <h3>Structured output contract</h3>
+      <p>The abbreviated example below shows lead hours 1 and 24 for one KPI; production output must include every lead hour for all three KPIs.</p>
+      <pre><code>{
+  "change_id": "CHG-12345",
+  "forecasts": [
+    {
+      "kpi_id": "volte_dropped_call_rate",
+      "lead_hour": 1,
+      "point_forecast": 0.0068,
+      "quantiles": {"0.10": 0.0055, "0.50": 0.0068, "0.90": 0.0092},
+      "expected_delta_vs_no_change": 0.0007,
+      "sla_breach_probability": 0.18
+    },
+    {
+      "kpi_id": "volte_dropped_call_rate",
+      "lead_hour": 24,
+      "point_forecast": 0.0064,
+      "quantiles": {"0.10": 0.0051, "0.50": 0.0064, "0.90": 0.0088},
+      "expected_delta_vs_no_change": 0.0003,
+      "sla_breach_probability": 0.12
+    }
+  ],
+  "rationale": "...",
+  "key_signals": ["..."],
+  "evidence_ids": ["CHG-12345", "VENDOR-MANUAL-8.2#p-174", "3GPP-TS-36.331#5.3"],
+  "baseline_adjustments": ["..."],
+  "limitations": ["..."]
+}</code></pre>
+
+      <div class="answer warning">
+        <strong>Do not provide entire manuals indiscriminately.</strong> Retrieve section-level passages with version,
+        vendor, product, parameter and 3GPP-release filters. Require evidence IDs in the output so every material claim can
+        be checked automatically and by an engineer.
+      </div>
+    </section>
+
+    <section id="architecture">
+      <h2>Proposed system diagram</h2>
+      <div class="system-diagram" role="img" aria-label="Detailed system architecture for change-conditioned telecom KPI forecasting">
+        <div class="diagram-row">
+          <div class="diagram-label">Source systems</div>
+          <div class="diagram-nodes">
+            <div class="diagram-node">Three KPI time series<br>+ numerator/denominator</div>
+            <div class="diagram-node">Topology inventory<br>and neighbor data</div>
+            <div class="diagram-node">Configuration snapshots<br>and parameter deltas</div>
+            <div class="diagram-node">Change records, manuals<br>and 3GPP documents</div>
+          </div>
+        </div>
+        <div class="diagram-arrow">&darr;</div>
+        <div class="diagram-row">
+          <div class="diagram-label">Temporal data layer</div>
+          <div class="diagram-nodes">
+            <div class="diagram-node">Cutoff-aware SeriesStore</div>
+            <div class="diagram-node">Topology/configuration SCD2</div>
+            <div class="diagram-node">Change + scope registry</div>
+            <div class="diagram-node">DocumentStore + filtered vector index</div>
+          </div>
+        </div>
+        <div class="diagram-arrow">&darr;</div>
+        <div class="diagram-row">
+          <div class="diagram-label">Forecast snapshot</div>
+          <div class="diagram-nodes">
+            <div class="diagram-node">Immutable feature snapshot</div>
+            <div class="diagram-node">Applicable document chunks</div>
+            <div class="diagram-node">Similar historical changes</div>
+            <div class="diagram-node">Overlap and data-quality flags</div>
+          </div>
+        </div>
+        <div class="diagram-arrow">&darr;</div>
+        <div class="diagram-row">
+          <div class="diagram-label">Forecasting</div>
+          <div class="diagram-nodes">
+            <div class="diagram-node">Naive + Seasonal Naive</div>
+            <div class="diagram-node">AutoARIMA</div>
+            <div class="diagram-node">Change-aware LightGBM</div>
+            <div class="diagram-node">RAG AgentPredictor<br>anchored on baselines</div>
+          </div>
+        </div>
+        <div class="diagram-arrow">&darr;</div>
+        <div class="diagram-row">
+          <div class="diagram-label">Outputs</div>
+          <div class="diagram-nodes">
+            <div class="diagram-node">Three KPIs × 24 hourly<br>quantile forecasts</div>
+            <div class="diagram-node">Expected change effects</div>
+            <div class="diagram-node">SLA breach probabilities</div>
+            <div class="diagram-node">Rationale + evidence citations</div>
+          </div>
+        </div>
+        <div class="diagram-arrow">&darr;</div>
+        <div class="diagram-row">
+          <div class="diagram-label">Evaluation</div>
+          <div class="diagram-nodes">
+            <div class="diagram-node">Backtest / protected test<br>CRPS, MAE, coverage, Brier</div>
+            <div class="diagram-node">Langfuse traces<br>tools, prompts, evidence</div>
+            <div class="diagram-node">Deterministic trace checks</div>
+            <div class="diagram-node">LLM rationale judge<br>right for right reasons</div>
+          </div>
+        </div>
+      </div>
+
+      <h3>Forecast-time payload</h3>
+      <pre><code>{
+  "task": "telecom_kpi_post_change_hourly",
+  "as_of": "2026-06-28T00:00:00Z",
+  "frequency": "h",
+  "horizons": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
+               13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
+  "target_summary": {
+    "last_rate": 0.0062,
+    "call_attempts": 184203
+  },
+  "target_history": "timestamp,kpi_id,value,numerator,denominator,...",
+  "covariate_histories": {
+    "prb_utilization": "...",
+    "handover_failure_rate": "...",
+    "alarm_count": "..."
+  },
+  "topology_snapshot_id": "topology-2026-06-28T00:00Z",
+  "configuration_snapshot_id": "config-cluster17-v284",
+  "network_change": {
+    "change_id": "CHG-12345",
+    "available_at": "2026-06-26T14:00:00Z",
+    "scope": ["cell-1701", "cell-1702"],
+    "description": "...",
+    "configuration_deltas": ["..."]
+  },
+  "retrieved_evidence": [
+    {"evidence_id": "VENDOR-MANUAL-8.2#p-174", "text": "..."},
+    {"evidence_id": "3GPP-TS-36.331#5.3", "text": "..."}
+  ]
+}</code></pre>
+
+      <h3>Information-cutoff rules</h3>
+      <ul>
+        <li>Every numerical observation needs an event timestamp and, when different, an availability timestamp.</li>
+        <li>A change may enter forecast context only when it was approved or known by <code>as_of</code>.</li>
+        <li>Actual implementation outcomes, later incident diagnoses and postmortems cannot leak into historical prompts.</li>
+        <li>Backtests should recreate the exact information state that existed at each origin.</li>
+      </ul>
+    </section>
+
+    <section id="evaluation">
+      <h2>Langfuse and outcome evaluation design</h2>
+      <p class="lede">
+        Use Langfuse as the canonical process record for agent runs, while the forecasting harness remains the source of
+        truth for numerical accuracy. Join both views with immutable identifiers.
+      </p>
+
+      <div class="grid">
+        <div class="card">
+          <h3>Task A — continuous KPI</h3>
+          <p>Forecast the complete 24-hour path for each KPI and a quantile distribution at every lead hour.</p>
+          <ul>
+            <li>Primary: CRPS</li>
+            <li>Secondary: MAE or volume-weighted absolute error</li>
+            <li>Calibration: 50%, 80% and 90% interval coverage</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Task B — SLA breach</h3>
+          <p>Forecast <code>P(dropped-call rate &gt; threshold)</code>.</p>
+          <ul>
+            <li>Primary: Brier score</li>
+            <li>Calibration: reliability curve</li>
+            <li>Operational: precision/recall at an agreed alert threshold</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>Trace lifecycle</h3>
+      <ol>
+        <li><strong>At forecast time:</strong> create one trace per change/entity forecast call and stamp all 72 structured forecast records onto it.</li>
+        <li><strong>Persist pointers:</strong> save <code>langfuse_trace_id</code> with each prediction and the immutable feature snapshot.</li>
+        <li><strong>At resolution:</strong> load post-change KPI actuals and compute proper scoring metrics locally.</li>
+        <li><strong>Upload outcome scores:</strong> attach CRPS, error, coverage and Brier results to the original trace.</li>
+        <li><strong>Run process checks:</strong> validate evidence IDs, temporal eligibility and configuration facts deterministically.</li>
+        <li><strong>Run the LLM judge:</strong> compare rationale with authoritative post-change evidence and upload alignment scores.</li>
+      </ol>
+
+      <h3>Required trace metadata</h3>
+      <pre><code>trace_name: telecom_change_forecast
+tags:
+  - telecom
+  - network-change
+  - continuous-forecast
+metadata:
+  change_id: CHG-12345
+  entity_scope_id: cluster-17
+  forecast_origin: 2026-06-28T00:00:00Z
+  task_version: volte-change-v1
+  model_version: change-agent-v1
+  feature_snapshot_id: fs-8f31...
+  topology_snapshot_id: topology-2026-06-28T00:00Z
+  configuration_snapshot_id: config-cluster17-v284
+  document_corpus_version: telecom-docs-2026-06-27
+  baseline_model_version: lgbm-change-v3</code></pre>
+
+      <h3>Score catalog</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Score</th><th>Type</th><th>How to compute</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td><code>forecast_crps</code></td><td>Deterministic numeric</td><td>Quantile distribution versus resolved KPI</td><td>Primary probabilistic accuracy</td></tr>
+            <tr><td><code>absolute_error</code></td><td>Deterministic numeric</td><td>Median forecast versus actual</td><td>Readable point-accuracy diagnostic</td></tr>
+            <tr><td><code>interval_coverage</code></td><td>Deterministic boolean/category</td><td>Actual inside the stated interval</td><td>Detects overconfidence and underconfidence</td></tr>
+            <tr><td><code>sla_breach_brier</code></td><td>Deterministic numeric</td><td>Predicted breach probability versus observed breach</td><td>Operational alert calibration</td></tr>
+            <tr><td><code>citation_exists</code></td><td>Deterministic boolean</td><td>Every evidence ID resolves in the approved corpus</td><td>Stops invented citations</td></tr>
+            <tr><td><code>citation_temporal_validity</code></td><td>Deterministic boolean</td><td>Evidence was available at or before the origin</td><td>Detects historical leakage</td></tr>
+            <tr><td><code>configuration_delta_fidelity</code></td><td>Deterministic/LLM hybrid</td><td>Rationale statements versus implemented parameter deltas</td><td>Checks that the agent understood the change</td></tr>
+            <tr><td><code>evidence_groundedness</code></td><td>LLM judge, 0–1</td><td>Claims supported by cited records and documents</td><td>Measures explanation reliability</td></tr>
+            <tr><td><code>change_attribution_alignment</code></td><td>LLM judge, 0–1</td><td>Rationale versus post-change engineering evidence</td><td>Evaluates process quality</td></tr>
+            <tr><td><code>right_for_right_reasons</code></td><td>Categorical</td><td>Combine forecast correctness and rationale alignment</td><td>Separates lucky forecasts from sound analysis</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Evaluation slices</h3>
+      <ul>
+        <li>Per KPI and per <code>lead_hour</code> 1–24—not only one overall average.</li>
+        <li>Also aggregate early, middle and late effects over hours 1–6, 7–12 and 13–24.</li>
+        <li>Vendor, technology, band, software release, region and change category.</li>
+        <li>Traffic-volume deciles and low-volume quality flags.</li>
+        <li>Single-change versus overlapping-change cases.</li>
+        <li>Known versus previously unseen parameters or document versions.</li>
+      </ul>
+
+      <div class="answer warning">
+        <strong>Judge isolation:</strong> post-change KPI values, incident conclusions and rollback outcomes may be used by
+        the evaluator after resolution, but must never be appended to the original forecast trace as if the predictor had
+        known them. Preserve the original input and store evaluation evidence separately.
+      </div>
+    </section>
+
+    <section id="code-map" class="code-map">
+      <h2>Reference code map</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Pattern</th><th>Reference</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>Multivariate continuous data service</td>
+              <td><a href="../implementations/sp500_forecasting/data.py">implementations/sp500_forecasting/data.py</a></td>
+            </tr>
+            <tr>
+              <td>LLMP with full covariate histories</td>
+              <td><a href="../implementations/sp500_forecasting/predictors/llmp_sampled_trajectory.py">implementations/sp500_forecasting/predictors/llmp_sampled_trajectory.py</a></td>
+            </tr>
+            <tr>
+              <td>Continuous starter agent with covariates</td>
+              <td><a href="../implementations/sp500_forecasting/starter_agent/agent.py">implementations/sp500_forecasting/starter_agent/agent.py</a></td>
+            </tr>
+            <tr>
+              <td>Continuous context-aware agent</td>
+              <td><a href="../implementations/energy_oil_forecasting/analyst_agent/agent.py">implementations/energy_oil_forecasting/analyst_agent/agent.py</a></td>
+            </tr>
+            <tr>
+              <td>One agent serving continuous and binary tasks</td>
+              <td><a href="../implementations/energy_oil_forecasting/tasks.py">implementations/energy_oil_forecasting/tasks.py</a></td>
+            </tr>
+            <tr>
+              <td>Document-aware data service</td>
+              <td><a href="../implementations/food_price_forecasting/data.py">implementations/food_price_forecasting/data.py</a></td>
+            </tr>
+            <tr>
+              <td>Report-grounded continuous LLMP</td>
+              <td><a href="../implementations/food_price_forecasting/predictors/llmp_quantile_grid.py">implementations/food_price_forecasting/predictors/llmp_quantile_grid.py</a></td>
+            </tr>
+            <tr>
+              <td>Generic LLMP covariate and report-context plumbing</td>
+              <td><a href="../aieng-forecasting/aieng/forecasting/methods/llm_processes/base.py">aieng-forecasting/aieng/forecasting/methods/llm_processes/base.py</a></td>
+            </tr>
+            <tr>
+              <td>Cutoff-aware document storage</td>
+              <td><a href="../aieng-forecasting/aieng/forecasting/documents/store.py">aieng-forecasting/aieng/forecasting/documents/store.py</a></td>
+            </tr>
+            <tr>
+              <td>Structured agent prompt with numeric features</td>
+              <td><a href="../implementations/boc_rate_decisions/analyst_agent/agent.py">implementations/boc_rate_decisions/analyst_agent/agent.py</a></td>
+            </tr>
+            <tr>
+              <td>Langfuse trace-driven rationale evaluator</td>
+              <td><a href="../implementations/boc_rate_decisions/rationale_eval.py">implementations/boc_rate_decisions/rationale_eval.py</a></td>
+            </tr>
+            <tr>
+              <td>Generic trace stamping and metadata</td>
+              <td><a href="../aieng-forecasting/aieng/forecasting/methods/agentic/predictor.py">aieng-forecasting/aieng/forecasting/methods/agentic/predictor.py</a></td>
+            </tr>
+            <tr>
+              <td>Langfuse trace fetch and score utilities</td>
+              <td><a href="../aieng-forecasting/aieng/forecasting/evaluation/langfuse_traces.py">aieng-forecasting/aieng/forecasting/evaluation/langfuse_traces.py</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Repository-grounded report based on the current implementation code and documentation as of June 28, 2026.
+  </footer>
+</body>
+</html>

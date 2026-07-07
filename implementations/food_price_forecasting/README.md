@@ -1,5 +1,7 @@
 # Food Price CPI Forecasting
 
+> New to forecasting? Read the **[zero-background Chinese folder guide](docs/food-price-forecasting-folder-guide-zh.html)** for a file-by-file map, plain-language explanations of CPI/time-series/probability concepts, and a guided learning path. For the main experiment notebook, read the **[zero-background Chinese guide to `02_food_cpi_experiment.ipynb`](docs/02-food-cpi-experiment-guide-zh.html)**.
+
 > **Reference implementation 2 of 4.** Recommended order: [getting_started](../getting_started/) → [S&P 500](../sp500_forecasting/) → **food CPI** → [energy / WTI](../energy_oil_forecasting/) → [BoC rate decisions](../boc_rate_decisions/). Each stands on its own.
 
 Replicates the **Canada's Food Price Report (CFPR)** forecasting methodology —
@@ -201,7 +203,7 @@ uv run python scripts/extract_reports.py
 | Notebook | Purpose |
 |----------|---------|
 | `01_food_data_exploration.ipynb` | Short warm-up tour: register the 9 series, small-multiples history, YoY overlay, coverage table. |
-| `02_food_cpi_experiment.ipynb`   | **Main experiment.** Selectable via `EXPERIMENT_CONFIG` (`"full"` / `"mini_recent"` / `"mini_single"`). Runs cached backtests for two baselines (`LastValuePredictor`, `DartsAutoARIMAPredictor`) and two LLMPs. Plots trajectory fans, avg/avg YoY grid, and CRPS/MAPE leaderboards. |
+| `02_food_cpi_experiment.ipynb`   | **Main experiment.** Selectable via `EXPERIMENT_CONFIG` (`"full"` / `"mini_recent"` / `"mini_single"`). Runs cached backtests for two baselines (`LastValuePredictor`, `DartsAutoARIMAPredictor`) and two LLMPs. Plots trajectory fans, avg/avg YoY grid, and CRPS/MAPE leaderboards. See the [zero-background Chinese notebook guide](docs/02-food-cpi-experiment-guide-zh.html). |
 | `99_starter_agent.ipynb`         | **Your starter agent.** This use case's first agent — a fresh, hackable food-CPI forecaster (toggleable news search + code execution, two lightweight tool-usage skills). Interactive (Track 2) cell, one scored trajectory (Track 1), and a "make it yours" guide pointing at the bigger projects (all 9 series, report-grounded context). |
 
 ---

@@ -33,6 +33,10 @@ here to see the same evaluation harness applied to a problem that is not a time
 series. For the minimal continuous-forecasting loop, see
 [`getting_started/`](../getting_started/).
 
+For a Chinese, file-by-file walkthrough of every Python module and notebook
+in this use case, see the
+[BoC Python and notebook analysis report](docs/boc-rate-decisions-python-notebook-analysis-zh.html).
+
 ---
 
 ## Prediction task

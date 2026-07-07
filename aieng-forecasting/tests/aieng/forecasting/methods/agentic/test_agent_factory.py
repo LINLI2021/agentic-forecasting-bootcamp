@@ -1,6 +1,7 @@
 """Tests for generic ADK agent configuration helpers."""
 
 import inspect
+import os
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -80,6 +81,18 @@ class TestAgentConfig:
 
 class TestBuildAdkAgent:
     """build_adk_agent wires output_schema, proxy model, and skills correctly."""
+
+    def test_applies_web_proxy_before_constructing_agent(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Agent construction bridges WEB_PROXY_URL to standard client variables."""
+        monkeypatch.setenv("WEB_PROXY_URL", "http://corporate-proxy.example:8080")
+        monkeypatch.setenv("WEB_PROXY_MODE", "true")
+        for key in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
+            monkeypatch.delenv(key, raising=False)
+
+        build_adk_agent(AgentConfig(instruction="Forecast."))
+
+        assert os.environ["HTTP_PROXY"] == "http://corporate-proxy.example:8080"
+        assert os.environ["HTTPS_PROXY"] == "http://corporate-proxy.example:8080"
 
     def test_output_schema_retained_with_skills(self, tmp_path: Path) -> None:
         """Skills and output_schema can be combined without error."""

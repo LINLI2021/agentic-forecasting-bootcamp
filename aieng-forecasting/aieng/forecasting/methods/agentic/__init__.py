@@ -40,6 +40,9 @@ AgentPredictor, ForecastPromptBuilder
     :class:`~aieng.forecasting.evaluation.predictor.Predictor`
     that drives an ADK agent and converts its structured output into
     predictions, plus the prompt-builder protocol it depends on.
+apply_web_proxy_environment
+    Maps ``WEB_PROXY_URL`` to the standard HTTP(S) proxy variables used by
+    agentic HTTP clients. Agent construction invokes it automatically.
 
 Examples
 --------
@@ -83,6 +86,7 @@ from aieng.forecasting.methods.agentic.outputs import (
     DiscreteAgentForecastOutput,
 )
 from aieng.forecasting.methods.agentic.predictor import AgentPredictor, ForecastPromptBuilder
+from aieng.forecasting.methods.agentic.web_proxy import apply_web_proxy_environment
 
 
 __all__: list[str] = [
@@ -103,6 +107,7 @@ __all__: list[str] = [
     "DiscreteAgentForecastOutput",
     "ForecastPromptBuilder",
     "ForecastTool",
+    "apply_web_proxy_environment",
     "build_adk_agent",
     "build_curriculum_prompt",
     "format_backtest_report",

@@ -13,6 +13,7 @@ Vector runs a shared LLM gateway at `proxy.vectorinstitute.ai`. It is OpenAI-API
 - **All model strings are bare** (e.g. `gemini-3.1-flash-lite-preview`). No `gemini/` or `openai/` prefix in user-facing config. Internally, the library prepends `openai/` before passing to LiteLLM so it routes via the OpenAI-compatible path; LiteLLM strips the prefix before sending to the proxy.
 - **LLMP predictors** (`SampledTrajectoryLLMPredictor`, `QuantileGridLLMPredictor`): `LLMPredictorConfig` reads `OPENAI_BASE_URL` and `OPENAI_API_KEY` from the environment and passes them as `api_base`/`api_key` to `litellm.acompletion`.
 - **ADK agents** (`build_adk_agent`): `AgentConfig` reads the same env vars. When `openai_base_url` is set and `model` is a plain string, the factory automatically wraps it in `LiteLlm(model="openai/<model>", api_base=..., api_key=...)`.
+- **Corporate outbound proxy** (optional): `build_adk_agent` maps `WEB_PROXY_URL` to `HTTP_PROXY`, `HTTPS_PROXY`, and their lowercase equivalents before constructing LiteLLM, ADK, or search-tool clients. `WEB_PROXY_MODE=false` disables the mapping; a non-boolean mode such as `auto` applies it only when the proxy hostname resolves.
 - **Web search / context retrieval**: replaced the Gemini-native `google_search` sub-agent with a `search_web` FunctionTool backed by the proxy's `{"googleSearch": {}}` server-side extension. Grounding metadata (source URLs) is extracted from `choices[0].provider_specific_fields["grounding_metadata"]`.
 - **Default model everywhere**: the lite model (`gemini-3.1-flash-lite-preview`). See the project model convention below.
 
@@ -35,6 +36,18 @@ OPENAI_API_KEY=your_api_key
 ```
 
 Both are read via `os.getenv(...)` with `None` as the fallback. If neither is set, callers fall back to direct provider routing via LiteLLM's standard env vars (`GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, etc.).
+
+Networks that require a corporate outbound proxy can additionally set:
+
+```
+WEB_PROXY_MODE=auto
+WEB_PROXY_URL=http://your-corporate-proxy.example:8080
+```
+
+Agent construction applies these values lazily. If they live in `.env`, load
+that file before creating the `AgentConfig`; the reference notebooks already
+load the repo-root `.env`. The default mode is enabled (`true`), while `auto`
+avoids applying the proxy when its hostname cannot be resolved.
 
 ## What was removed
 

@@ -1,0 +1,989 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Site-Specific Antenna Tilt KPI Forecasting Use Case</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #182233;
+      --muted: #5b6677;
+      --line: #d9e1e8;
+      --paper: #ffffff;
+      --wash: #f5f7fa;
+      --blue: #1769a8;
+      --teal: #0d7b83;
+      --green: #20724e;
+      --amber: #9a640b;
+      --red: #9c3535;
+      --navy: #122a45;
+      --shadow: 0 12px 30px rgba(18, 42, 69, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: var(--wash);
+      color: var(--ink);
+      font: 16px/1.62 "Segoe UI", Arial, sans-serif;
+    }
+
+    a { color: var(--blue); }
+    a:hover { color: var(--teal); }
+
+    header {
+      background: linear-gradient(135deg, #10243d, #15516d 58%, #0d737a);
+      color: #fff;
+      padding: 4rem 1.4rem 3.7rem;
+    }
+
+    .wrap {
+      width: min(1160px, calc(100% - 2.4rem));
+      margin: 0 auto;
+    }
+
+    .eyebrow {
+      margin: 0 0 0.65rem;
+      color: #bde9eb;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      max-width: 980px;
+      margin: 0;
+      font-size: clamp(2.1rem, 5vw, 4rem);
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      max-width: 880px;
+      margin: 1.15rem 0 0;
+      color: #e4eef5;
+      font-size: 1.12rem;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-top: 1.35rem;
+    }
+
+    .pill {
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 999px;
+      padding: 0.35rem 0.75rem;
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 0.88rem;
+    }
+
+    main { padding: 1.7rem 0 5rem; }
+
+    .toc, section, .callout {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+    }
+
+    .toc {
+      margin-top: -3rem;
+      padding: 1.2rem 1.4rem;
+    }
+
+    .toc strong { color: var(--navy); }
+    .toc-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem 1rem;
+      margin-top: 0.55rem;
+    }
+
+    .toc a { text-decoration: none; font-size: 0.94rem; }
+
+    section {
+      margin-top: 1.35rem;
+      padding: clamp(1.25rem, 3vw, 2.25rem);
+    }
+
+    h2, h3, h4 { color: var(--navy); line-height: 1.25; }
+    h2 { margin: 0 0 0.95rem; font-size: clamp(1.55rem, 3vw, 2.2rem); }
+    h3 { margin: 1.5rem 0 0.55rem; font-size: 1.28rem; }
+    h4 { margin: 1.1rem 0 0.4rem; font-size: 1.04rem; }
+    p { margin: 0.65rem 0; }
+
+    .lede {
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1rem;
+      background: #fbfcfe;
+    }
+
+    .card h3, .card h4 { margin-top: 0; }
+
+    .callout {
+      margin: 1rem 0;
+      padding: 1rem 1.1rem;
+      border-left: 5px solid var(--green);
+      background: #eff8f3;
+      box-shadow: none;
+    }
+
+    .callout.warning {
+      border-left-color: var(--amber);
+      background: #fff8e7;
+    }
+
+    .callout.info {
+      border-left-color: var(--blue);
+      background: #eef6fc;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin: 1rem 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      font-size: 0.94rem;
+    }
+
+    th, td {
+      padding: 0.78rem 0.85rem;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #edf3f8;
+      color: var(--navy);
+      font-weight: 700;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    ul, ol { padding-left: 1.35rem; }
+    li { margin: 0.35rem 0; }
+
+    code {
+      border-radius: 5px;
+      padding: 0.08rem 0.28rem;
+      background: #edf1f5;
+      color: #27384d;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.92em;
+    }
+
+    .form-field {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      margin-top: 1rem;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .form-field h3 {
+      margin: 0;
+      padding: 0.8rem 1rem;
+      background: #edf3f8;
+      font-size: 1.08rem;
+    }
+
+    .form-field .body { padding: 0.95rem 1rem 1.05rem; }
+
+    .tag {
+      display: inline-block;
+      margin: 0.12rem 0.15rem 0.12rem 0;
+      border-radius: 999px;
+      padding: 0.22rem 0.55rem;
+      background: #edf6f7;
+      color: #0d5960;
+      font-size: 0.83rem;
+      font-weight: 650;
+    }
+
+    .priority {
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    .risk {
+      color: var(--red);
+      font-weight: 700;
+    }
+
+    footer {
+      color: var(--muted);
+      font-size: 0.92rem;
+      padding-top: 1rem;
+    }
+
+    @media (max-width: 760px) {
+      .wrap { width: min(100% - 1.4rem, 1160px); }
+      header { padding: 3rem 0.7rem 3.4rem; }
+      .grid { grid-template-columns: 1fr; }
+      th, td { min-width: 190px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <p class="eyebrow">Agentic Forecasting Bootcamp Use Case</p>
+      <h1>Site-Specific 24-Hour KPI Forecasting for Samsung LTE/NR Cells Following Planned Antenna Tilt Changes</h1>
+      <p class="subtitle">
+        A proposed telecom forecasting use case for the Vector Agentic Forecasting Bootcamp.
+      </p>
+      <div class="meta" aria-label="Report metadata">
+        <span class="pill">Forecast horizon: 24 hourly leads</span>
+        <span class="pill">Scope: antenna tilt only</span>
+        <span class="pill">Technology: LTE and NR</span>
+        <span class="pill">Vendor context: Samsung RAN KPIs</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <nav class="toc" aria-label="Table of contents">
+      <strong>Contents</strong>
+      <div class="toc-links">
+        <a href="#summary">Summary</a>
+        <a href="#bootcamp-fit">Bootcamp Fit</a>
+        <a href="#forecast-contract">Forecast Contract</a>
+        <a href="#dataset">Dataset Contents</a>
+        <a href="#structured-data">Structured Data</a>
+        <a href="#unstructured-data">Unstructured Data</a>
+        <a href="#kpis">Suggested KPIs</a>
+        <a href="#targets">Targets and Labels</a>
+        <a href="#methods">Methods and Evaluation</a>
+        <a href="#rewritten-form">Rewritten Use Case Form</a>
+        <a href="#readiness">Readiness Checklist</a>
+      </div>
+    </nav>
+
+    <section id="summary">
+      <h2>Summary</h2>
+      <p class="lede">
+        The strongest narrowed use case is an event-conditioned forecast: before a planned antenna tilt change is
+        activated on a Samsung LTE or NR sector, predict the affected KPI path for the next 24 hours.
+      </p>
+      <div class="callout">
+        <strong>Recommended framing:</strong> forecast the 24-hour post-change KPI path and degradation risk for known
+        Samsung LTE/NR cells, using each entity's KPI history plus time-valid configuration, change-ticket, and
+        engineering context.
+      </div>
+      <p>
+        This is a better bootcamp scope than a broad "planned network change" problem because antenna tilt changes
+        have clear activation times, a focused physical RF mechanism, comparable historical cases, and measurable
+        post-change outcomes.
+      </p>
+    </section>
+
+    <section id="bootcamp-fit">
+      <h2>Bootcamp Fit</h2>
+      <p>
+        The overview deck describes the bootcamp as a hands-on project for building and backtesting forecasting
+        solutions that combine structured data with rich unstructured signals. It also emphasizes two questions:
+        how agentic AI compares with established forecasting methods, and what value it creates beyond those
+        methods.
+      </p>
+      <div class="grid">
+        <div class="card">
+          <h3>Why This Fits</h3>
+          <ul>
+            <li>There is a clear forecast origin: the planned activation time of the antenna change.</li>
+            <li>There is objective ground truth: KPI observations after the change.</li>
+            <li>The structured data can support site-specific baselines such as seasonal naive and AutoARIMA, with a cross-site ML model as an optional extension.</li>
+            <li>The unstructured data can explain why the change was made and what risk pattern is expected.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>What Must Be Proven</h3>
+          <ul>
+            <li>The agentic forecaster improves accuracy, calibration, or operational explanation versus baselines.</li>
+            <li>The unstructured context is time-valid and available before the forecast cutoff.</li>
+            <li>The task can be evaluated with held-out historical cases or simulated live evaluation.</li>
+            <li>The dataset is legally usable, de-identified, and feasible inside the bootcamp environment.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="callout warning">
+        <strong>Important boundary:</strong> the first POC forecasts observed post-change KPI values and risk. It should
+        not claim that tilt caused the difference from a no-change scenario unless a separate matched-control or
+        causal-impact design is added.
+      </p>
+    </section>
+
+    <section id="forecast-contract">
+      <h2>Forecast Contract</h2>
+      <p>
+        The forecast should be defined as a repeatable record-level task. This makes it possible to train baselines,
+        compare methods, and evaluate every prediction against resolved KPI values.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Recommended Definition</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Forecast origin</td>
+              <td><code>t0</code>, the latest time before antenna tilt change activation when the forecast is made.</td>
+            </tr>
+            <tr>
+              <td>Entity</td>
+              <td>Cell, sector, carrier, or NR cell affected by the planned change.</td>
+            </tr>
+            <tr>
+              <td>Change type</td>
+              <td>Antenna mechanical tilt, electrical tilt, or combined mechanical/electrical tilt change.</td>
+            </tr>
+            <tr>
+              <td>Technology scope</td>
+              <td>LTE, NR, or paired LTE/NR site context where ENDC or inter-RAT behavior matters.</td>
+            </tr>
+            <tr>
+              <td>Horizon</td>
+              <td>Hourly lead hours 1 through 24 after activation.</td>
+            </tr>
+            <tr>
+              <td>Output</td>
+              <td>Predicted KPI value, prediction interval or quantiles, expected delta versus baseline, and breach probability.</td>
+            </tr>
+            <tr>
+              <td>Evaluation</td>
+              <td>Score by KPI, lead hour, technology, band, and tilt-change subtype.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="dataset">
+      <h2>Dataset Contents</h2>
+      <p>
+        The dataset should be organized around planned antenna changes. Each change should connect the pre-change
+        evidence available at <code>t0</code> to the resolved KPI values after activation.
+      </p>
+      <h3>Minimum Tables</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Table</th>
+              <th>Grain</th>
+              <th>Purpose</th>
+              <th>Required Fields</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>change_event</code></td>
+              <td>One row per planned antenna change</td>
+              <td>Defines the forecast event and cutoff.</td>
+              <td>change_id, site_id, cell_id, sector_id, technology, band, planned_start, actual_activation, forecast_cutoff, change_type, status</td>
+            </tr>
+            <tr>
+              <td><code>antenna_config_before_after</code></td>
+              <td>One row per affected cell/sector/change</td>
+              <td>Captures the physical configuration delta.</td>
+              <td>old_mechanical_tilt, new_mechanical_tilt, old_electrical_tilt, new_electrical_tilt, old_total_tilt, new_total_tilt, tilt_delta, antenna_height, antenna_model, beamwidth, carrier, bandwidth</td>
+            </tr>
+            <tr>
+              <td><code>hourly_kpi_history</code></td>
+              <td>Cell x hour x KPI</td>
+              <td>Provides target history and post-change labels.</td>
+              <td>timestamp, cell_id, kpi_name, numerator, denominator, value, data_quality_flag</td>
+            </tr>
+            <tr>
+              <td><code>traffic_capacity</code></td>
+              <td>Cell x hour</td>
+              <td>Separates KPI degradation from load changes.</td>
+              <td>active_users, connected_users, data_volume_dl, data_volume_ul, PRB_util_dl, PRB_util_ul, busy_hour_flag</td>
+            </tr>
+            <tr>
+              <td><code>topology_neighbors</code></td>
+              <td>Serving cell x neighbor cell</td>
+              <td>Explains border shifts, overlap, and mobility effects.</td>
+              <td>neighbor_cell_id, distance, bearing, technology, band, handover_relation, PCI/NR PCI, frequency, neighbor_priority</td>
+            </tr>
+            <tr>
+              <td><code>alarms_incidents</code></td>
+              <td>Cell/site x time window</td>
+              <td>Controls for unrelated outages and abnormal conditions.</td>
+              <td>alarm_id, severity, start_time, clear_time, affected_node, alarm_text, incident_id, incident_summary</td>
+            </tr>
+            <tr>
+              <td><code>unstructured_documents</code></td>
+              <td>Document or text note</td>
+              <td>Supplies the context an agent can reason over.</td>
+              <td>document_id, change_id, timestamp, author_role, document_type, title, text, source_system, available_at_cutoff</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Useful Optional Tables</h3>
+      <ul>
+        <li>Customer exposure by geography, service type, and affected cell footprint.</li>
+        <li>Drive-test or MDT aggregates before and after the change.</li>
+        <li>Weather or special-event indicators if they materially affect traffic or RF conditions.</li>
+        <li>Rollback or post-implementation review outcomes.</li>
+      </ul>
+    </section>
+
+    <section id="structured-data">
+      <h2>Structured Data</h2>
+      <p>
+        Structured data should capture the numeric state of the network before the change, the exact configuration
+        delta, and the post-change values used as ground truth.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Fields to Include</th>
+              <th>Why It Matters</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Change attributes</td>
+              <td>Change type, reason code, forecast cutoff, activation time, planned duration, impacted cells, rollback flag</td>
+              <td>Defines the event and prevents leakage from post-change information.</td>
+            </tr>
+            <tr>
+              <td>Antenna configuration</td>
+              <td>Old/new mechanical tilt, old/new electrical tilt, old/new total tilt, tilt delta, antenna height, beamwidth</td>
+              <td>These are the direct intervention variables.</td>
+            </tr>
+            <tr>
+              <td>Technology and carrier</td>
+              <td>LTE/NR, band, EARFCN/NRARFCN, bandwidth, MIMO layers, sector, cell ID, gNB/eNB ID</td>
+              <td>Different bands and technologies respond differently to the same tilt change.</td>
+            </tr>
+            <tr>
+              <td>KPI history</td>
+              <td>Hourly lags 1, 2, 3, 6, 12, 24, 48, 168; rolling mean/std/min/max; busy-hour indicators</td>
+              <td>Provides seasonality, recent abnormality, and baseline performance.</td>
+            </tr>
+            <tr>
+              <td>Traffic and load</td>
+              <td>Active users, connected users, DL/UL volume, PRB utilization, scheduler load</td>
+              <td>A KPI shift under high load may mean something different than the same shift under low load.</td>
+            </tr>
+            <tr>
+              <td>Mobility and topology</td>
+              <td>Neighbor relations, handover counts, handover failures, distance/bearing to neighbors, overlap indicators</td>
+              <td>Tilt changes can alter overshooting, overlap, coverage depth, and handover behavior.</td>
+            </tr>
+            <tr>
+              <td>Alarms and incidents</td>
+              <td>Active alarms, recent incidents, outage windows, maintenance overlap</td>
+              <td>Prevents the model from incorrectly attributing unrelated failures to the antenna change.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="unstructured-data">
+      <h2>Unstructured Data</h2>
+      <p>
+        The bootcamp requirement is not simply "include text." The text should contain forecast-relevant context
+        that a standard numerical model would not easily use. Each item should have a timestamp and an
+        <code>available_at_cutoff</code> flag so the experiment can enforce honest forecasting.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Unstructured Signal</th>
+              <th>Example Content</th>
+              <th>Forecast Value</th>
+              <th>Priority</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Change ticket description</td>
+              <td>"Downtilt sector 2 from 4 to 7 degrees to reduce overshooting toward highway corridor."</td>
+              <td>Explains intended benefit and likely affected geography.</td>
+              <td><span class="priority">High</span></td>
+            </tr>
+            <tr>
+              <td>Engineering rationale</td>
+              <td>Coverage, interference, capacity balancing, customer complaint cluster, or border cleanup rationale.</td>
+              <td>Helps the agent distinguish expected improvement from accidental degradation.</td>
+              <td><span class="priority">High</span></td>
+            </tr>
+            <tr>
+              <td>Implementation notes</td>
+              <td>Whether the change was fully completed, delayed, partially applied, or reverted.</td>
+              <td>Improves interpretation of the post-change window and data quality.</td>
+              <td><span class="priority">High</span></td>
+            </tr>
+            <tr>
+              <td>Optimization observations</td>
+              <td>Engineer notes about overshooting, weak indoor coverage, high interference, poor border handovers.</td>
+              <td>Provides RF mechanism context that is hard to infer from KPIs alone.</td>
+              <td><span class="priority">High</span></td>
+            </tr>
+            <tr>
+              <td>Incident and alarm narratives</td>
+              <td>Site outage, fiber issue, power event, degradation ticket, rollback comments.</td>
+              <td>Separates antenna-change effect from unrelated operational noise.</td>
+              <td><span class="priority">High</span></td>
+            </tr>
+            <tr>
+              <td>Customer-impact summaries</td>
+              <td>Complaint clusters, affected area notes, service-quality summaries.</td>
+              <td>Connects RAN KPIs to perceived customer outcome risk.</td>
+              <td>Medium</td>
+            </tr>
+            <tr>
+              <td>Vendor guidance</td>
+              <td>Samsung parameter notes or internal RF design guidance relevant to mechanical and electrical tilt changes.</td>
+              <td>Gives the agent domain rules and expected KPI mechanisms.</td>
+              <td>Medium</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="callout info">
+        Good unstructured context is specific to the change, cell, geography, or historical analogue. Generic LTE/NR
+        training material is useful background, but it is weaker as a forecast signal.
+      </p>
+    </section>
+
+    <section id="kpis">
+      <h2>Suggested Samsung KPIs</h2>
+      <p>
+        For a focused bootcamp project, avoid trying to predict every Samsung counter. Start with a small KPI set
+        that covers radio quality, throughput, and customer-impact risk.
+      </p>
+      <h3>Recommended Core KPI Set</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>KPI</th>
+              <th>LTE / NR Notes</th>
+              <th>Why It Is Impacted</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1</td>
+              <td>DL user throughput or DL cell throughput</td>
+              <td>Use technology-specific definitions and preserve traffic denominators.</td>
+              <td>Changes in coverage and SINR directly affect spectral efficiency and user experience.</td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>SINR or CQI</td>
+              <td>For NR, include SS-SINR or CSI-RS quality if available.</td>
+              <td>Best direct indicator of RF quality improvement or interference degradation.</td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>Handover success rate</td>
+              <td>For NR/ENDC, include SgNB addition success or PSCell change success when relevant.</td>
+              <td>Tilt changes can alter coverage overlap and create mobility failures or ping-pong behavior.</td>
+            </tr>
+            <tr>
+              <td>4</td>
+              <td>Drop rate or abnormal release rate</td>
+              <td>LTE ERAB drop or NR DRB drop depending on technology.</td>
+              <td>Captures session stability when coverage holes or interference increase.</td>
+            </tr>
+            <tr>
+              <td>5</td>
+              <td>Accessibility success rate</td>
+              <td>RRC setup, ERAB/DRB setup, and RACH success.</td>
+              <td>Poor post-change coverage can harm initial access.</td>
+            </tr>
+            <tr>
+              <td>6</td>
+              <td>PRB utilization and traffic volume</td>
+              <td>Treat as both explanatory covariates and secondary targets.</td>
+              <td>Traffic may shift between cells after a footprint change.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Best Three-KPI Starting Point</h3>
+      <div class="grid">
+        <div class="card">
+          <h3>Option A: RF + Experience</h3>
+          <span class="tag">SINR/CQI</span>
+          <span class="tag">DL throughput</span>
+          <span class="tag">Drop rate</span>
+          <p>Best when the concern is whether the antenna change improves customer performance without increasing instability.</p>
+        </div>
+        <div class="card">
+          <h3>Option B: RF + Mobility</h3>
+          <span class="tag">SINR/CQI</span>
+          <span class="tag">DL throughput</span>
+          <span class="tag">HO success rate</span>
+          <p>Best when tilt-driven coverage overlap and handover behavior are the main operational risks.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="targets">
+      <h2>Targets and Labels</h2>
+      <p>
+        The primary target should be the resolved KPI value at each lead hour. A secondary business-facing target can
+        classify the expected impact as improvement, no material change, or degradation.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Target</th>
+              <th>Definition</th>
+              <th>Recommended Use</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Absolute KPI value</td>
+              <td>Observed KPI at lead hour 1 through 24 after activation.</td>
+              <td>Primary continuous forecast target.</td>
+            </tr>
+            <tr>
+              <td>Delta versus expected baseline</td>
+              <td>Post-change KPI minus expected no-change KPI for the same cell/hour context.</td>
+              <td>Operational impact view.</td>
+            </tr>
+            <tr>
+              <td>Breach probability</td>
+              <td>Probability that KPI crosses a degradation threshold, such as throughput down more than 20%.</td>
+              <td>Risk decision support.</td>
+            </tr>
+            <tr>
+              <td>Improved / unchanged / degraded</td>
+              <td>Materiality classification based on KPI direction and threshold rules.</td>
+              <td>Executive summary and customer-impact rollup.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="methods">
+      <h2>Methods and Evaluation</h2>
+      <p>
+        The bootcamp comparison should be simple and defensible: one or two site-specific time-series baselines and
+        one agentic forecaster that uses the numerical forecast plus time-valid unstructured context. A change-aware
+        structured ML model is an optional later comparison when enough labeled tilt events are available.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Role</th>
+              <th>Expected Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Seasonal naive</td>
+              <td>Baseline</td>
+              <td>Repeats the same hour from the previous day or week.</td>
+            </tr>
+            <tr>
+              <td>AutoARIMA or ETS</td>
+              <td>Time-series baseline</td>
+              <td>Captures target history without change context.</td>
+            </tr>
+            <tr>
+              <td>Change-aware LightGBM</td>
+              <td>Optional cross-site ML comparison</td>
+              <td>Uses KPI lags, load, topology, band, and tilt deltas after enough labeled events are available.</td>
+            </tr>
+            <tr>
+              <td>Agentic forecaster</td>
+              <td>Agentic comparison</td>
+              <td>Starts from the baseline and reasons over change descriptions, engineering notes, alarms, and similar cases.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Evaluate numerical accuracy with MAE/RMSE and probabilistic accuracy with quantile loss or CRPS when
+        prediction intervals are produced. Evaluate breach probabilities with Brier score. Separately score evidence
+        quality and whether the agent cited only information available before the cutoff.
+      </p>
+      <h3>Recommended Site-Specific POC Scale</h3>
+      <p>
+        A KPI for one cell, sector, or carrier can be treated as its own time series, similar to forecasting one CPI
+        series. To forecast that KPI's normal future path, only the historical KPI data for that entity is required.
+        Multiple sites are useful in the first POC mainly to show that the workflow is repeatable under different
+        traffic, band, and RF conditions; hundreds of sites are not required.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Phase</th>
+              <th>Suggested Scale</th>
+              <th>How to Use It</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Initial pipeline development</td>
+              <td>5-10 representative sites</td>
+              <td>Use each site's own hourly KPI history to validate data alignment, leakage controls, seasonal baselines, and the end-to-end forecast workflow.</td>
+            </tr>
+            <tr>
+              <td>Recommended site-specific POC</td>
+              <td>5-20 sites with at least 8-12 weeks of hourly KPI history per site</td>
+              <td>Fit or run Seasonal Naive and AutoARIMA/ETS separately for each KPI series. Prefer 6-12 months when annual seasonality or major traffic shifts matter.</td>
+            </tr>
+            <tr>
+              <td>POC evaluation</td>
+              <td>5-10 sites, or all POC sites with an untouched later 2-4 week period</td>
+              <td>Use rolling forecast origins within each site. A new-site holdout is unnecessary unless the stated goal is generalization to sites not used during development.</td>
+            </tr>
+            <tr>
+              <td>Tilt-impact evidence</td>
+              <td>Prefer at least 30-50 historical tilt events across the selected or comparable sites</td>
+              <td>Needed only when claiming that the method predicts the incremental effect of tilt. Without such events, the POC forecasts the KPI path and uses tilt context for scenario reasoning rather than learning a calibrated tilt effect.</td>
+            </tr>
+            <tr>
+              <td>Optional global ML phase</td>
+              <td>Many sites and at least a few hundred well-aligned historical tilt events</td>
+              <td>Train LightGBM across sites only when the objective expands to learning common tilt-response patterns or forecasting previously unseen sites.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="callout info">
+        The history length and event counts above are planning guidance, not universal statistical thresholds. The
+        decisive question is whether the POC forecasts the future KPI path for known sites or learns a reusable causal
+        response to tilt. The first goal is feasible with a small site set; the second requires many comparable events
+        and a stronger evaluation design.
+      </p>
+      <h3>Recommended Split and Comparison</h3>
+      <ul>
+        <li>For the primary site-specific POC, split each KPI series chronologically and evaluate with rolling forecast origins.</li>
+        <li>Keep the final 2-4 weeks, or another suitable later period, untouched until model and prompt choices are frozen.</li>
+        <li>Never place hours from the same tilt event in different splits.</li>
+        <li>Add a held-out-site test only if forecasting previously unseen sites is an explicit objective.</li>
+        <li>Compare every method on exactly the same forecast origins, KPI targets, lead hours, and held-out events.</li>
+      </ul>
+      <p>
+        For the first POC, the clearest comparison ladder is: Seasonal Naive; AutoARIMA or ETS; and an LLM/agentic
+        forecaster that receives the site-specific numerical forecast plus time-valid engineering text. Also run an
+        ablation with the LLM receiving structured context but no engineering text. Add a global change-aware LightGBM
+        model later if enough cross-site tilt events exist; it is useful, but it is not required to establish the
+        site-specific forecasting workflow.
+      </p>
+    </section>
+
+    <section id="rewritten-form">
+      <h2>Rewritten Use Case Form</h2>
+      <p class="lede">
+        The following rewrite follows the structure of the submitted use-case form while narrowing the scope from
+        general planned network changes to Samsung LTE/NR antenna tilt changes.
+      </p>
+
+      <article class="form-field">
+        <h3>Use Case Title</h3>
+        <div class="body">
+          <p>
+            Site-Specific 24-Hour KPI Forecasting for Samsung LTE/NR Cells Following Planned Antenna Tilt Changes
+          </p>
+        </div>
+      </article>
+
+      <article class="form-field">
+        <h3>Description</h3>
+        <div class="body">
+          <p>
+            We propose a telecommunications forecasting use case focused on planned antenna tilt changes on Samsung
+            LTE and NR cells. Before each planned change, the system will forecast selected KPI values for the affected
+            cell or sector for each hour during the 24 hours after activation. The KPI or KPIs will be selected after
+            the initial dataset review based on data availability, quality, and clear business meaning.
+          </p>
+          <p>
+            Potential inputs include historical KPI values, the planned tilt configuration, activation time, affected
+            cell mapping, traffic and load, topology, alarms, change-ticket descriptions,
+            and engineering rationale. The forecast will use only information that is available before the change. The
+            initial dataset review will confirm which fields exist, how complete and reliable they are, and how change
+            records connect to the correct KPI history.
+          </p>
+          <p>
+            The forecast is intended to help network engineering and operations teams anticipate possible KPI
+            improvement or degradation, assess whether expected benefits are realized, and prepare appropriate
+            monitoring and rollback plans.
+          </p>
+        </div>
+      </article>
+
+      <article class="form-field">
+        <h3>Motivation / Background</h3>
+        <div class="body">
+          <p>
+            Antenna tilt changes are common optimization actions intended to improve coverage, reduce overshooting,
+            manage interference, balance traffic, improve mobility borders, or address customer-impact
+            areas. Even when the intended benefit is clear, the actual outcome can vary by technology, band, traffic
+            condition, neighboring cells, geography, and implementation quality. A change that improves one area may
+            degrade another, and the degradation may only become visible during a later busy hour.
+          </p>
+          <p>
+            This makes the use case valuable for the bootcamp. A conventional model can learn from structured KPI,
+            configuration, traffic, and topology history. An agentic forecaster can also interpret the natural
+            language rationale behind the change, engineering observations, implementation notes, alarm narratives,
+            and similar historical cases. The project can test whether contextual reasoning improves KPI forecast
+            accuracy, uncertainty calibration, degradation-risk detection, and operational usefulness.
+          </p>
+        </div>
+      </article>
+
+      <article class="form-field">
+        <h3>Objectives and Outcomes</h3>
+        <div class="body">
+          <p>
+            The main objective is to evaluate whether an agentic forecasting approach provides measurable value beyond
+            conventional structured-data baselines for forecasting Samsung LTE/NR KPI outcomes after planned antenna
+            tilt changes.
+          </p>
+          <ol>
+            <li>Define the forecast contract: affected cell/sector, activation time, KPI targets.</li>
+            <li>Build baseline forecasts using historical KPI values and time-series.</li>
+            <li>Build an agentic forecaster that uses the structured forecast plus time-valid unstructured context.</li>
+            <li>Compare methods on KPI accuracy, uncertainty calibration, degradation detection, evidence grounding, and operational usefulness.</li>
+          </ol>
+          <p>
+            The expected outcome is a proof of concept showing whether post-change KPI values and degradation risk can
+            be forecast with useful accuracy, and whether unstructured engineering context improves the forecast or
+            explanation compared with structured baselines alone.
+          </p>
+        </div>
+      </article>
+
+      <article class="form-field">
+        <h3>Agentic AI Forecasting Solution Description</h3>
+        <div class="body">
+          <p>
+            We would like to build and evaluate an agentic forecasting proof of concept for predicting Samsung LTE/NR
+            post-change KPI paths following planned antenna tilt changes. The evaluation will compare established
+            forecasting baselines with an agentic approach that can use both structured network data and relevant
+            contextual information. We expect to adapt the bootcamp reference approach where practical and use
+            synthetic or appropriately de-identified telecommunications data.
+          </p>
+          <p>
+            The agentic forecaster may retrieve the planned-change description, summarize the engineering rationale,
+            inspect recent KPI and alarm history, compare similar historical changes, call a baseline forecast tool,
+            and produce a structured 24-hour KPI forecast with uncertainty intervals, expected deltas, degradation
+            probabilities, evidence references, and limitations. The final method and agent design will be selected
+            and refined during the bootcamp based on available data, reference materials, and guidance from the
+            bootcamp team.
+          </p>
+        </div>
+      </article>
+
+      <article class="form-field">
+        <h3>Data Description</h3>
+        <div class="body">
+          <p>
+            We expect to use synthetic or appropriately de-identified telecommunications data representing planned
+            antenna tilt changes on Samsung LTE and NR cells, together with their resolved post-change
+            KPI outcomes. The prediction target dataset will be outside the standard bootcamp data sources and will
+            be specific to telecom network operations.
+          </p>
+          <p>
+            The dataset may include planned-change records, affected cell/site identifiers, LTE/NR technology and
+            band, antenna configuration before and after the change, hourly KPI history, traffic and capacity
+            measurements, topology and neighbor context, alarms and incidents, and post-change KPI values for the 24
+            hours after activation. It may also include unstructured context such as change descriptions,
+            implementation notes, expected-benefit statements, engineering observations, incident summaries,
+            customer-impact notes, and relevant technical guidance. If sufficient de-identified historical change data
+            is unavailable, we plan to create a synthetic dataset with realistic positive, neutral, mixed, and
+            negative outcomes.
+          </p>
+        </div>
+      </article>
+    </section>
+
+    <section id="readiness">
+      <h2>Readiness Checklist</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Question</th>
+              <th>Ready If The Answer Is Yes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Can we identify exact activation time?</td>
+              <td>Each change has a clear forecast cutoff and activation timestamp.</td>
+            </tr>
+            <tr>
+              <td>Can we connect changes to affected cells?</td>
+              <td>The dataset maps every change to LTE/NR cell, sector, band, and site context.</td>
+            </tr>
+            <tr>
+              <td>Do we have enough historical examples?</td>
+              <td>Each selected KPI series has enough hourly history for rolling backtests; 5-20 sites is sufficient for the initial POC. Historical tilt events are additionally required only to learn and evaluate tilt impact.</td>
+            </tr>
+            <tr>
+              <td>Are post-change KPIs available?</td>
+              <td>Hourly KPI values exist for lead hours 1-24 after activation.</td>
+            </tr>
+            <tr>
+              <td>Is text available before the cutoff?</td>
+              <td>Change descriptions, notes, and engineering rationale have timestamps and can be filtered by forecast time.</td>
+            </tr>
+            <tr>
+              <td>Can we compare against baselines?</td>
+              <td>Seasonal/time-series baselines and the agentic method can be evaluated on the same site-specific forecast origins. A structured ML model is an optional later comparison.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <footer>
+        Source references used for this report: <em>1. Overview Agentic Forecasting Bootcamp.pdf</em>, especially
+        pages 6, 9, 12, 13, 21-23, 29-30, and 42; and <em>Copy of Agentic Forecasting Use Case .pdf</em>, pages 1-7.
+      </footer>
+    </section>
+  </main>
+</body>
+</html>

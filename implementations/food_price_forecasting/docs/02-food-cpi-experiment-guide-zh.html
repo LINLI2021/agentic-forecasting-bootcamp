@@ -1,0 +1,1161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>02_food_cpi_experiment.ipynb 零基础中文导读</title>
+  <style>
+body{margin:0;background:#f6f8fb;color:#18212f;font:16px/1.75 system-ui,-apple-system,Segoe UI,Microsoft YaHei,sans-serif}
+.toc{position:fixed;inset:0 auto 0 0;width:286px;overflow:auto;padding:24px 18px;background:#10251b;color:#dce8e1}
+.toc strong{display:block;margin-bottom:14px;color:#fff;font-size:18px}
+.toc a{display:block;padding:5px 8px;border-radius:6px;color:#c8d8cf;text-decoration:none;font-size:14px;line-height:1.45}
+.toc a:hover{color:#fff;background:#274536}
+main{max-width:980px;margin:0 auto 0 286px;padding:42px 28px 80px}
+article{background:#fff;border:1px solid #d9e1ea;border-radius:14px;padding:36px 44px;box-shadow:0 8px 24px #1018280b}
+h1{font-size:34px;line-height:1.25;margin-top:0}
+h2{margin-top:42px;padding-top:10px;border-top:2px solid #e7eee9}
+h3{margin-top:28px}
+p,li{max-width:86ch}
+code{background:#eef1f5;border-radius:4px;padding:.12em .35em;font-size:.92em}
+pre{background:#f3f7f5;border:1px solid #d9e1ea;border-radius:10px;padding:16px;overflow:auto;white-space:pre-wrap}
+pre code{background:transparent;padding:0}
+blockquote{margin:18px 0;padding:12px 18px;border-left:5px solid #18794e;background:#eefbf4;border-radius:8px}
+table{width:100%;border-collapse:collapse;margin:16px 0 24px;font-size:15px}
+th,td{border:1px solid #d9e1ea;padding:9px 11px;text-align:left;vertical-align:top}
+th{background:#edf4f0}
+a{color:#175cd3}
+@media(max-width:900px){.toc{position:static;width:auto;max-height:42vh}.toc a{display:inline-block;margin:2px 0}main{margin:0;padding:18px}article{padding:24px 20px}}
+@media print{.toc{display:none}body{background:#fff}main{margin:0;padding:0}article{border:0;box-shadow:none}}
+</style>
+</head>
+<body>
+<nav class="toc" aria-label="目录">
+  <strong>目录</strong>
+    <a href="#section-1">1. 这个 notebook 一句话说明</a>
+    <a href="#section-2">2. 先理解几个关键词</a>
+    <a href="#section-3">3. Notebook 的整体流程</a>
+    <a href="#section-4">4. 第 1 节：Setup</a>
+    <a href="#section-5">5. 第 1.5 节：选择实验配置</a>
+    <a href="#section-6">6. 第 2 节：Data exploration</a>
+    <a href="#section-7">7. 第 3 节：The backtest spec</a>
+    <a href="#section-8">8. 第 4 节：Predictors</a>
+    <a href="#section-9">9. 非常重要：什么是 leakage？</a>
+    <a href="#section-10">10. 第 5 节：Backtest cached on disk</a>
+    <a href="#section-11">11. 第 6 节：Trajectories - focal series</a>
+    <a href="#section-12">12. 第 7 节：Avg/avg YoY - food CPI categories</a>
+    <a href="#section-13">13. 第 8 节：Model selection</a>
+    <a href="#section-14">14. CRPS 是什么？</a>
+    <a href="#section-15">15. MAPE 是什么？</a>
+    <a href="#section-16">16. 第 9 节：Headline table</a>
+    <a href="#section-17">17. 第 10 节：What next</a>
+    <a href="#section-18">18. 关键 Python 语法解释</a>
+    <a href="#section-19">19. 如何阅读这个 notebook 的输出</a>
+    <a href="#section-20">20. 初学者最容易误解的点</a>
+    <a href="#section-21">21. 建议阅读顺序</a>
+    <a href="#section-22">22. 最短总结</a>
+</nav>
+<main><article>
+<h1><code>02_food_cpi_experiment.ipynb</code> 零基础中文导读</h1>
+<p>本文解释：</p>
+<p><a href="../02_food_cpi_experiment.ipynb"><code>implementations/food_price_forecasting/02_food_cpi_experiment.ipynb</code></a></p>
+<p>目标读者：</p>
+<ul>
+<li>Python 零基础</li>
+<li>预测 / forecasting 零基础</li>
+<li>不熟悉 CPI、回测、CRPS、MAPE、LLM Process 的读者</li>
+</ul>
+<p>读完后你应该能回答：</p>
+<ul>
+<li>这个 notebook 想预测什么？</li>
+<li>CFPR 是什么？</li>
+<li>每一段代码大概在做什么？</li>
+<li>图里的 x 轴、y 轴、误差带是什么意思？</li>
+<li>为什么 notebook 一直提醒 LLM 有“泄漏”风险？</li>
+<li>哪些结果可以相信，哪些结果不能直接当成真实预测能力？</li>
+</ul>
+<hr />
+<h2 id="section-1">1. 这个 notebook 一句话说明</h2>
+<p>这个 notebook 在做一个 <strong>加拿大食品 CPI 预测实验</strong>。</p>
+<p>它模仿 <strong>Canada's Food Price Report (CFPR，加拿大食品价格报告)</strong> 的问题：</p>
+<blockquote>
+<p>如果现在是某一年 7 月，我们已经知道截至 7 月的食品 CPI 数据。<br />
+我们能不能预测下一年 1 月到 12 月的食品 CPI？<br />
+然后再算出：下一年全年平均食品价格指数，比今年全年平均高多少？</p>
+</blockquote>
+<p>所以它不是在预测“明天苹果多少钱”，而是在预测统计意义上的 <strong>食品 CPI 指数走势</strong>。</p>
+<hr />
+<h2 id="section-2">2. 先理解几个关键词</h2>
+<h3>CPI 是什么？</h3>
+<p><code>CPI</code> = <code>Consumer Price Index</code>，中文通常叫 <strong>消费者价格指数</strong>。</p>
+<p>它不是商品的实际价格，而是一个指数。</p>
+<p>如果某个 CPI 的基准是：</p>
+<pre><code class="language-text">2002 = 100
+</code></pre>
+<p>那么：</p>
+<pre><code class="language-text">CPI = 120
+</code></pre>
+<p>大概可以理解为：</p>
+<blockquote>
+<p>相比 2002 年的价格水平，现在这个类别的价格水平高了约 20%。</p>
+</blockquote>
+<p>在这个项目里，食品 CPI 有 9 个类别，例如：</p>
+<ul>
+<li>Overall Food，整体食品</li>
+<li>Meat，肉类</li>
+<li>Dairy products and eggs，奶制品和鸡蛋</li>
+<li>Vegetables，蔬菜</li>
+<li>Restaurants，餐厅食品</li>
+</ul>
+<p>这些类别在代码里定义在：</p>
+<pre><code class="language-text">implementations/food_price_forecasting/data.py
+</code></pre>
+<p>变量名是：</p>
+<pre><code class="language-python">FOOD_CPI_SERIES
+</code></pre>
+<h3>CFPR 是什么？</h3>
+<p><code>CFPR</code> = <code>Canada's Food Price Report</code>。</p>
+<p>中文可以理解为：</p>
+<blockquote>
+<p>加拿大食品价格报告。</p>
+</blockquote>
+<p>它是一个每年发布的食品价格预测报告。这个 notebook 的标题里说：</p>
+<pre><code class="language-text">CFPR Replica Experiment
+</code></pre>
+<p>意思是：</p>
+<blockquote>
+<p>模仿 CFPR 方法的实验。</p>
+</blockquote>
+<p>这里的 <code>Replica</code> 不是说完全复制官方报告的全部内部方法，而是说这个 notebook 把任务形式做成类似 CFPR：</p>
+<ul>
+<li>看加拿大食品 CPI</li>
+<li>用某一年 7 月作为预测起点</li>
+<li>预测下一年 1 月到 12 月</li>
+<li>最后计算下一年平均同比涨幅</li>
+</ul>
+<h3>Forecast 是什么？</h3>
+<p><code>forecast</code> = 预测。</p>
+<p>在这个 notebook 里，预测不是只给一个数字，而是预测未来 12 个月的 CPI 轨迹。</p>
+<p>例如，假设预测起点是：</p>
+<pre><code class="language-text">2023-07-01
+</code></pre>
+<p>那么它要预测：</p>
+<pre><code class="language-text">2024-01
+2024-02
+2024-03
+...
+2024-12
+</code></pre>
+<p>这 12 个点。</p>
+<h3>Backtest 是什么？</h3>
+<p><code>backtest</code> = 回测。</p>
+<p>意思是：</p>
+<blockquote>
+<p>假装回到过去某个时间点，只给模型当时已经知道的数据，让它预测后来发生的事情。然后我们拿真实后来发生的结果来评分。</p>
+</blockquote>
+<p>例子：</p>
+<pre><code class="language-text">假装现在是 2019-07-01
+只允许模型看到 2019-07-01 以前的数据
+让模型预测 2020 年 1 月到 12 月的食品 CPI
+再用真实 2020 年 CPI 来检查模型预测得好不好
+</code></pre>
+<p>这个 notebook 可以选择三种回测范围：</p>
+<table>
+<thead>
+<tr>
+  <th>配置</th>
+  <th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>mini_single</code></td>
+  <td>只预测 1 个类别，6 个起点，适合快速测试</td>
+</tr>
+<tr>
+  <td><code>mini_recent</code></td>
+  <td>预测 9 个类别，6 个较新的起点，默认配置</td>
+</tr>
+<tr>
+  <td><code>full</code></td>
+  <td>预测 9 个类别，16 个起点，完整 CFPR 风格回测</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="section-3">3. Notebook 的整体流程</h2>
+<p>这个 notebook 可以看成一条流水线：</p>
+<pre><code class="language-text">导入工具
+  ↓
+选择实验配置
+  ↓
+建立食品 CPI 数据服务
+  ↓
+画 CPI 历史走势
+  ↓
+读取 YAML 回测规格
+  ↓
+创建多个预测器
+  ↓
+运行回测并缓存结果
+  ↓
+画预测轨迹图
+  ↓
+计算 CFPR 风格的全年平均同比涨幅
+  ↓
+用 CRPS / MAPE 评分
+  ↓
+选出每个食品类别表现最好的 predictor
+  ↓
+解释为什么历史 LLM 分数不能直接等于真实预测能力
+</code></pre>
+<hr />
+<h2 id="section-4">4. 第 1 节：Setup</h2>
+<p>Notebook 开头导入很多东西：</p>
+<pre><code class="language-python">from pathlib import Path
+import matplotlib.pyplot as plt
+import yaml
+from dotenv import load_dotenv
+</code></pre>
+<p>你可以先这样理解：</p>
+<table>
+<thead>
+<tr>
+  <th>代码</th>
+  <th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>Path</code></td>
+  <td>处理文件路径</td>
+</tr>
+<tr>
+  <td><code>matplotlib.pyplot</code></td>
+  <td>画图</td>
+</tr>
+<tr>
+  <td><code>yaml</code></td>
+  <td>读取 <code>.yaml</code> 配置文件</td>
+</tr>
+<tr>
+  <td><code>load_dotenv</code></td>
+  <td>读取 <code>.env</code> 环境变量文件</td>
+</tr>
+</tbody>
+</table>
+<p>接着它导入项目自己的工具：</p>
+<pre><code class="language-python">from aieng.forecasting.evaluation import (
+    MultiTargetBacktestSpec,
+    cached_multi_backtest,
+    describe_spec,
+)
+</code></pre>
+<p>这几个名字可以先这样记：</p>
+<table>
+<thead>
+<tr>
+  <th>名字</th>
+  <th>中文解释</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>MultiTargetBacktestSpec</code></td>
+  <td>多目标回测规格，也就是一张“考试卷”</td>
+</tr>
+<tr>
+  <td><code>cached_multi_backtest</code></td>
+  <td>带缓存的回测执行器</td>
+</tr>
+<tr>
+  <td><code>describe_spec</code></td>
+  <td>把回测规格打印成人能读懂的文字</td>
+</tr>
+</tbody>
+</table>
+<p>再导入预测方法：</p>
+<pre><code class="language-python">from aieng.forecasting.methods import DartsAutoARIMAPredictor, LastValuePredictor
+</code></pre>
+<table>
+<thead>
+<tr>
+  <th>名字</th>
+  <th>中文解释</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>LastValuePredictor</code></td>
+  <td>最后值 baseline，用最后一个已知值当未来预测</td>
+</tr>
+<tr>
+  <td><code>DartsAutoARIMAPredictor</code></td>
+  <td>AutoARIMA 统计模型 baseline</td>
+</tr>
+</tbody>
+</table>
+<h3>什么是 baseline？</h3>
+<p><code>baseline</code> 可以理解为 <strong>基础对照方法</strong>。</p>
+<p>它们不一定高级，但很重要。因为如果一个复杂方法连简单 baseline 都打不过，就说明复杂方法可能没有价值。</p>
+<p>这个 notebook 里有两个 baseline：</p>
+<ol>
+<li><code>LastValuePredictor</code></li>
+<li><code>DartsAutoARIMAPredictor</code></li>
+</ol>
+<h3>路径变量</h3>
+<p>Notebook 设置了几个路径：</p>
+<pre><code class="language-python">STATCAN_CACHE = ROOT / &quot;data&quot; / &quot;statcan&quot;
+PREDICTIONS_DIR = ROOT / &quot;data&quot; / &quot;predictions&quot;
+SPECS_DIR = ROOT / &quot;implementations&quot; / &quot;food_price_forecasting&quot; / &quot;specs&quot;
+REPORTS_DIR = ROOT / &quot;data&quot; / &quot;reports&quot; / &quot;cfpr&quot;
+</code></pre>
+<p>意思是：</p>
+<table>
+<thead>
+<tr>
+  <th>变量</th>
+  <th>放什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>STATCAN_CACHE</code></td>
+  <td>Statistics Canada CPI 数据缓存</td>
+</tr>
+<tr>
+  <td><code>PREDICTIONS_DIR</code></td>
+  <td>回测预测结果缓存</td>
+</tr>
+<tr>
+  <td><code>SPECS_DIR</code></td>
+  <td>YAML 回测规格文件</td>
+</tr>
+<tr>
+  <td><code>REPORTS_DIR</code></td>
+  <td>CFPR PDF 提取后的报告文本</td>
+</tr>
+</tbody>
+</table>
+<h3>建立数据服务</h3>
+<pre><code class="language-python">svc = build_food_cpi_service(cache_dir=STATCAN_CACHE, reports_dir=REPORTS_DIR)
+</code></pre>
+<p>这里的 <code>svc</code> 可以理解成：</p>
+<blockquote>
+<p>一个专门负责读取食品 CPI 数据和 CFPR 报告上下文的服务对象。</p>
+</blockquote>
+<p>后面你会看到：</p>
+<pre><code class="language-python">svc.get_series(...)
+</code></pre>
+<p>意思就是：</p>
+<blockquote>
+<p>请从数据服务里拿某条 CPI 时间序列。</p>
+</blockquote>
+<hr />
+<h2 id="section-5">5. 第 1.5 节：选择实验配置</h2>
+<p>代码：</p>
+<pre><code class="language-python">EXPERIMENT_CONFIG = &quot;mini_recent&quot;
+</code></pre>
+<p>这是整个 notebook 的开关。</p>
+<p>它决定要跑多大的实验。</p>
+<pre><code class="language-python">_BACKTEST_SPEC_FILES = {
+    &quot;mini_single&quot;: &quot;food_cpi_single_mini_backtest.yaml&quot;,
+    &quot;mini_recent&quot;: &quot;food_cpi_recent_backtest.yaml&quot;,
+    &quot;full&quot;: &quot;food_cpi_cfpr_backtest.yaml&quot;,
+}
+</code></pre>
+<p>含义是：</p>
+<table>
+<thead>
+<tr>
+  <th><code>EXPERIMENT_CONFIG</code></th>
+  <th>使用哪个 YAML 文件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>&quot;mini_single&quot;</code></td>
+  <td><code>food_cpi_single_mini_backtest.yaml</code></td>
+</tr>
+<tr>
+  <td><code>&quot;mini_recent&quot;</code></td>
+  <td><code>food_cpi_recent_backtest.yaml</code></td>
+</tr>
+<tr>
+  <td><code>&quot;full&quot;</code></td>
+  <td><code>food_cpi_cfpr_backtest.yaml</code></td>
+</tr>
+</tbody>
+</table>
+<p>零基础读者可以把 YAML 文件想象成一张考试说明：</p>
+<pre><code class="language-text">要预测哪些食品类别？
+从哪一年开始测？
+到哪一年结束？
+每次预测未来几个月？
+</code></pre>
+<p>Notebook 默认是：</p>
+<pre><code class="language-python">EXPERIMENT_CONFIG = &quot;mini_recent&quot;
+</code></pre>
+<p>意思是：</p>
+<blockquote>
+<p>跑一个不太慢、但覆盖 9 个食品类别的最近年份实验。</p>
+</blockquote>
+<hr />
+<h2 id="section-6">6. 第 2 节：Data exploration</h2>
+<p>代码：</p>
+<pre><code class="language-python">fig, _ = plot_food_cpi_small_multiples(svc)
+plt.show()
+</code></pre>
+<p>这里画的是 9 个食品 CPI 类别的历史走势。</p>
+<p><code>plot_food_cpi_small_multiples</code> 的意思是：</p>
+<blockquote>
+<p>画一组小图，每个小图对应一个食品 CPI 类别。</p>
+</blockquote>
+<p><code>fig, _ = ...</code> 里的 <code>_</code> 表示：</p>
+<blockquote>
+<p>这个函数返回两个东西，但这里第二个我暂时不用。</p>
+</blockquote>
+<p>图的作用：</p>
+<ul>
+<li>看 9 个类别是否大致一起上升</li>
+<li>看 2020 年之后是否有明显加速</li>
+<li>看是否有某些类别特别波动</li>
+</ul>
+<p>这一节还不是预测，只是先认识数据。</p>
+<hr />
+<h2 id="section-7">7. 第 3 节：The backtest spec</h2>
+<p>代码：</p>
+<pre><code class="language-python">with (SPECS_DIR / _BACKTEST_SPEC_FILE).open() as f:
+    backtest_spec = MultiTargetBacktestSpec.model_validate(yaml.safe_load(f))
+</code></pre>
+<p>这段做三件事：</p>
+<ol>
+<li>找到 YAML 文件</li>
+<li>读取 YAML 内容</li>
+<li>把 YAML 内容变成 Python 里的 <code>backtest_spec</code> 对象</li>
+</ol>
+<p><code>backtest_spec</code> 可以理解为：</p>
+<blockquote>
+<p>本次回测的完整任务说明书。</p>
+</blockquote>
+<p>它里面包含：</p>
+<ul>
+<li>预测哪些类别</li>
+<li>从哪一年测到哪一年</li>
+<li>每次预测的起点是什么</li>
+<li>每次预测未来哪些月份</li>
+</ul>
+<p>后面：</p>
+<pre><code class="language-python">print(describe_spec(backtest_spec, data_service=svc))
+</code></pre>
+<p>会把这张任务说明书打印出来。</p>
+<h3>什么叫 forecast origin？</h3>
+<p><code>origin</code> = 预测起点。</p>
+<p>例如：</p>
+<pre><code class="language-text">2019-07-01
+2020-07-01
+2021-07-01
+</code></pre>
+<p>每个 origin 的意思是：</p>
+<blockquote>
+<p>假装现在就是这个日期。模型只能看这个日期之前的数据。</p>
+</blockquote>
+<h3>什么叫 horizon？</h3>
+<p><code>horizon</code> = 预测步长。</p>
+<p>这个项目用月度数据，所以 horizon 可以理解为“往后几个月”。</p>
+<p>CFPR 风格任务从 7 月起点预测下一年 1 月到 12 月：</p>
+<pre><code class="language-text">7 月之后 6 个月  -&gt; 下一年 1 月
+7 月之后 7 个月  -&gt; 下一年 2 月
+...
+7 月之后 17 个月 -&gt; 下一年 12 月
+</code></pre>
+<p>所以 README 里会说：</p>
+<pre><code class="language-text">horizons 6-17
+</code></pre>
+<hr />
+<h2 id="section-8">8. 第 4 节：Predictors</h2>
+<p><code>predictor</code> = 预测器。</p>
+<p>你可以把每个 predictor 想象成一个考生。所有考生拿同一张试卷，然后比较谁答得更好。</p>
+<p>这个 notebook 里的 active predictors 有 6 个：</p>
+<table>
+<thead>
+<tr>
+  <th>类别</th>
+  <th>predictor</th>
+  <th>简单解释</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>baseline</td>
+  <td><code>LastValuePredictor</code></td>
+  <td>未来每个月都预测成最后一个已知 CPI</td>
+</tr>
+<tr>
+  <td>baseline</td>
+  <td><code>DartsAutoARIMAPredictor</code></td>
+  <td>传统时间序列模型 AutoARIMA</td>
+</tr>
+<tr>
+  <td>LLMP</td>
+  <td>sampled trajectory, Gemini lite</td>
+  <td>让 LLM 多次抽样生成未来轨迹</td>
+</tr>
+<tr>
+  <td>LLMP</td>
+  <td>sampled trajectory, Gemini advanced</td>
+  <td>同样抽样，但用更强模型</td>
+</tr>
+<tr>
+  <td>LLMP</td>
+  <td>quantile grid, Gemini advanced</td>
+  <td>让 LLM 一次输出多个分位数</td>
+</tr>
+<tr>
+  <td>LLMP + reports</td>
+  <td>quantile grid + CFPR reports</td>
+  <td>让 LLM 读可见的 CFPR 报告文本后再预测</td>
+</tr>
+</tbody>
+</table>
+<h3>LLMP 是什么？</h3>
+<p><code>LLMP</code> = <code>LLM Process</code>。</p>
+<p>可以理解为：</p>
+<blockquote>
+<p>用大语言模型按固定流程输出结构化预测。</p>
+</blockquote>
+<p>这里重点不是聊天，而是让 LLM 输出符合格式的预测结果，例如：</p>
+<pre><code class="language-text">某个月 CPI 的 5% 分位数
+25% 分位数
+50% 分位数
+75% 分位数
+95% 分位数
+</code></pre>
+<h3>sampled trajectory 是什么？</h3>
+<p><code>SampledTrajectoryLLMPredictor</code> 会让 LLM 多次生成完整未来轨迹。</p>
+<p>例如 <code>n_samples=3</code>：</p>
+<pre><code class="language-text">第 1 次：生成一条 12 个月预测路线
+第 2 次：再生成一条 12 个月预测路线
+第 3 次：再生成一条 12 个月预测路线
+</code></pre>
+<p>然后从这些样本里估计不确定性。</p>
+<h3>quantile grid 是什么？</h3>
+<p><code>QuantileGridLLMPredictor</code> 不让模型反复抽样，而是一次性要求它输出分位数。</p>
+<p>例如对 2024 年 1 月，它可能输出：</p>
+<pre><code class="language-text">q05 = 160
+q25 = 164
+q50 = 167
+q75 = 170
+q95 = 175
+</code></pre>
+<p>其中：</p>
+<ul>
+<li><code>q50</code> 接近中位预测</li>
+<li><code>q05</code> 到 <code>q95</code> 是更宽的不确定区间</li>
+<li>区间越宽，代表模型越不确定</li>
+</ul>
+<h3>为什么报告上下文只给 quantile grid？</h3>
+<p>CFPR 报告文本很长。</p>
+<p>如果用 sampled trajectory，每抽样一次都要重新把长报告发给 LLM，成本很高。</p>
+<p>而 quantile grid 每个 origin 只调用一次 LLM，所以报告文本只需要发送一次。</p>
+<p>所以 notebook 选择：</p>
+<pre><code class="language-python">llmp_quantile_grid_reports = build_llmp_quantile_grid(
+    model=&quot;gemini-3.5-flash&quot;,
+    history_window=30,
+    reasoning_effort=None,
+    report_sources=[&quot;cfpr&quot;],
+)
+</code></pre>
+<p>这里：</p>
+<pre><code class="language-python">report_sources=[&quot;cfpr&quot;]
+</code></pre>
+<p>意思是：</p>
+<blockquote>
+<p>给这个预测器加入 CFPR 报告文本作为上下文。</p>
+</blockquote>
+<hr />
+<h2 id="section-9">9. 非常重要：什么是 leakage？</h2>
+<p>Notebook 反复提醒：</p>
+<pre><code class="language-text">leakage problem
+</code></pre>
+<p>中文可以叫 <strong>信息泄漏</strong>。</p>
+<h3>第一种泄漏：模型训练数据泄漏</h3>
+<p>这个 notebook 的历史回测起点包括很多过去年份，例如：</p>
+<pre><code class="language-text">2019
+2020
+2021
+2022
+2023
+2024
+</code></pre>
+<p>但现代 LLM 的训练数据可能已经包含了这些年份之后的经济新闻、报告、网页或统计结果。</p>
+<p>所以当你让 LLM “预测 2020 年食品 CPI” 时，它可能不是在真正预测，而是在模型参数里“记得”后来发生过什么。</p>
+<p>这对回测不公平。</p>
+<p>传统模型如 ARIMA 只看你给它的数字数据。它不知道未来。</p>
+<p>LLM 可能在训练阶段已经见过未来。</p>
+<h3>第二种泄漏：CFPR 报告本身</h3>
+<p>报告版本的 predictor 会读 CFPR 报告。</p>
+<p>但历史报告可能本来就是对相关年份食品价格的叙述或预测。</p>
+<p>所以如果你在历史回测中给模型 CFPR 报告，它可能读到了非常接近答案的信息。</p>
+<p>Notebook 说这种结果只能看作：</p>
+<pre><code class="language-text">upper bound
+</code></pre>
+<p>中文可以理解为：</p>
+<blockquote>
+<p>理想上限，不是真实未来预测能力。</p>
+</blockquote>
+<h3>所以 LLM 分数能说明什么？</h3>
+<p>能说明：</p>
+<ul>
+<li>pipeline 能跑通</li>
+<li>LLM 能输出结构化结果</li>
+<li>代码能计算分位数、图、CRPS、MAPE</li>
+<li>在历史数据上，它可能达到一个很强的上限表现</li>
+</ul>
+<p>不能说明：</p>
+<ul>
+<li>LLM 面对真正未知的未来一定预测得准</li>
+<li>LLM 一定比 ARIMA 更有真实预测能力</li>
+</ul>
+<p>真正公平的测试需要：</p>
+<blockquote>
+<p>今天做预测，等未来真实数据发布后再评分。</p>
+</blockquote>
+<p>这叫 prospective / live evaluation。</p>
+<hr />
+<h2 id="section-10">10. 第 5 节：Backtest cached on disk</h2>
+<p>核心代码：</p>
+<pre><code class="language-python">results_by_predictor: dict[str, dict[str, object]] = {}
+
+for predictor in all_predictors:
+    print(f&quot;Running {predictor.predictor_id} ...&quot;, flush=True)
+    results_by_predictor[predictor.predictor_id] = cached_multi_backtest(
+        predictor=predictor,
+        spec=backtest_spec,
+        data_service=svc,
+        store_dir=PREDICTIONS_DIR,
+    )
+</code></pre>
+<p>这段是整个 notebook 的主要运行部分。</p>
+<p>逐句解释：</p>
+<pre><code class="language-python">results_by_predictor = {}
+</code></pre>
+<p>创建一个空字典，用来保存每个 predictor 的回测结果。</p>
+<pre><code class="language-python">for predictor in all_predictors:
+</code></pre>
+<p>逐个拿出 predictor。</p>
+<p>如果 <code>all_predictors</code> 有 6 个预测器，这个循环就会跑 6 次。</p>
+<pre><code class="language-python">cached_multi_backtest(...)
+</code></pre>
+<p>执行回测，但带缓存。</p>
+<h3>什么是缓存？</h3>
+<p><code>cache</code> = 缓存。</p>
+<p>意思是：</p>
+<blockquote>
+<p>如果某个 predictor 的某个任务之前已经跑过，并且结果已经保存到磁盘，下次就直接读取保存结果，不重新调用模型。</p>
+</blockquote>
+<p>保存位置：</p>
+<pre><code class="language-text">data/predictions/
+</code></pre>
+<p>这样做很重要，因为 LLM 调用可能：</p>
+<ul>
+<li>慢</li>
+<li>花钱</li>
+<li>可能失败</li>
+</ul>
+<p>缓存可以避免重复运行。</p>
+<h3>输出里的 mean CRPS 是什么？</h3>
+<p>代码：</p>
+<pre><code class="language-python">print(f&quot;  {task_id:42s}  mean CRPS = {result.mean_score:.4f}  ({len(result.predictions)} preds)&quot;)
+</code></pre>
+<p>每个任务会打印：</p>
+<ul>
+<li><code>task_id</code>：任务名称</li>
+<li><code>mean CRPS</code>：平均 CRPS 分数</li>
+<li><code>preds</code>：预测点数量</li>
+</ul>
+<p>先简单记：</p>
+<blockquote>
+<p>CRPS 越低越好。</p>
+</blockquote>
+<p>后面会详细解释。</p>
+<hr />
+<h2 id="section-11">11. 第 6 节：Trajectories - focal series</h2>
+<p>代码：</p>
+<pre><code class="language-python">FOCAL_TASK = backtest_spec.tasks[0].task_id
+FOCAL_SERIES = backtest_spec.tasks[0].target_series_id
+</code></pre>
+<p>这里选择第一个任务作为重点展示对象。</p>
+<p>如果当前 YAML 的第一个任务是整体食品 CPI，那么图就展示整体食品 CPI。</p>
+<p>接着：</p>
+<pre><code class="language-python">fig, _ = plot_trajectory_fan(...)
+plt.show()
+</code></pre>
+<p>这会画 <strong>trajectory fan</strong>。</p>
+<h3>trajectory 是什么？</h3>
+<p><code>trajectory</code> = 轨迹。</p>
+<p>这里指未来 12 个月 CPI 的预测路线。</p>
+<p>例如：</p>
+<pre><code class="language-text">2024-01: 160
+2024-02: 161
+2024-03: 162
+...
+2024-12: 168
+</code></pre>
+<p>这就是一条轨迹。</p>
+<h3>fan 是什么？</h3>
+<p><code>fan</code> = 扇形图 / 扇形不确定区间。</p>
+<p>预测不是只有一条线，而是一组区间：</p>
+<ul>
+<li>中位数预测线</li>
+<li>50% 区间</li>
+<li>90% 区间</li>
+</ul>
+<p>图里通常：</p>
+<ul>
+<li>黑色实线：历史真实 CPI</li>
+<li>黑色虚线：未来实际发生的 CPI</li>
+<li>彩色线：模型预测中位数</li>
+<li>彩色阴影：模型预测区间</li>
+</ul>
+<h3>x 轴和 y 轴是什么？</h3>
+<p>在这类轨迹图中：</p>
+<pre><code class="language-text">x 轴 = 时间，通常是月份
+y 轴 = CPI 指数值
+</code></pre>
+<p>例如图上一个点：</p>
+<pre><code class="language-text">x = 2024-03
+y = 165
+</code></pre>
+<p>意思是：</p>
+<blockquote>
+<p>2024 年 3 月，该食品类别 CPI 指数是 165 左右。</p>
+</blockquote>
+<hr />
+<h2 id="section-12">12. 第 7 节：Avg/avg YoY - food CPI categories</h2>
+<p>这是最接近 CFPR headline 的部分。</p>
+<p>标题里的：</p>
+<pre><code class="language-text">Avg/avg YoY
+</code></pre>
+<p>可以拆成：</p>
+<table>
+<thead>
+<tr>
+  <th>词</th>
+  <th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>avg/avg</code></td>
+  <td>平均对平均</td>
+</tr>
+<tr>
+  <td><code>YoY</code></td>
+  <td>year-over-year，同比，也就是和上一年比</td>
+</tr>
+</tbody>
+</table>
+<h3>普通 YoY 和 avg/avg YoY 的区别</h3>
+<p>你之前看的 Section 3 小图里：</p>
+<pre><code class="language-python">df[&quot;yoy_pct&quot;] = df[&quot;value&quot;].pct_change(12) * 100
+</code></pre>
+<p>这是月度 YoY：</p>
+<pre><code class="language-text">2024 年 1 月 vs 2023 年 1 月
+2024 年 2 月 vs 2023 年 2 月
+</code></pre>
+<p>但这里的 CFPR headline 不是看单个月，而是看全年平均。</p>
+<p>公式是：</p>
+<pre><code class="language-text">avg/avg YoY = 下一年 12 个月 CPI 平均值 / 当前年 12 个月 CPI 平均值 - 1
+</code></pre>
+<p>例子：</p>
+<pre><code class="language-text">2024 年 12 个月 CPI 平均 = 168
+2023 年 12 个月 CPI 平均 = 160
+
+avg/avg YoY = 168 / 160 - 1 = 0.05 = 5%
+</code></pre>
+<p>意思是：</p>
+<blockquote>
+<p>2024 年全年平均食品 CPI 比 2023 年全年平均高 5%。</p>
+</blockquote>
+<h3>代码在做什么？</h3>
+<pre><code class="language-python">yoy_by_predictor_by_task = {}
+task_to_category = {task.task_id: task.target_series_id for task in backtest_spec.tasks}
+</code></pre>
+<p>创建两个容器：</p>
+<ul>
+<li>一个保存每个 predictor、每个任务的 YoY 结果</li>
+<li>一个把任务 ID 映射到食品类别 ID</li>
+</ul>
+<p>然后：</p>
+<pre><code class="language-python">for pid, task_results in results_by_predictor.items():
+    yoy_by_predictor_by_task[pid] = {}
+    for task_id, result in task_results.items():
+        actual_df = svc.get_series(result.spec.task.target_series_id, as_of=_as_of)
+        yoy_by_predictor_by_task[pid][task_id] = compute_avgyoy(result, actual_df)
+</code></pre>
+<p>意思是：</p>
+<blockquote>
+<p>对每个 predictor、每个食品类别，拿预测结果和真实 CPI 数据，计算 CFPR 风格的全年平均同比涨幅。</p>
+</blockquote>
+<p>最后：</p>
+<pre><code class="language-python">plot_avgyoy_grid(...)
+</code></pre>
+<p>把这些结果画成网格图。</p>
+<hr />
+<h2 id="section-13">13. 第 8 节：Model selection</h2>
+<p><code>model selection</code> = 模型选择。</p>
+<p>这一节问：</p>
+<blockquote>
+<p>对每个食品 CPI 类别，哪个 predictor 分数最好？</p>
+</blockquote>
+<p>Notebook 使用两个指标：</p>
+<ol>
+<li><code>CRPS</code></li>
+<li><code>MAPE</code></li>
+</ol>
+<hr />
+<h2 id="section-14">14. CRPS 是什么？</h2>
+<p><code>CRPS</code> = <code>Continuous Ranked Probability Score</code>。</p>
+<p>这是概率预测常用评分。</p>
+<p>零基础版本可以这样理解：</p>
+<blockquote>
+<p>CRPS 同时惩罚“预测中心错了”和“预测不确定性给得不好”。</p>
+</blockquote>
+<p>如果一个模型说：</p>
+<pre><code class="language-text">我预测 CPI 大概是 160 到 170
+</code></pre>
+<p>真实结果是：</p>
+<pre><code class="language-text">165
+</code></pre>
+<p>这很好，因为真实值落在预测区间中间。</p>
+<p>如果真实结果是：</p>
+<pre><code class="language-text">190
+</code></pre>
+<p>就很差，因为模型完全没覆盖到。</p>
+<p>如果模型总是给特别宽的区间：</p>
+<pre><code class="language-text">我预测 CPI 在 0 到 1000 之间
+</code></pre>
+<p>虽然真实值肯定在里面，但这不是有用预测。CRPS 也会惩罚这种“太宽、没信息量”的预测。</p>
+<p>所以 CRPS 关注两件事：</p>
+<ul>
+<li>准不准</li>
+<li>不确定区间是否合理</li>
+</ul>
+<p>在这个 notebook 里：</p>
+<pre><code class="language-text">CRPS 越低越好
+</code></pre>
+<p>代码：</p>
+<pre><code class="language-python">crps_board = summarize_crps(results_by_predictor)
+print(crps_board.to_string())
+</code></pre>
+<p>会输出一个表：</p>
+<ul>
+<li>行：食品类别</li>
+<li>列：predictor</li>
+<li>数字：平均 CRPS</li>
+</ul>
+<hr />
+<h2 id="section-15">15. MAPE 是什么？</h2>
+<p><code>MAPE</code> = <code>Mean Absolute Percentage Error</code>。</p>
+<p>中文可以叫：</p>
+<blockquote>
+<p>平均绝对百分比误差。</p>
+</blockquote>
+<p>公式直觉：</p>
+<pre><code class="language-text">预测值和真实值差多少百分比？
+</code></pre>
+<p>例子：</p>
+<pre><code class="language-text">真实 CPI = 200
+预测 CPI = 190
+误差 = 10
+百分比误差 = 10 / 200 = 5%
+</code></pre>
+<p>MAPE 只看一个中心预测，通常是中位数预测。</p>
+<p>所以 notebook 说：</p>
+<pre><code class="language-text">CRPS is the primary selection metric
+MAPE is a sanity check
+</code></pre>
+<p>中文意思：</p>
+<blockquote>
+<p>CRPS 是主要指标，MAPE 是辅助检查。</p>
+</blockquote>
+<p>代码：</p>
+<pre><code class="language-python">mape_df = compute_mape(results_by_predictor, data_service=svc)
+print(mape_df.to_string())
+</code></pre>
+<p>打印 MAPE 表。</p>
+<p>然后：</p>
+<pre><code class="language-python">ape_long = compute_ape_long(results_by_predictor, data_service=svc)
+fig, _ = plot_mape_by_category(...)
+plt.show()
+</code></pre>
+<p>画每个类别的误差分布图。</p>
+<hr />
+<h2 id="section-16">16. 第 9 节：Headline table</h2>
+<p>这一节做最终汇总。</p>
+<p>代码：</p>
+<pre><code class="language-python">best_pid_by_task = crps_board.drop(index=&quot;MEAN&quot;).idxmin(axis=1).to_dict()
+</code></pre>
+<p>意思是：</p>
+<blockquote>
+<p>对每个食品类别，找 CRPS 最低的 predictor。</p>
+</blockquote>
+<p>注意：</p>
+<pre><code class="language-text">CRPS 越低越好
+</code></pre>
+<p>所以用：</p>
+<pre><code class="language-python">idxmin()
+</code></pre>
+<p><code>min</code> 是 minimum，最小值。</p>
+<p>然后：</p>
+<pre><code class="language-python">for task_id, pid in best_pid_by_task.items():
+    category = CATEGORY_LABELS.get(task_to_category[task_id], task_id)
+    print(f&quot;  {category:&lt;40s} {pid}&quot;)
+</code></pre>
+<p>打印：</p>
+<pre><code class="language-text">某个食品类别 -&gt; 表现最好的 predictor
+</code></pre>
+<p>接着它建立一个 <code>rows</code> 列表，最后变成表格：</p>
+<pre><code class="language-python">headline = pd.DataFrame(rows).set_index(&quot;category&quot;)
+print(headline.to_string())
+</code></pre>
+<p>这个 headline table 包括：</p>
+<table>
+<thead>
+<tr>
+  <th>列</th>
+  <th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>category</code></td>
+  <td>食品类别</td>
+</tr>
+<tr>
+  <td><code>best_predictor</code></td>
+  <td>该类别 CRPS 最低的 predictor</td>
+</tr>
+<tr>
+  <td><code>median_yoy_%</code></td>
+  <td>预测的平均 YoY 中位数</td>
+</tr>
+<tr>
+  <td><code>q05_%</code></td>
+  <td>较悲观 / 低位预测</td>
+</tr>
+<tr>
+  <td><code>q25_%</code></td>
+  <td>25% 分位数</td>
+</tr>
+<tr>
+  <td><code>q75_%</code></td>
+  <td>75% 分位数</td>
+</tr>
+<tr>
+  <td><code>q95_%</code></td>
+  <td>较高位预测</td>
+</tr>
+<tr>
+  <td><code>actual_yoy_%</code></td>
+  <td>真实发生的 YoY</td>
+</tr>
+</tbody>
+</table>
+<h3>q05、q25、q75、q95 怎么读？</h3>
+<p>这些是分位数。</p>
+<p>可以这样理解：</p>
+<pre><code class="language-text">q05：很低但仍可能的结果
+q25：偏低结果
+q50 / median：中间预测
+q75：偏高结果
+q95：很高但仍可能的结果
+</code></pre>
+<p>如果：</p>
+<pre><code class="language-text">q05 = 2%
+median = 5%
+q95 = 9%
+</code></pre>
+<p>可以读成：</p>
+<blockquote>
+<p>模型认为食品 CPI 年均涨幅大概在 5% 附近；比较宽的可能范围大约是 2% 到 9%。</p>
+</blockquote>
+<hr />
+<h2 id="section-17">17. 第 10 节：What next</h2>
+<p>最后一节不是代码，而是解释实验局限。</p>
+<p>核心意思：</p>
+<blockquote>
+<p>这个 notebook 证明了 LLMP 预测 pipeline 可以工作，但不能证明 LLM 在真实未来预测中一定有效。</p>
+</blockquote>
+<p>原因还是 leakage。</p>
+<p>传统方法：</p>
+<pre><code class="language-text">Last Value / ARIMA
+</code></pre>
+<p>只看历史数字。</p>
+<p>LLM：</p>
+<pre><code class="language-text">可能在训练数据里见过历史结果
+</code></pre>
+<p>所以在 2009 到 2024 的历史回测上，LLM 分数可能偏乐观。</p>
+<p>真正公平的评估应该是：</p>
+<ol>
+<li>今天锁定任务</li>
+<li>今天生成预测</li>
+<li>等未来真实数据发布</li>
+<li>再评分</li>
+</ol>
+<p>这叫：</p>
+<pre><code class="language-text">live evaluation
+prospective evaluation
+</code></pre>
+<p>中文可以理解为：</p>
+<blockquote>
+<p>面向未来的真实评估。</p>
+</blockquote>
+<hr />
+<h2 id="section-18">18. 关键 Python 语法解释</h2>
+<h3><code>for predictor in all_predictors</code></h3>
+<pre><code class="language-python">for predictor in all_predictors:
+</code></pre>
+<p>意思是：</p>
+<blockquote>
+<p>从 <code>all_predictors</code> 这个列表里，一个一个拿出 predictor 来运行。</p>
+</blockquote>
+<p>如果列表是：</p>
+<pre><code class="language-python">all_predictors = [lv, arima, llmp]
+</code></pre>
+<p>循环会做：</p>
+<pre><code class="language-text">第 1 次 predictor = lv
+第 2 次 predictor = arima
+第 3 次 predictor = llmp
+</code></pre>
+<h3>字典 <code>{}</code> 是什么？</h3>
+<pre><code class="language-python">results_by_predictor = {}
+</code></pre>
+<p><code>{}</code> 是字典，英文叫 dictionary。</p>
+<p>它像一个查找表：</p>
+<pre><code class="language-text">key -&gt; value
+</code></pre>
+<p>在这个 notebook 里：</p>
+<pre><code class="language-text">predictor_id -&gt; 这个 predictor 的回测结果
+</code></pre>
+<h3><code>dict[str, dict[str, object]]</code> 是什么？</h3>
+<pre><code class="language-python">results_by_predictor: dict[str, dict[str, object]] = {}
+</code></pre>
+<p>冒号后面是类型提示。</p>
+<p>它不是必须运行逻辑，只是告诉读代码的人：</p>
+<blockquote>
+<p>这个变量大概会是一个字典，第一层 key 是字符串，value 又是另一个字典。</p>
+</blockquote>
+<p>零基础时可以先不纠结这个语法。</p>
+<h3><code>.items()</code> 是什么？</h3>
+<pre><code class="language-python">for pid, task_results in results_by_predictor.items():
+</code></pre>
+<p>如果字典是：</p>
+<pre><code class="language-python">{
+    &quot;ARIMA&quot;: result1,
+    &quot;LastValue&quot;: result2,
+}
+</code></pre>
+<p><code>.items()</code> 会一对一对拿出来：</p>
+<pre><code class="language-text">pid = &quot;ARIMA&quot;, task_results = result1
+pid = &quot;LastValue&quot;, task_results = result2
+</code></pre>
+<h3><code>f&quot;...&quot;</code> 是什么？</h3>
+<pre><code class="language-python">print(f&quot;Running {predictor.predictor_id} ...&quot;)
+</code></pre>
+<p>这是 Python 的 f-string。</p>
+<p>意思是：</p>
+<blockquote>
+<p>把变量值插进字符串里。</p>
+</blockquote>
+<p>如果：</p>
+<pre><code class="language-python">predictor.predictor_id = &quot;ARIMA&quot;
+</code></pre>
+<p>打印结果就是：</p>
+<pre><code class="language-text">Running ARIMA ...
+</code></pre>
+<hr />
+<h2 id="section-19">19. 如何阅读这个 notebook 的输出</h2>
+<h3>如果你看到 CPI 历史小图</h3>
+<p>看：</p>
+<ul>
+<li>每个类别是不是都上升</li>
+<li>哪些类别涨得更快</li>
+<li>2020 年之后有没有明显斜率变化</li>
+</ul>
+<h3>如果你看到 trajectory fan</h3>
+<p>看：</p>
+<ul>
+<li>彩色预测线是否接近黑色真实线</li>
+<li>阴影区间是否覆盖真实结果</li>
+<li>区间是否太宽或太窄</li>
+</ul>
+<h3>如果你看到 avg/avg YoY grid</h3>
+<p>看：</p>
+<ul>
+<li>每个 predictor 对全年平均涨幅的预测</li>
+<li>是否抓住 2022 附近食品价格快速上涨</li>
+<li>是否系统性低估或高估</li>
+</ul>
+<h3>如果你看到 CRPS 表</h3>
+<p>看：</p>
+<ul>
+<li>每行哪个数字最低</li>
+<li><code>MEAN</code> 行代表 across-category 平均</li>
+<li>但选择模型时更应该看每个类别自己的表现</li>
+</ul>
+<h3>如果你看到 MAPE 图</h3>
+<p>看：</p>
+<ul>
+<li>误差是否集中在低位</li>
+<li>是否有很多离群点</li>
+<li>某些类别是否特别难预测</li>
+</ul>
+<hr />
+<h2 id="section-20">20. 初学者最容易误解的点</h2>
+<h3>误解 1：LLM 分数好，就代表它真的会预测未来</h3>
+<p>不一定。</p>
+<p>这个 notebook 的历史年份可能已经进入 LLM 训练材料，所以 LLM 可能带着“未来记忆”答题。</p>
+<h3>误解 2：CFPR report-grounded predictor 最真实</h3>
+<p>不一定。</p>
+<p>历史 CFPR 报告可能包含接近答案的叙述，因此这是一个 wiring demonstration，也就是：</p>
+<blockquote>
+<p>证明报告文本可以接入预测 pipeline。</p>
+</blockquote>
+<p>不是证明它在真实未来任务里一定更强。</p>
+<h3>误解 3：MAPE 是唯一重要指标</h3>
+<p>不是。</p>
+<p>MAPE 只看中心预测误差。</p>
+<p>这个项目更重视 CRPS，因为预测器输出的是概率分布，而不是单点答案。</p>
+<h3>误解 4：预测的是商品价格</h3>
+<p>不是。</p>
+<p>预测的是 CPI 指数，不是具体商品价格。</p>
+<hr />
+<h2 id="section-21">21. 建议阅读顺序</h2>
+<p>如果你是零基础，建议这样读：</p>
+<ol>
+<li>先读本文件，理解 notebook 大意。</li>
+<li>再打开 <code>01_food_data_exploration.ipynb</code>，看食品 CPI 数据长什么样。</li>
+<li>回到 <code>02_food_cpi_experiment.ipynb</code>，只运行到 Data exploration 和 spec 描述。</li>
+<li>理解 <code>EXPERIMENT_CONFIG = &quot;mini_single&quot;</code> 后，再跑一个小实验。</li>
+<li>看 CRPS / MAPE 表，不要急着解释 LLM 胜负。</li>
+<li>最后再看 report-grounded LLMP 和 leakage 说明。</li>
+</ol>
+<p>如果机器或 API 配置还没准备好，不建议一开始就跑完整 <code>full</code>。</p>
+<hr />
+<h2 id="section-22">22. 最短总结</h2>
+<p>这个 notebook 做的是：</p>
+<pre><code class="language-text">用多个 predictor 模仿 CFPR 的食品 CPI 预测任务，
+在历史年份做回测，
+比较 baseline、ARIMA、LLM Process、带 CFPR 报告上下文的 LLM Process，
+并用 CRPS / MAPE / avg-over-avg YoY 图表解释结果。
+</code></pre>
+<p>最重要的判断是：</p>
+<pre><code class="language-text">它证明 pipeline 能工作；
+它不能单独证明 LLM 拥有真实未来预测能力。
+</code></pre>
+<p>真正的预测能力，需要在未来尚未发生的任务上做 live evaluation。</p>
+
+</article></main>
+</body>
+</html>

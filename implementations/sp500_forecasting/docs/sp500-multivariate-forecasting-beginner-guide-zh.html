@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>S&amp;P 500 多变量预测（Multivariate Forecasting）：零基础中英对照指南</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172033;
+      --muted: #5a6678;
+      --line: #dbe3ec;
+      --paper: #ffffff;
+      --wash: #f3f7fa;
+      --navy: #142d4c;
+      --blue: #1769aa;
+      --cyan: #087f8c;
+      --green: #237653;
+      --amber: #a45e00;
+      --red: #a23b3b;
+      --shadow: 0 12px 32px rgba(23, 32, 51, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--wash);
+      color: var(--ink);
+      font: 16px/1.72 "Segoe UI", "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+    }
+
+    a { color: var(--blue); }
+    a:hover { color: var(--cyan); }
+    code {
+      border-radius: 5px;
+      padding: 0.08rem 0.32rem;
+      background: #edf2f7;
+      color: #9a2f2f;
+      font-family: Consolas, "Cascadia Code", monospace;
+    }
+
+    .hero {
+      padding: 4.6rem 1.5rem 4.2rem;
+      color: #fff;
+      background:
+        radial-gradient(circle at 85% 20%, rgba(78, 205, 196, 0.27), transparent 28rem),
+        linear-gradient(130deg, #10233f, #174b70 62%, #176b76);
+    }
+    .hero-inner, main { width: min(1120px, 100%); margin: 0 auto; }
+    .eyebrow {
+      margin: 0 0 0.65rem;
+      color: #ade5e3;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+    h1 {
+      max-width: 900px;
+      margin: 0;
+      font-size: clamp(2.2rem, 5vw, 4rem);
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+    }
+    .subtitle {
+      max-width: 850px;
+      margin: 1.2rem 0 0;
+      color: #dcebf4;
+      font-size: 1.16rem;
+    }
+    .meta { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 1.45rem; }
+    .pill {
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 999px;
+      padding: 0.3rem 0.7rem;
+      background: rgba(255,255,255,0.09);
+      font-size: 0.88rem;
+    }
+
+    main { padding: 2rem 1.25rem 5rem; }
+    .toc, section {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+    }
+    .toc { margin-top: -3.15rem; padding: 1.25rem 1.5rem; }
+    .toc strong { color: var(--navy); }
+    .toc-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.05rem; margin-top: 0.55rem; }
+    .toc a { font-size: 0.93rem; text-decoration: none; }
+
+    .floating-toc {
+      position: fixed;
+      top: 1rem;
+      left: 1rem;
+      z-index: 20;
+      width: 245px;
+      max-height: calc(100vh - 2rem);
+      overflow-y: auto;
+      border: 1px solid rgba(20,45,76,0.18);
+      border-radius: 14px;
+      padding: 0.9rem;
+      background: rgba(255,255,255,0.96);
+      box-shadow: 0 14px 38px rgba(16,35,63,0.16);
+      backdrop-filter: blur(10px);
+    }
+    .floating-toc summary {
+      margin-bottom: 0.5rem;
+      color: var(--navy);
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+    .floating-toc a {
+      display: block;
+      border-left: 2px solid transparent;
+      padding: 0.27rem 0.45rem;
+      color: var(--muted);
+      font-size: 0.83rem;
+      line-height: 1.35;
+      text-decoration: none;
+    }
+    .floating-toc a:hover, .floating-toc a:focus {
+      border-left-color: var(--cyan);
+      background: #edf7f8;
+      color: var(--navy);
+    }
+
+    section { margin-top: 1.5rem; padding: clamp(1.35rem, 3vw, 2.4rem); }
+    h2, h3 { color: var(--navy); line-height: 1.28; }
+    h2 { margin: 0 0 1rem; font-size: clamp(1.55rem, 3vw, 2.2rem); }
+    h3 { margin: 1.7rem 0 0.6rem; font-size: 1.28rem; }
+    p { margin: 0.65rem 0; }
+    li + li { margin-top: 0.35rem; }
+    .lede { color: var(--muted); font-size: 1.08rem; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .card { border: 1px solid var(--line); border-radius: 12px; padding: 1.05rem; background: #fbfcfe; }
+    .card h3 { margin-top: 0; }
+    .callout { border-left: 5px solid var(--blue); padding: 0.95rem 1rem; background: #edf5fb; }
+    .good { border-left-color: var(--green); background: #edf8f2; }
+    .warning { border-left-color: var(--amber); background: #fff7e8; }
+    .danger { border-left-color: var(--red); background: #fff0f0; }
+    .plain-language { border-left-color: var(--cyan); background: #edf8f8; }
+
+    .method-explainer {
+      margin-top: 1.25rem;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1.2rem;
+      background: #fbfcfe;
+    }
+    .method-explainer h3 { margin-top: 0; }
+    .method-tag {
+      display: inline-block;
+      margin-right: 0.35rem;
+      border-radius: 999px;
+      padding: 0.12rem 0.55rem;
+      background: #e5f1f8;
+      color: var(--navy);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .method-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.8rem;
+      margin-top: 0.8rem;
+    }
+    .method-grid > div {
+      border-radius: 10px;
+      padding: 0.8rem 0.9rem;
+      background: #f1f6fa;
+    }
+    .method-grid strong { color: var(--navy); }
+    .mini-example {
+      margin-top: 0.8rem;
+      border-left: 4px solid var(--cyan);
+      padding: 0.75rem 0.9rem;
+      background: #edf8f8;
+    }
+
+    .table-wrap { overflow-x: auto; margin: 1rem 0; }
+    table { width: 100%; border-collapse: collapse; min-width: 670px; }
+    th, td { border: 1px solid var(--line); padding: 0.72rem 0.78rem; text-align: left; vertical-align: top; }
+    th { background: #eaf1f7; color: var(--navy); }
+    tbody tr:nth-child(even) { background: #fafbfd; }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      align-items: stretch;
+      gap: 0.55rem;
+      margin: 1.2rem 0;
+    }
+    .flow-step {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 95px;
+      border: 1px solid #cbd9e5;
+      border-radius: 12px;
+      padding: 0.75rem;
+      background: #f6fafc;
+      text-align: center;
+    }
+    .flow-step:not(:last-child)::after {
+      content: "→";
+      position: absolute;
+      right: -0.52rem;
+      z-index: 2;
+      color: var(--blue);
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+    .formula { border-radius: 10px; padding: 1rem; background: #172033; color: #eef5fa; text-align: center; }
+    .small { color: var(--muted); font-size: 0.91rem; }
+    .top-link { display: inline-block; margin-top: 0.8rem; font-size: 0.87rem; text-decoration: none; }
+    footer { padding: 0 1.25rem 3rem; color: var(--muted); text-align: center; font-size: 0.9rem; }
+
+    @media (min-width: 1450px) {
+      .hero-inner, main { width: min(1160px, calc(100% - 310px)); }
+    }
+    @media (max-width: 1050px) {
+      .floating-toc { display: none; }
+    }
+    @media (max-width: 760px) {
+      .hero { padding-top: 3.5rem; }
+      .grid, .method-grid { grid-template-columns: 1fr; }
+      .flow { grid-template-columns: 1fr; }
+      .flow-step:not(:last-child)::after { content: "↓"; right: 50%; bottom: -1rem; top: auto; }
+    }
+    @media print {
+      body { background: #fff; font-size: 11pt; }
+      .hero { padding: 1.5rem; background: #fff; color: #111; }
+      .hero .subtitle, .hero .eyebrow { color: #333; }
+      .pill { border-color: #999; color: #111; }
+      .floating-toc, .toc, .top-link { display: none; }
+      section { break-inside: avoid; box-shadow: none; }
+      main { padding-top: 0; }
+    }
+  </style>
+</head>
+<body id="top">
+  <header class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow">零基础中英对照指南 · Financial Markets Reference</p>
+      <h1>S&amp;P 500 多变量预测（Multivariate Forecasting），到底在做什么？</h1>
+      <p class="subtitle">从目标变量（target）、协变量（covariate）和数据泄漏（data leakage）讲起，逐步理解传统时间序列（time series）、LightGBM、LLM-Process、CRPS，以及回测（backtest）与正式评估（evaluation）。</p>
+      <div class="meta">
+        <span class="pill">无需金融背景</span>
+        <span class="pill">无需机器学习背景</span>
+        <span class="pill">对应 sp500_forecasting 实现</span>
+      </div>
+    </div>
+  </header>
+
+  <details class="floating-toc" aria-label="浮动目录" open>
+    <summary>本页目录</summary>
+    <a href="#big-picture">1. 一句话理解</a>
+    <a href="#title">2. 中英关键词</a>
+    <a href="#task">3. 到底预测什么</a>
+    <a href="#covariates">4. 什么是协变量</a>
+    <a href="#leakage">5. 什么是数据泄漏</a>
+    <a href="#methods">6. 参赛方法</a>
+    <a href="#llm">7. LLM-Process</a>
+    <a href="#fairness">8. 如何公平比较</a>
+    <a href="#metrics">9. CRPS和方向指标</a>
+    <a href="#workflow">10. YAML和Python</a>
+    <a href="#evaluation">11. 回测与正式评估</a>
+    <a href="#energy">12. 与能源案例的区别</a>
+    <a href="#example">13. 完整例子</a>
+    <a href="#summary">14. 最终总结</a>
+  </details>
+
+  <main>
+    <nav class="toc" aria-label="页面目录">
+      <strong>阅读路线：</strong>
+      <div class="toc-links">
+        <a href="#big-picture">一句话理解</a><a href="#title">中英关键词</a><a href="#task">预测目标</a>
+        <a href="#covariates">协变量</a><a href="#leakage">防泄漏</a><a href="#methods">方法</a>
+        <a href="#llm">LLM</a><a href="#metrics">评分</a><a href="#evaluation">评估</a><a href="#example">完整例子</a>
+      </div>
+    </nav>
+
+    <section id="big-picture">
+      <h2>1. 先用一句话理解整个实验（Experiment）</h2>
+      <div class="callout plain-language">
+        <strong>把它想成一场统一考试：</strong>多种预测方法（forecasting methods）在同一个历史日期，只能阅读当时已经公开的相同市场资料，然后预测（forecast）未来 S&amp;P 500 的收益率（return），最后用相同评分规则（scoring rules）比较谁最好。
+      </div>
+      <div class="flow" aria-label="实验流程">
+        <div class="flow-step">当时已知的<br>市场与经济数据</div>
+        <div class="flow-step">多种模型<br>分别预测</div>
+        <div class="flow-step">得到未来收益率<br>及不确定性</div>
+        <div class="flow-step">等待真实结果<br>发生</div>
+        <div class="flow-step">用 CRPS 和<br>方向指标评分</div>
+      </div>
+      <p>它不是在宣称“LLM一定比传统模型好”，而是在提出一个可以被实验回答的问题：<strong>当输入信息尽量公平时，谁真正更会预测？</strong></p>
+      <a class="top-link" href="#top">返回顶部 ↑</a>
+    </section>
+
+    <section id="title">
+      <h2>2. 英文原文中的关键词（Key Terms）</h2>
+      <p class="lede">先记住下面这些对应关系。以后再看到英文Notebook或README，你就能快速把它们翻译成已经理解的概念。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>英文关键词</th><th>中文意思</th><th>在这个项目中的具体含义</th></tr></thead>
+          <tbody>
+            <tr><td><strong>forecast / forecasting</strong></td><td>预测</td><td>根据截至某个日期的信息，估计未来尚未发生的结果</td></tr>
+            <tr><td><strong>predictor</strong></td><td>预测器 / 预测模型</td><td>实际执行预测的程序，例如LightGBM或AutoARIMA</td></tr>
+            <tr><td><strong>target</strong></td><td>目标变量</td><td>希望预测的S&amp;P 500未来收益率</td></tr>
+            <tr><td><strong>return</strong></td><td>收益率</td><td>一段时间内上涨或下跌的幅度</td></tr>
+            <tr><td><strong>time series</strong></td><td>时间序列</td><td>按日期顺序排列的数据</td></tr>
+            <tr><td><strong>univariate</strong></td><td>单变量</td><td>主要只读取目标自身的历史</td></tr>
+            <tr><td><strong>multivariate</strong></td><td>多变量</td><td>同时使用目标和多个辅助变量</td></tr>
+            <tr><td><strong>covariate</strong></td><td>协变量 / 辅助变量</td><td>VIX、利率、CPI、NASDAQ等预测线索</td></tr>
+            <tr><td><strong>covariate panel</strong></td><td>协变量面板</td><td>集中在一起的一整组辅助变量</td></tr>
+            <tr><td><strong>leak-safe</strong></td><td>防泄漏的</td><td>保证预测时看不到未来信息</td></tr>
+            <tr><td><strong>conventional methods</strong></td><td>传统方法</td><td>经典统计和常规机器学习预测方法</td></tr>
+            <tr><td><strong>gradient boosting</strong></td><td>梯度提升</td><td>让一系列小模型不断修正前面模型的错误；LightGBM属于此类</td></tr>
+            <tr><td><strong>probabilistic forecast</strong></td><td>概率预测</td><td>输出许多可能结果和概率，而不只输出一个数字</td></tr>
+            <tr><td><strong>trajectory</strong></td><td>轨迹</td><td>未来多个时间点连起来的一条可能路径</td></tr>
+            <tr><td><strong>backtest</strong></td><td>回测</td><td>回到历史日期，模拟当时进行预测</td></tr>
+            <tr><td><strong>evaluation / eval</strong></td><td>评估 / 正式评估</td><td>模型锁定后，在受保护数据上进行最终测试</td></tr>
+            <tr><td><strong>metric</strong></td><td>指标</td><td>衡量预测质量的规则，例如CRPS</td></tr>
+            <tr><td><strong>direction</strong></td><td>方向</td><td>收益率为正（上涨）或为负（下跌）</td></tr>
+            <tr><td><strong>hyperparameter</strong></td><td>超参数</td><td>模型运行前由开发者设定的选项</td></tr>
+            <tr><td><strong>smoke test</strong></td><td>冒烟测试</td><td>先用很小规模快速检查整个流程能否运行</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout good"><strong>原文整句翻译：</strong><em>Which method forecasts the index best?</em> = “哪个方法对这个指数的预测最好？”；<em>Can an LLM-Process keep up with gradient boosting?</em> = “LLM预测流程能否达到或接近梯度提升模型的水平？”</div>
+      <div class="grid">
+        <article class="card">
+          <h3>S&amp;P 500</h3>
+          <p>标普500是美国大型上市公司的综合股票指数，可以粗略看作美国大型股票市场的“整体温度计”。项目中的数据代码是 <code>^GSPC</code>。</p>
+        </article>
+        <article class="card">
+          <h3>Time series（时间序列）</h3>
+          <p>按时间顺序排列的数据，例如每天的收益率。模型尝试从昨天、上周和更早的数据中寻找可用于预测未来的规律。</p>
+        </article>
+        <article class="card">
+          <h3>Multivariate（多变量）</h3>
+          <p>预测时不仅看S&amp;P 500自身历史，还可以参考VIX、利率、通胀、NASDAQ等多个变量。</p>
+        </article>
+        <article class="card">
+          <h3>Head-to-head / bake-off</h3>
+          <p>都是“正面对比、同场比赛”的意思：使用相同实验日期和评分规则比较多个方法。</p>
+        </article>
+      </div>
+      <a class="top-link" href="#top">返回顶部 ↑</a>
+    </section>
+
+    <section id="task">
+      <h2>3. 预测目标（Forecasting Target）是什么？</h2>
+      <p class="lede">这里主要预测的不是指数点位（index level），而是未来一段时间的<strong>累计收益率（cumulative return）</strong>。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>目标名称</th><th>预测跨度</th><th>直观理解</th><th>可能用途</th></tr></thead>
+          <tbody>
+            <tr><td><code>sp500_logret_1b</code></td><td>1个交易日</td><td>预测下一个交易日的涨跌</td><td>短期方向、风险管理</td></tr>
+            <tr><td><code>sp500_logret_5b</code></td><td>5个交易日</td><td>预测未来约一周的累计涨跌</td><td>每周再平衡</td></tr>
+            <tr><td><code>sp500_logret_21b</code></td><td>21个交易日</td><td>预测未来约一个月的累计涨跌</td><td>月度配置</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><code>logret</code> 是“对数收益率”；<code>b</code> 是 business day（交易日）。零基础阅读时，可以暂时把对数收益率理解成一种更方便进行数学建模的涨跌幅。</p>
+      <div class="formula">目标变量（target）= 我们希望模型预测的结果；这里是未来的 S&amp;P 500 收益率（return）。</div>
+      <div class="callout warning">
+        <strong>为什么不直接预测指数点位？</strong>指数点位长期会随时间上升，不容易让不同方法公平比较；收益率通常更接近平稳序列，也更适合分析方向、波动和尾部风险。
+      </div>
+      <a class="top-link" href="#top">返回顶部 ↑</a>
+    </section>
+
+    <section id="covariates">
+      <h2>4. 什么是协变量面板（Covariate Panel）？</h2>
+      <p><strong>协变量（covariate）</strong>是可能帮助预测目标的辅助信息；<strong>面板（panel）</strong>表示把一组这样的变量放在一起。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>协变量</th><th>中文理解</th><th>它可能告诉模型什么</th></tr></thead>
+          <tbody>
+            <tr><td>VIX</td><td>市场恐慌/预期波动指数</td><td>市场预计未来波动是否会增大</td></tr>
+            <tr><td>Treasury yields</td><td>美国国债收益率</td><td>利率环境和经济预期</td></tr>
+            <tr><td>2s10s spread</td><td>10年期收益率减2年期收益率</td><td>收益率曲线形状；倒挂常与衰退担忧相关</td></tr>
+            <tr><td>Fed funds</td><td>联邦基金有效利率</td><td>美联储货币政策环境</td></tr>
+            <tr><td>CPI</td><td>消费者价格指数</td><td>通货膨胀变化</td></tr>
+            <tr><td>Unemployment</td><td>失业率</td><td>就业市场和经济强弱</td></tr>
+            <tr><td>Oil / Gold</td><td>石油 / 黄金</td><td>能源成本、经济活动、避险需求</td></tr>
+            <tr><td>Dollar index</td><td>美元指数</td><td>美元相对一篮子货币的强弱</td></tr>
+            <tr><td>NASDAQ</td><td>纳斯达克综合指数</td><td>科技股和成长型资产的市场表现</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>例如，VIX大涨、NASDAQ下跌、美元走强以及收益率曲线倒挂同时出现时，模型可能据此判断市场风险结构发生了变化。</p>
+      <div class="callout plain-language"><strong>记住：</strong>S&amp;P 500收益率是“要回答的问题”；这些协变量是模型可以参考的“背景线索”。</div>
+      <a class="top-link" href="#top">返回顶部 ↑</a>
+    </section>
+
+    <section id="leakage">
+      <h2>5. 什么是防泄漏（Leak-safe）？</h2>
+      <p><strong>数据泄漏（data leakage）</strong>是指模型在模拟历史预测时，意外看到了当时尚不知道的未来信息。这就像考试时偷看答案，会让成绩异常漂亮，却没有真实预测能力。</p>
+      <div class="grid">
+        <article class="card">
+          <h3>错误做法</h3>
+          <p>假装站在6月10日预测6月11日，却给模型看了6月11日的VIX、后来才发布的CPI，或者经过未来修订的数据。</p>
+        </article>
+        <article class="card">
+          <h3>正确做法</h3>
+          <p>模型只能看6月10日当时确实已经公开的信息，并严格按照真实发布日期截断数据。</p>
+        </article>
+      </div>
+      <p>这个实现会把协变量滞后一个交易日，并对宏观数据使用保守的发布日期代理；每次预测还会根据 <code>as_of</code> 时间切断未来信息。</p>
+      <div class="callout danger"><strong>为什么这是核心问题？</strong>如果没有防泄漏，模型排名可能完全没有意义，因为“最佳模型”可能只是最会利用未来答案的模型。</div>
+      <a class="top-link" href="#top">返回顶部 ↑</a>
+    </section>
+
+    <section id="methods">
+      <h2>6. 参加比较的预测方法（Forecasting Methods）</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>家族</th><th>方法</th><th>零基础理解</th><th>是否使用协变量</th></tr></thead>
+          <tbody>
+            <tr><td>简单基准</td><td><code>LastValuePredictor</code></td><td>把最近一次观察当作下一次预测的主要参考，是复杂模型需要超过的最低基准</td><td>否</td></tr>
+            <tr><td>经典统计</td><td>ETS</td><td>使用近期水平、趋势和季节性，并让较新的数据通常拥有更高权重</td><td>当前实验中否</td></tr>
+            <tr><td>经典统计</td><td>Kalman</td><td>先预测，再根据新观测和误差不断修正隐藏状态</td><td>当前实验中否</td></tr>
+            <tr><td>经典统计</td><td>AutoARIMA</td><td>利用过去的目标值和过去的预测误差，自动选择合适参数</td><td>当前实验中否</td></tr>
+            <tr><td>机器学习</td><td>Linear Regression</td><td>学习每个输入与未来收益之间相对简单的线性关系</td><td>可选</td></tr>
+            <tr><td>机器学习</td><td>LightGBM</td><td>让许多小决策树依次修正前面的错误，可学习复杂非线性组合</td><td>可选</td></tr>
+            <tr><td>大语言模型</td><td><code>SampledTrajectoryLLMPredictor</code></td><td>把数字历史写入Prompt，多次生成可能的未来结果，组成概率预测</td><td>可选Prompt区块</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout warning">
+        <strong>一个容易误解的地方：</strong>开头文字说方法读取“同一个协变量面板”，但并非每个方法都能读取它。当前实现中，Naive、ETS、Kalman和AutoARIMA是单变量基线；Linear Regression、LightGBM和带协变量的LLM版本才会读取面板。
+      </div>
+
+      <h3>6.1 先认识五个共同概念</h3>
+      <p>下面五种方法的名字看起来很吓人，但它们其实都在回答同一个问题：<strong>怎样从预测时点之前的数据，推测未来1、5或21个交易日的累计收益率？</strong>先记住几个会反复出现的词：</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>概念</th><th>小白解释</th><th>在本实验中的例子</th></tr></thead>
+          <tbody>
+            <tr><td>滞后值（lag）</td><td>过去的值。<code>lag 1</code>是上一个交易日，<code>lag 5</code>是往前数第5个交易日。</td><td>回归模型使用最近5个目标值；带协变量版本也使用最近5个协变量值。</td></tr>
+            <tr><td>拟合（fit）</td><td>模型查看历史例子，找出自己的参数或规则。</td><td>在每个预测起点，模型只能用该日期之前的数据重新拟合。</td></tr>
+            <tr><td>残差（residual）</td><td>真实值减去预测值，也就是“这次还错了多少”。</td><td>AutoARIMA会利用过去误差；LightGBM让后续树重点修正前面树的误差。</td></tr>
+            <tr><td>单变量（univariate）</td><td>只看预测目标自己的历史，不看VIX、利率等外部变量。</td><td>本实验中的ETS、Kalman和AutoARIMA。</td></tr>
+            <tr><td>概率预测（probabilistic forecast）</td><td>不只给一个答案，还给出多个可能结果及其范围。</td><td>五种方法在项目包装器中都会产生样本或分位数，用于计算CRPS和预测区间。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <article class="method-explainer" id="method-ets">
+        <h3>6.2 ETS：让“最近发生的事”拥有更大话语权</h3>
+        <p><span class="method-tag">经典统计</span><span class="method-tag">单变量</span>ETS通常展开为<strong>误差、趋势、季节性（Error, Trend, Seasonality）</strong>。它把时间序列想成若干部分：目前大约处于什么水平、是否持续上升或下降、是否按固定周期重复，以及无法解释的随机误差。</p>
+        <p>“指数平滑（exponential smoothing）”的核心不是画一条漂亮曲线，而是用<strong>递减权重</strong>总结历史：昨天通常比一个月前更重要，一个月前又比一年前更重要。最简单的更新思想是：</p>
+        <div class="formula">新水平 = α × 最新观测 + (1 − α) × 旧水平</div>
+        <p class="small"><code>α</code>介于0和1之间。α越大，模型越快跟随最新变化；α越小，模型越平稳，但反应更慢。</p>
+        <div class="mini-example"><strong>直觉例子：</strong>过去几个值是0.2%、0.1%、−0.1%，最新值突然变成0.8%。ETS会把对未来的判断往上调整，但通常不会直接断言以后都是0.8%，因为它还保留了过去水平的一部分。</div>
+        <div class="method-grid">
+          <div><strong>它擅长什么？</strong><br>数据的近期水平、平滑趋势或稳定季节模式；计算快，是很好的低成本基线。</div>
+          <div><strong>它不擅长什么？</strong><br>无法读取VIX和利率；突发制度变化、复杂变量互动或几乎没有规律的市场收益会让它吃力。</div>
+          <div><strong>本项目到底怎么用？</strong><br><code>DartsExponentialSmoothingPredictor</code>在 notebook 中没有设置季节周期，代码默认关闭趋势和季节项，因此这里更接近<strong>简单指数平滑</strong>，而不是完整的季节性ETS。</div>
+          <div><strong>它在比赛中的角色</strong><br>回答“只平滑目标自己的近期历史，能做到多好？”复杂模型至少应证明自己比这条便宜基线更有价值。</div>
+        </div>
+      </article>
+
+      <article class="method-explainer" id="method-kalman">
+        <h3>6.3 Kalman：在“模型判断”和“带噪声的新观测”之间不断校准</h3>
+        <p><span class="method-tag">状态空间模型</span><span class="method-tag">单变量</span>Kalman filter（卡尔曼滤波）先假设有一个看不见的<strong>隐藏状态（latent state）</strong>，例如市场当前真正的短期状态；我们每天看到的收益数据，则是这个状态加上随机噪声。</p>
+        <p>它一直重复两个动作：</p>
+        <ol>
+          <li><strong>预测（predict）：</strong>根据上一时刻的隐藏状态，推测下一时刻的状态和不确定性。</li>
+          <li><strong>更新（update）：</strong>拿到新观测后，检查预测误差，再决定更相信旧判断还是新数据。</li>
+        </ol>
+        <div class="mini-example"><strong>温度计比喻：</strong>你认为室温大约是22°C，但温度计突然显示27°C。如果温度计一向很吵，你只会把估计稍微调高；如果温度计很准，你会大幅调高。Kalman模型用“状态不确定性”和“观测噪声”自动决定调整幅度，这个权衡通常称为Kalman gain。</div>
+        <div class="method-grid">
+          <div><strong>它擅长什么？</strong><br>从有噪声的数据中持续更新隐藏状态；每次新数据到来都能有原则地修正预测，并自然表达不确定性。</div>
+          <div><strong>它不擅长什么？</strong><br>基础版本主要描述线性、近似高斯的动态关系；复杂的非线性市场机制和外部变量互动很难由它直接表达。</div>
+          <div><strong>本项目到底怎么用？</strong><br><code>DartsKalmanForecasterPredictor</code>默认隐藏状态维度<code>dim_x=1</code>，只读取目标序列，不读取协变量，并通过Monte Carlo样本形成概率预测。</div>
+          <div><strong>它在比赛中的角色</strong><br>回答“把收益看成一个会随时间变化、但观测带噪声的隐藏状态，效果如何？”它提供不同于平滑和回归的经典基线。</div>
+        </div>
+      </article>
+
+      <article class="method-explainer" id="method-autoarima">
+        <h3>6.4 AutoARIMA：自动寻找“过去值 + 过去错误”的时间依赖结构</h3>
+        <p><span class="method-tag">经典统计</span><span class="method-tag">自动选阶</span>ARIMA是<strong>自回归差分移动平均（AutoRegressive Integrated Moving Average）</strong>。名字很长，可以拆成三块：</p>
+        <ul>
+          <li><strong>AR，自回归：</strong>未来是否和最近几个过去值有关。例如昨天上涨后，今天更可能延续，还是更可能反转？</li>
+          <li><strong>I，差分：</strong>如果原序列一直漂移，就先计算相邻值的变化，使序列更稳定。差分次数写作<code>d</code>。</li>
+          <li><strong>MA，移动平均：</strong>这里不是普通均线，而是利用过去的<strong>预测误差</strong>修正下一次预测。</li>
+        </ul>
+        <p>普通ARIMA需要人工决定看多少个过去值、做几次差分、记住多少个过去误差，也就是<code>(p,d,q)</code>。<strong>AutoARIMA</strong>会尝试多组候选参数，并按照统计准则自动选择较合适的一组。</p>
+        <div class="mini-example"><strong>直觉例子：</strong>如果历史显示大涨之后经常有一点回落，AR部分可能学到“近期正收益对应下一期略偏负”；如果模型刚刚连续低估，MA部分可能利用这些误差作出修正。AutoARIMA负责寻找需要回看多少期。</div>
+        <div class="method-grid">
+          <div><strong>它擅长什么？</strong><br>序列自身存在稳定的自相关、趋势或短期误差结构时，它往往是强而可靠的经典方法。</div>
+          <div><strong>它不擅长什么？</strong><br>如果收益几乎不可预测，或规律突然改变，再聪明的选阶也造不出信号；当前包装器也不读取外部协变量。</div>
+          <div><strong>本项目到底怎么用？</strong><br><code>DartsAutoARIMAPredictor</code>在每个forecast origin只用当时可见的目标历史重新拟合，再通过Monte Carlo采样产生分布。</div>
+          <div><strong>成本与角色</strong><br>它会搜索参数，因此是当前经典模型中最慢的一个。它回答“认真建模目标自身的时间结构，能达到什么水平？”</div>
+        </div>
+      </article>
+
+      <article class="method-explainer" id="method-linear-regression">
+        <h3>6.5 Linear Regression：给每个输入学习一个可以相加的影响权重</h3>
+        <p><span class="method-tag">机器学习</span><span class="method-tag">可用协变量</span>线性回归（Linear Regression）会把时间序列改造成一张训练表。每一行是一个历史预测时点，每一列是当时可见的输入，例如最近5个目标值、VIX或利率，最后一列是后来真正发生的未来收益。</p>
+        <div class="formula">预测 = 截距 + β₁×lag 1 + β₂×lag 2 + β₃×VIX + β₄×利率 + ……</div>
+        <p><code>β</code>叫系数（coefficient）。正系数表示“其他条件相同时，输入越大，预测通常越高”；负系数表示相反。模型通过历史样本寻找一组能让整体误差较小的系数。</p>
+        <div class="mini-example"><strong>直觉例子：</strong>假设模型学到VIX系数为负，那么在其他输入相同的情况下，VIX较高时预测收益会较低。但这只是历史上的统计关联，不等于“VIX导致收益下降”，也不保证未来永远成立。</div>
+        <div class="method-grid">
+          <div><strong>它擅长什么？</strong><br>速度快、结构透明，适合检验“协变量是否提供近似线性的额外信号”，也是复杂树模型的重要对照。</div>
+          <div><strong>它不擅长什么？</strong><br>一条直线很难表达阈值和复杂互动。例如“只有VIX很高且利率上升时才危险”并不是简单相加关系。</div>
+          <div><strong>本项目到底怎么用？</strong><br>两个版本都读取最近5个目标滞后值；<code>Linear Regression + cov</code>另外读取最近5个协变量滞后值，target-only版本则不读取协变量。</div>
+          <div><strong>为什么也能给区间？</strong><br>这里不是只估计平均值的普通回归，而是训练多个<strong>分位数回归（quantile regression）</strong>，再采样100次，所以可以输出中位数和不确定性范围。</div>
+        </div>
+      </article>
+
+      <article class="method-explainer" id="method-lightgbm">
+        <h3>6.6 LightGBM：让许多小决策树接力修正错误</h3>
+        <p><span class="method-tag">梯度提升树</span><span class="method-tag">可用协变量</span>LightGBM不是一棵巨大的树，而是许多较小的<strong>决策树（decision trees）</strong>组成的团队。每棵树都用一连串“如果……那么……”切分数据，例如：</p>
+        <div class="formula">如果 VIX &gt; 某个阈值，并且最近收益 &lt; 0 → 走左边；否则 → 走右边</div>
+        <p>第一棵树先给出粗略预测；第二棵树重点学习第一棵还犯了什么错误；第三棵再修正前两棵留下的错误。这样一棵接一棵地改进，就叫<strong>梯度提升（gradient boosting）</strong>。LightGBM的“Light”来自它为速度和内存效率设计的训练方式，并不是说模型只能学简单规律。</p>
+        <div class="mini-example"><strong>直觉例子：</strong>线性回归可能认为VIX每增加1点，预测都固定减少同样的幅度；LightGBM可以学到“VIX低于20时影响很小，超过30且近期市场已下跌时风险才明显增加”。这就是阈值、非线性和变量互动。</div>
+        <div class="method-grid">
+          <div><strong>它擅长什么？</strong><br>表格数据中的非线性、阈值和变量组合；通常不需要把每种互动关系手工写出来。</div>
+          <div><strong>它不擅长什么？</strong><br>样本少或参数太激进时容易过拟合；解释一整组树比解释线性系数困难；它也不会自动理解时间顺序，必须先把历史做成lag特征。</div>
+          <div><strong>本项目到底怎么用？</strong><br>target-only和<code>LightGBM + cov</code>都使用5个目标lag；带协变量版本再使用5个协变量lag。模型训练多个分位数，并采样100次形成概率预测。</div>
+          <div><strong>它在比赛中的角色</strong><br>它是结构化协变量面板上的强机器学习对照。与LLM + cov比较时，两者看到相同类别的历史信息，但学习机制完全不同。</div>
+        </div>
+      </article>
+
+      <h3>6.7 把五种方法放在一张“思维地图”里</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>方法</th><th>它怎样记住历史</th><th>能否表达非线性</th><th>本实验能否使用协变量</th><th>最适合回答的问题</th></tr></thead>
+          <tbody>
+            <tr><td>ETS</td><td>对近期观测给予更高权重</td><td>很有限</td><td>否</td><td>简单平滑已经能做到多好？</td></tr>
+            <tr><td>Kalman</td><td>维护并更新隐藏状态</td><td>基础版本有限</td><td>否</td><td>在观测噪声中持续校准状态是否有帮助？</td></tr>
+            <tr><td>AutoARIMA</td><td>过去值、差分和过去误差</td><td>主要是线性时间结构</td><td>否</td><td>目标自身是否存在可利用的时间依赖？</td></tr>
+            <tr><td>Linear Regression</td><td>把lag变成表格列并学习系数</td><td>有限，默认是可相加的线性关系</td><td>可选</td><td>目标和协变量是否提供简单、透明的线性信号？</td></tr>
+            <tr><td>LightGBM</td><td>把lag变成表格列并学习树规则</td><td>强</td><td>可选</td><td>复杂阈值和变量互动是否能提高预测？</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout plain-language"><strong>不要提前认定谁最好：</strong>LightGBM更复杂，不代表一定赢；AutoARIMA更“专业”，也不代表一定适合金融收益。市场信号很弱时，简单模型可能更稳定。这个项目用相同forecast origins、相同目标和相同评分规则回测，正是为了让数据回答，而不是靠模型名气回答。</div>
+
+      <h3>为什么要保留简单模型？</h3>
+      <p>如果非常复杂、昂贵的模型还不如Last Value或AutoARIMA，那么复杂度并没有带来足够价值。简单基线是判断改进是否真实存在的参照物。</p>
+      <a class="top-link" href="#top">返回顶部 ↑</a>
+    </section>
+
+    <section id="llm">
+      <h2>7. LLM-Process是什么？它不是智能体（Agent）吗？</h2>
+      <p>这里的LLM-Process是一个<strong>固定的预测流程（fixed forecasting process）</strong>，不是可以自由搜索新闻、决定行动或自主调用工具的智能体（Agent）。</p>
+      <ol>
+        <li>程序整理截至预测日期的S&amp;P 500历史。</li>
+        <li>根据配置，可加入VIX、利率等带标签的协变量历史区块。</li>
+        <li>程序把数据放进固定Prompt。</li>
+        <li>LLM多次采样未来轨迹，例如得到许多可能的收益率。</li>
+        <li>这些样本共同形成一个概率分布，而不是只有一个数字。</li>
+      </ol>
+      <div class="formula">许多可能结果：−1.2%、−0.5%、+0.2%、+0.4%、+1.1% …… → 未来收益率分布</div>
+      <p>概率分布（probability distribution）可以表达“最可能的结果”“上涨概率”“下跌风险”以及“极端结果有多大可能”，因此比单独报一个点预测（point forecast）更完整。</p>
+      <a class="top-link" href="#top">返回顶部 ↑</a>
+    </section>
+
+    <section id="fairness">
+      <h2>8. “LLM能否赶上梯度提升（Gradient Boosting）”到底在比较什么？</h2>
+      <p>LightGBM是梯度提升树模型（gradient-boosted tree model）：第一棵树先预测，后面的树依次学习并修正前面留下的错误。它很擅长从表格数据（tabular data）中学习非线性关系（nonlinear relationships）和变量组合。</p>
+      <p>实验中的关键对照包括：</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>对照</th><th>回答的问题</th></tr></thead>
+          <tbody>
+            <tr><td>LightGBM vs LightGBM + cov</td><td>协变量对梯度提升模型是否有帮助？</td></tr>
+            <tr><td>LLMP target vs LLMP + cov</td><td>把相同协变量写入Prompt后，LLM是否真的会利用？</td></tr>
+            <tr><td>LightGBM + cov vs LLMP + cov</td><td>在主要外部观察相同时，LLM能否接近擅长表格数据的LightGBM？</td></tr>
+            <tr><td>所有复杂方法 vs 简单基线</td><td>额外复杂度是否带来真正的预测提升？</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout good"><strong>重要：</strong>“能否赶上”是实验问题，不是预先给出的结论。最终答案必须根据实际评分决定，而且不同预测跨度可能有不同赢家。</div>
+      <a class="top-link" href="#top">返回顶部 ↑</a>
+    </section>
+
+    <section id="metrics">
+      <h2>9. 如何评分：CRPS和方向指标（Direction Metrics）</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>CRPS：概率预测（Probabilistic Forecast）整体质量</h3>
+          <p>它不仅检查预测中心是否接近真实结果，也检查模型表达的不确定性是否合理、是否过度自信。<strong>越低越好。</strong></p>
+        </article>
+        <article class="card">
+          <h3>Direction：涨跌方向</h3>
+          <p>检查预测的正负方向是否与真实收益率一致。例如10次预测中6次方向正确，简单方向准确率就是60%。<strong>越高越好。</strong></p>
+        </article>
+      </div>
+      <p>两类指标回答不同问题：一个模型可能经常猜对涨跌，但对涨跌幅度和风险范围判断很差；另一个模型可能概率分布更可靠，却不一定拥有最高的方向命中率。</p>
+      <div class="callout plain-language"><strong>CRPS像什么？</strong>天气预报不能只说“会下雨”或“不下雨”；还要评价它说的降雨概率是否长期可信。CRPS就是类似的概率预测评分思想。</div>
+      <a class="top-link" href="#top">返回顶部 ↑</a>
+    </section>
+
+    <section id="workflow">
+      <h2>10. YAML、预测器（Predictor）和超参数（Hyperparameter）分别管什么？</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>YAML规格：决定“考什么”</h3>
+          <p><code>specs/*.yaml</code>定义实验时间窗口、预测频率、预测目标和预测跨度。它描述的是试卷和考试日期。</p>
+        </article>
+        <article class="card">
+          <h3>Python代码：决定“谁来考”</h3>
+          <p>Notebook中的predictors cell选择参加的模型，并设置模型参数和它们读取的协变量。</p>
+        </article>
+      </div>
+      <p><strong>预测器（predictor）</strong>是执行预测的模型；<strong>超参数（hyperparameter）</strong>是运行前由开发者设定的选项，例如LightGBM树的数量、训练窗口长度，或LLM采样次数。</p>
+      <div class="callout plain-language"><strong>最简单的记法：</strong>YAML决定“在哪些日期、预测什么”；Python决定“用哪些模型、怎样预测”。</div>
+      <h3>冒烟测试（Smoke Test）是什么？</h3>
+      <p>Smoke test是快速冒烟测试，只运行少量任务，先检查数据、配置、模型和评分流程能否正常工作。它类似汽车正式上路前先确认发动机能否点火，不代表完整实验结果。</p>
+      <a class="top-link" href="#top">返回顶部 ↑</a>
+    </section>
+
+    <section id="evaluation">
+      <h2>11. 2025回测（Backtest）与受保护的2026评估（Protected Eval）</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>2025 Backtest（回测）：练习与开发</h3>
+          <p>把时间倒回2025年的多个日期，每次只给模型当时可用的数据，然后将预测与后来发生的真实结果比较。用于开发、调参和筛选候选模型。</p>
+        </article>
+        <article class="card">
+          <h3>2026 Protected Eval（受保护评估）：期末考试</h3>
+          <p>模型方案锁定后，才在受保护的2026窗口上做正式评估。避免开发者反复查看成绩后有意无意地针对测试期调参。</p>
+        </article>
+      </div>
+      <div class="flow" aria-label="开发和评估流程">
+        <div class="flow-step">Smoke<br>检查能否运行</div>
+        <div class="flow-step">2025回测<br>开发与调参</div>
+        <div class="flow-step">选择少量<br>最终候选</div>
+        <div class="flow-step">锁定模型<br>不再调参</div>
+        <div class="flow-step">2026正式评估<br>得到可信成绩</div>
+      </div>
+      <div class="callout warning">
+        <strong>LLM还有额外的时间泄漏风险：</strong>LLM可能在预训练时见过较早的市场历史。如果用其训练截止日期之前的事件测试，它可能是在回忆，而不是预测。因此LLM参与的公平比较应尽量使用训练截止日期之后的数据。
+      </div>
+      <a class="top-link" href="#top">返回顶部 ↑</a>
+    </section>
+
+    <section id="energy">
+      <h2>12. 为什么它与能源/石油参考实现（Energy/Oil Reference）不同？</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>S&amp;P 500参考实现</th><th>能源/石油参考实现</th></tr></thead>
+          <tbody>
+            <tr><td>目标历史加结构化协变量</td><td>重点是单变量石油价格轨迹及外部新闻</td></tr>
+            <tr><td>固定预测流程</td><td>包含能选择行动和工具的Agent</td></tr>
+            <tr><td>不检索新闻</td><td>可以检索并依据新闻推理</td></tr>
+            <tr><td>没有代码执行Agent</td><td>包含可执行分析代码的Agent</td></tr>
+            <tr><td>重点是公平、可重复的方法对比</td><td>重点是工具、新闻和自适应能力是否提升Agent</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout plain-language"><strong>类比：</strong>S&amp;P 500实验像所有学生参加统一闭卷考试；能源实验更像给分析师新闻、计算工具和自由研究空间，看他如何完成任务。</div>
+      <a class="top-link" href="#top">返回顶部 ↑</a>
+    </section>
+
+    <section id="example">
+      <h2>13. 完整例子（End-to-end Example）</h2>
+      <p>假设我们站在某个星期一收盘后，希望预测未来5个交易日的S&amp;P 500累计收益率。</p>
+      <ol>
+        <li><strong>建立时间边界：</strong>只允许读取星期一收盘时已经公开的数据。</li>
+        <li><strong>准备目标历史：</strong>读取过去的S&amp;P 500收益率。</li>
+        <li><strong>准备协变量：</strong>读取已经发布的VIX、国债收益率、CPI、失业率、石油、黄金、美元和NASDAQ等数据。</li>
+        <li><strong>防止泄漏：</strong>删除星期一之后的数据，并遵守各项宏观指标的真实发布时间。</li>
+        <li><strong>分别预测：</strong>AutoARIMA、Linear Regression、LightGBM和LLM-Process各自产生预测分布。</li>
+        <li><strong>等待答案：</strong>五个交易日后，计算真实累计收益率。</li>
+        <li><strong>统一评分：</strong>用CRPS评价概率分布，用方向指标判断上涨或下跌是否猜对。</li>
+        <li><strong>重复多次：</strong>在许多预测起点重复上述过程，最后比较平均成绩，而不是根据一次运气决定赢家。</li>
+      </ol>
+      <p>这也解释了为什么“同样的数据”和“防泄漏”如此重要：只有输入边界和评分方式一致，模型间的成绩差异才比较可信。</p>
+      <a class="top-link" href="#top">返回顶部 ↑</a>
+    </section>
+
+    <section id="summary">
+      <h2>14. 最终总结（Summary）</h2>
+      <ul>
+        <li><strong>目标（target）：</strong>预测未来1、5、21个交易日的S&amp;P 500累计收益率。</li>
+        <li><strong>协变量（covariates）：</strong>VIX、利率、CPI、失业率和其他市场数据，是辅助预测线索。</li>
+        <li><strong>防泄漏（leak-safe）：</strong>任何模型都不能看到预测时点之后的信息。</li>
+        <li><strong>参赛者：</strong>简单基线、经典统计、线性回归、LightGBM和LLM-Process。</li>
+        <li><strong>公平性：</strong>比较目标-only和加协变量版本，判断额外信息是否真正有用。</li>
+        <li><strong>评分（scoring）：</strong>CRPS越低越好；方向指标（direction metrics）越高越好。</li>
+        <li><strong>实验流程（workflow）：</strong>2025用于回测（backtest）和开发，受保护的2026窗口用于最终评估（evaluation）。</li>
+        <li><strong>核心问题：</strong>同样的历史信息交给不同方法，谁能产生最可靠的未来概率预测？</li>
+      </ul>
+      <div class="callout good"><strong>一句话收尾：</strong>这个项目不是让LLM自由“分析股市”，而是把LLM变成一个受控制、可评分的预测方法，再与统计模型和LightGBM进行尽量公平的实验比较。</div>
+      <h3>仓库中的对应材料</h3>
+      <ul>
+        <li><a href="../implementations/sp500_forecasting/README.md">S&amp;P 500实现说明</a></li>
+        <li><a href="../implementations/sp500_forecasting/01_sp500_multivariate_backtest.ipynb">完整多变量回测Notebook</a></li>
+        <li><a href="../implementations/sp500_forecasting/data.py">协变量、转换和数据服务实现</a></li>
+        <li><a href="../implementations/sp500_forecasting/specs/">实验YAML规格目录</a></li>
+      </ul>
+      <p class="small">本指南用于解释仓库中的实验设计，不构成投资建议。</p>
+      <a class="top-link" href="#top">返回顶部 ↑</a>
+    </section>
+  </main>
+
+  <footer>Agentic Forecasting Bootcamp · S&amp;P 500 Multivariate Forecasting Beginner Guide</footer>
+</body>
+</html>

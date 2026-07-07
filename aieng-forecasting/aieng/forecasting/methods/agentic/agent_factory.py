@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, Callable, Sequence
 
 from aieng.forecasting.methods.agentic.outputs import AgentForecastOutput
+from aieng.forecasting.methods.agentic.web_proxy import apply_web_proxy_environment
 from aieng.forecasting.models import LITE_MODEL
 from google.adk.models.base_llm import BaseLlm
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -450,6 +451,9 @@ def build_adk_agent(
     ...     output_schema=ContinuousAgentForecastOutput,
     ... )
     """
+  
+    apply_web_proxy_environment()
+
     # Resolve model: wrap bare string in LiteLlm when proxy is configured.
     model: str | BaseLlm = config.model
     if isinstance(model, str) and config.openai_base_url:

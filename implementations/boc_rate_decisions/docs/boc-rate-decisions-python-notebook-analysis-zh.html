@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BoC Rate Decisions Python 与 Notebook 文件分析报告</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink:#172033; --muted:#5d687a; --line:#dbe3ec; --paper:#fff; --wash:#f3f6f9;
+      --navy:#142d50; --blue:#1769aa; --teal:#087f8c; --green:#247a52;
+      --amber:#a45f08; --red:#a23b3b; --code:#eef3f8; --shadow:0 12px 32px rgba(23,32,51,.08);
+    }
+    *{box-sizing:border-box} html{scroll-behavior:smooth}
+    body{margin:0;background:var(--wash);color:var(--ink);font:16px/1.68 "Segoe UI","Microsoft YaHei",Arial,sans-serif}
+    a{color:var(--blue)} code{border-radius:5px;padding:.1rem .3rem;background:var(--code);color:#962b3d;font-family:Consolas,"Cascadia Code",monospace;font-size:.92em}
+    pre{overflow:auto;border:1px solid #cad7e3;border-radius:10px;padding:1rem;background:#10243d;color:#e9f1f8;font:14px/1.55 Consolas,"Cascadia Code",monospace} pre code{padding:0;background:transparent;color:inherit}
+    .hero{padding:4.6rem 1.5rem 4rem;background:radial-gradient(circle at 86% 15%,rgba(89,202,190,.27),transparent 30rem),linear-gradient(132deg,#10233f,#174c72 62%,#176b78);color:#fff}
+    .hero-inner,main,footer{width:min(1180px,100%);margin:auto}.eyebrow{margin:0 0 .65rem;color:#a9e2e3;font-size:.82rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+    h1{max-width:980px;margin:0;font-size:clamp(2.15rem,5vw,4.1rem);line-height:1.07;letter-spacing:-.035em}.subtitle{max-width:920px;margin:1.2rem 0 0;color:#dcebf4;font-size:1.15rem}
+    .meta{display:flex;flex-wrap:wrap;gap:.65rem;margin-top:1.4rem}.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:.34rem .72rem;background:rgba(255,255,255,.09);font-size:.86rem}
+    main{padding:2rem 1.25rem 5rem}section{scroll-margin-top:1rem;margin-top:1.5rem;border:1px solid var(--line);border-radius:16px;padding:clamp(1.35rem,3vw,2.35rem);background:var(--paper);box-shadow:var(--shadow)}
+    h2,h3,h4{color:var(--navy);line-height:1.25}h2{margin:0 0 1rem;font-size:clamp(1.5rem,3vw,2.2rem)}h3{margin:1.55rem 0 .55rem;font-size:1.25rem}h4{margin:1.1rem 0 .4rem}p{margin:.65rem 0}ul,ol{padding-left:1.4rem}li+li{margin-top:.34rem}.lede{color:var(--muted);font-size:1.07rem}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:1rem}.card{border:1px solid var(--line);border-radius:12px;padding:1.05rem;background:#fbfcfe}.card h3,.card h4{margin-top:0}
+    .callout{margin:1rem 0;border-left:5px solid var(--teal);border-radius:8px;padding:.9rem 1.05rem;background:#edf8f9}.callout.warning{border-left-color:var(--amber);background:#fff7e9}.callout.review{border-left-color:var(--red);background:#fff1f1}.callout.good{border-left-color:var(--green);background:#eef8f2}
+    .table-wrap{overflow:auto;margin:1rem 0}table{width:100%;border-collapse:collapse;font-size:.93rem}th,td{border:1px solid var(--line);padding:.66rem .7rem;text-align:left;vertical-align:top}th{background:#eaf1f7;color:var(--navy)}tr:nth-child(even) td{background:#fbfcfe}
+    .tag{display:inline-block;margin:.1rem .25rem .1rem 0;border-radius:999px;padding:.16rem .55rem;background:#e9f2fb;color:#165a8a;font-size:.78rem;font-weight:650}
+    .flow{display:grid;grid-template-columns:repeat(6,minmax(115px,1fr));gap:.6rem;margin:1.15rem 0}.flow-step{position:relative;border:1px solid #cddae7;border-radius:12px;padding:.82rem;background:#f8fbfe;text-align:center}.flow-step strong{display:block;color:var(--navy)}.flow-step small{color:var(--muted)}.flow-step:not(:last-child)::after{content:"→";position:absolute;top:50%;right:-.58rem;z-index:2;transform:translate(50%,-50%);color:var(--teal);font-weight:800}
+    .file-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.8rem;align-items:baseline}.file-head h2{margin-bottom:0}.source-link{font-size:.88rem}.status{font-size:.84rem;color:var(--muted)}
+    .floating-toc{position:fixed;top:1rem;left:1rem;z-index:20;width:270px;max-height:calc(100vh - 2rem);overflow:auto;border:1px solid rgba(21,43,79,.18);border-radius:14px;padding:.85rem;background:rgba(255,255,255,.96);box-shadow:0 14px 38px rgba(16,35,63,.16);backdrop-filter:blur(10px)}
+    .floating-toc summary{color:var(--navy);cursor:pointer;font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.floating-toc nav{margin-top:.45rem}.floating-toc a{display:block;border-left:2px solid transparent;padding:.23rem .42rem;color:var(--muted);font-size:.8rem;line-height:1.28;text-decoration:none}.floating-toc a:hover,.floating-toc a:focus{border-left-color:var(--teal);background:#edf7f8;color:var(--navy)}
+    footer{padding:0 1.25rem 3rem;color:var(--muted);font-size:.88rem}
+    @media(max-width:1540px){.floating-toc{position:static;width:auto;max-height:none;margin:1rem 1.25rem 0}}
+    @media(max-width:850px){.grid{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.flow-step:not(:last-child)::after{content:"↓";top:auto;right:50%;bottom:-.7rem;transform:translate(50%,50%)}}
+    @media print{.floating-toc{display:none}body{background:#fff}section{box-shadow:none;break-inside:avoid}}
+  </style>
+</head>
+<body>
+  <header class="hero"><div class="hero-inner">
+    <p class="eyebrow">Repository-grounded code and notebook review</p>
+    <h1>BoC Rate Decisions<br>Python 与 Notebook 文件分析报告</h1>
+    <p class="subtitle">从零开始解释数据、概率、时间序列、预测和评分，再逐个分析全部 14 个 Python 文件与 4 个 notebook。无需统计学、金融或机器学习背景。</p>
+    <div class="meta"><span class="pill">18 个文件</span><span class="pill">14 Python + 4 Notebook</span><span class="pill">真正零基础</span><span class="pill">概念 + 方法 + 文件用途</span><span class="pill">分析日期：2026-07-01</span></div>
+  </div></header>
+
+  <details class="floating-toc" open><summary>目录 / Table of contents</summary><nav>
+    <a href="#overview">1. 总览与文件清单</a>
+    <a href="#first-example">基础 A：先看一个完整例子</a><a href="#data-basics">基础 B：什么是数据和时间序列</a>
+    <a href="#probability-basics">基础 C：什么是概率预测</a><a href="#evaluation-basics">基础 D：怎样判断预测好坏</a>
+    <a href="#method-basics">基础 E：四类预测方法</a><a href="#reading-path">基础 F：推荐阅读顺序</a>
+    <a href="#architecture">2. 整体架构</a>
+    <a href="#root-init">3. 根 __init__.py</a><a href="#data">4. data.py</a><a href="#press">5. press_releases.py</a>
+    <a href="#analysis">6. analysis.py</a><a href="#plots">7. plots.py</a><a href="#rationale">8. rationale_eval.py</a>
+    <a href="#predictors-init">9. predictors/__init__.py</a><a href="#logistic">10. logistic_baseline.py</a>
+    <a href="#llmp-binary">11. llmp_binary.py</a><a href="#llmp-direction">12. llmp_direction.py</a>
+    <a href="#analyst-init">13. analyst_agent/__init__.py</a><a href="#analyst-agent">14. analyst_agent/agent.py</a>
+    <a href="#starter-init">15. starter_agent/__init__.py</a><a href="#starter-agent">16. starter_agent/agent.py</a>
+    <a href="#nb01">17. Notebook 01</a><a href="#nb02">18. Notebook 02</a><a href="#nb03">19. Notebook 03</a><a href="#nb99">20. Notebook 99</a>
+    <a href="#workflow">21. 端到端流程</a><a href="#review">22. 审阅发现</a><a href="#glossary">23. 术语表</a>
+  </nav></details>
+
+  <main>
+    <section id="overview">
+      <h2>1. 总览与文件清单</h2>
+      <p class="lede">这是仓库中唯一完整展示“离散事件预测”的参考用例。模型不预测连续利率曲线，而是预测下一次固定公告日的 <strong>降息 / 维持 / 加息</strong> 概率。</p>
+      <div class="table-wrap"><table><thead><tr><th>#</th><th>文件</th><th>核心职责</th></tr></thead><tbody>
+        <tr><td>1</td><td><code>__init__.py</code></td><td>包说明入口。</td></tr>
+        <tr><td>2</td><td><code>data.py</code></td><td>注册政策利率、会议日历、派生目标与宏观协变量。</td></tr>
+        <tr><td>3</td><td><code>press_releases.py</code></td><td>抽取、缓存并按 cutoff 提供 BoC 公告新闻稿。</td></tr>
+        <tr><td>4</td><td><code>analysis.py</code></td><td>预测表、排行榜、校准表、决策面板和理由提取。</td></tr>
+        <tr><td>5</td><td><code>plots.py</code></td><td>政策利率、可靠性、概率时间线和会议面板图。</td></tr>
+        <tr><td>6</td><td><code>rationale_eval.py</code></td><td>从 Langfuse trace 读取预测理由，用 LLM judge 评估理由对齐。</td></tr>
+        <tr><td>7</td><td><code>predictors/__init__.py</code></td><td>导出三类用例专用 predictor。</td></tr>
+        <tr><td>8</td><td><code>predictors/logistic_baseline.py</code></td><td>每个 origin 重新拟合的二元/多项逻辑回归。</td></tr>
+        <tr><td>9</td><td><code>predictors/llmp_binary.py</code></td><td>“是否降息”的二元 LLMP 配方。</td></tr>
+        <tr><td>10</td><td><code>predictors/llmp_direction.py</code></td><td>降息/维持/加息的三分类 LLMP 配方。</td></tr>
+        <tr><td>11</td><td><code>analyst_agent/__init__.py</code></td><td>导出正式 BoC analyst agent API。</td></tr>
+        <tr><td>12</td><td><code>analyst_agent/agent.py</code></td><td>正式 analyst 的 prompt、basic/news 配置和 AgentPredictor。</td></tr>
+        <tr><td>13</td><td><code>starter_agent/__init__.py</code></td><td>导出 Starter Agent API。</td></tr>
+        <tr><td>14</td><td><code>starter_agent/agent.py</code></td><td>带搜索/代码执行开关的可修改入门 Agent。</td></tr>
+        <tr><td>15</td><td><code>01_boc_data_exploration.ipynb</code></td><td>数据、目标派生、类别不平衡和 cutoff 教学。</td></tr>
+        <tr><td>16</td><td><code>02_boc_rate_direction_experiment.ipynb</code></td><td>主实验：binary warm-up、四模型 RPS、lead 对比、protected eval。</td></tr>
+        <tr><td>17</td><td><code>03_rationale_alignment.ipynb</code></td><td>运行 traced predictors，判断理由与 BoC 新闻稿是否一致。</td></tr>
+        <tr><td>18</td><td><code>99_starter_agent.ipynb</code></td><td>安全默认的 Agent 自定义入口。</td></tr>
+      </tbody></table></div>
+      <div class="callout"><strong>两个预测问题：</strong>主要任务是三分类 <code>{cut, hold, hike}</code>，用 RPS 评分；辅助示例把它压缩为“cut vs no cut”，用 Brier score 评分。</div>
+      <h3>先认识不同文件类型</h3>
+      <div class="table-wrap"><table><thead><tr><th>文件类型</th><th>你可以怎样理解</th><th>本项目中的作用</th></tr></thead><tbody>
+        <tr><td><code>.py</code></td><td>可复用的程序零件</td><td>定义数据处理、预测器、指标、图表和 Agent。</td></tr>
+        <tr><td><code>.ipynb</code></td><td>带说明、代码和输出的互动课本</td><td>按章节调用 Python 零件，展示实验过程。</td></tr>
+        <tr><td><code>.yaml</code></td><td>容易阅读的配置表</td><td>定义预测任务、日期、origin、horizon 和评估限制。</td></tr>
+        <tr><td><code>README.md</code></td><td>文件夹使用说明书</td><td>解释任务、运行方法、文件结构和后续项目。</td></tr>
+        <tr><td><code>docs/*.html</code></td><td>完整阅读报告</td><td>就是你现在正在阅读的零基础指南。</td></tr>
+      </tbody></table></div>
+    </section>
+
+    <section id="first-example">
+      <h2>基础 A：先用一场会议理解整个项目</h2>
+      <p class="lede">先不要想代码。把这个项目想成一次有明确日期、明确答案的考试。</p>
+
+      <h3>A.1 预测题目是什么？</h3>
+      <p>假设加拿大央行将在 <strong>6 月 5 日</strong>宣布利率决定。我们站在 <strong>5 月 8 日</strong>，距离会议还有 28 天。此时模型要回答：</p>
+      <div class="callout"><strong>在 6 月 5 日，加拿大央行会降息、维持利率，还是加息？每种情况分别有多大概率？</strong></div>
+
+      <h3>A.2 模型不能只给一个答案</h3>
+      <p>模型不能只说“我猜降息”。它必须表达不确定性，例如：</p>
+      <div class="table-wrap"><table><thead><tr><th>可能结果</th><th>模型给出的概率</th><th>普通话理解</th></tr></thead><tbody>
+        <tr><td>降息（cut）</td><td>55%</td><td>模型认为最可能，但不是确定发生。</td></tr>
+        <tr><td>维持（hold）</td><td>40%</td><td>仍有很大的维持可能。</td></tr>
+        <tr><td>加息（hike）</td><td>5%</td><td>模型认为可能性很小。</td></tr>
+      </tbody></table></div>
+      <p>三个概率必须加起来等于 100%。这叫<strong>概率分布（probability distribution）</strong>。</p>
+
+      <h3>A.3 模型在 5 月 8 日能看到什么？</h3>
+      <ul>
+        <li>此前的政策利率，以及什么时候降息或加息过；</li>
+        <li>此前已经结束的央行会议结果；</li>
+        <li>当时已经公布的 CPI、失业率和 2 年国债收益率；</li>
+        <li>如果启用搜索，只能使用 5 月 8 日以前的新闻和央行讲话。</li>
+      </ul>
+      <p>它<strong>绝对不能</strong>看到 5 月 8 日以后才公布的数据，也不能看到 6 月 5 日的真实答案。这就是 <strong>cutoff（信息截止时间）</strong>。</p>
+
+      <h3>A.4 会议结束后怎样评分？</h3>
+      <p>6 月 5 日真实结果公布后，系统把模型的概率与真实结果比较。不是只判断“第一选择对不对”，而是判断整个概率分配是否合理。</p>
+      <p>例如真实结果是降息：</p>
+      <ul>
+        <li>给降息 80% 的模型通常比给降息 40% 的模型得分好；</li>
+        <li>给维持 80% 虽然错了，但比给加息 80% 错得稍近；</li>
+        <li>因为三种结果有自然顺序：<code>降息 &lt; 维持 &lt; 加息</code>。</li>
+      </ul>
+      <p>这个按“距离”处罚概率错误的分数叫 <strong>RPS（Ranked Probability Score）</strong>。</p>
+
+      <h3>A.5 文件夹里的代码分别参与哪一步？</h3>
+      <pre><code>data.py                 准备模型在 5 月 8 日允许看到的数据
+predictors/             根据数据产生三个概率
+analyst_agent/          让 Agent 分析数据并给出概率和理由
+evaluation framework    等真实结果公布后计算 RPS
+analysis.py / plots.py  把很多场会议的结果整理成表格和图
+press_releases.py       保存央行会后发布的官方解释
+rationale_eval.py       比较模型理由和央行官方理由是否一致
+01/02/03 notebooks      按顺序演示上述过程
+99 notebook             让你修改并试验自己的 Agent</code></pre>
+    </section>
+
+    <section id="data-basics">
+      <h2>基础 B：什么是数据、表格和时间序列？</h2>
+
+      <h3>B.1 一条“数据”是什么？</h3>
+      <p>数据可以简单理解为“被记录下来的事实”。例如：</p>
+      <div class="table-wrap"><table><thead><tr><th>日期</th><th>政策利率</th></tr></thead><tbody>
+        <tr><td>2024-05-06</td><td>5.00%</td></tr><tr><td>2024-05-07</td><td>5.00%</td></tr><tr><td>2024-05-08</td><td>5.00%</td></tr>
+      </tbody></table></div>
+      <p>Python 使用 <code>pandas.DataFrame</code> 保存这种表格。你可以把 DataFrame 理解成“程序里的 Excel 工作表”。</p>
+
+      <h3>B.2 什么是时间序列（time series）？</h3>
+      <p>如果同一个指标按照时间不断记录，就形成时间序列。例如每天的政策利率、每月 CPI、每月失业率。</p>
+      <pre><code>时间  →  1月  2月  3月  4月  5月
+CPI   →  158  159  160  161  162</code></pre>
+      <p>时间顺序很重要：预测 5 月时只能使用 1–4 月已经公布的信息，不能随机打乱，也不能使用 6 月。</p>
+
+      <h3>B.3 这个项目其实不是普通时间序列预测</h3>
+      <p>政策利率每天都有一个数值，但本项目主要预测的是<strong>某次会议会采取什么行动</strong>。会议一年大约 8 次，而且日期间隔不完全相同，因此目标是：</p>
+      <div class="grid"><div class="card"><h4>不是这个</h4><p>预测未来每天的利率曲线：3.00%、2.95%、2.90%……</p></div><div class="card"><h4>而是这个</h4><p>预测指定公告日属于 cut、hold、hike 中的哪一类。</p></div></div>
+      <p>这叫<strong>离散事件预测（discrete event prediction）</strong>。宏观时间序列仍然有用，但它们是帮助判断会议结果的输入。</p>
+
+      <h3>B.4 Target、feature 和 covariate</h3>
+      <div class="table-wrap"><table><thead><tr><th>概念</th><th>本项目里的例子</th><th>作用</th></tr></thead><tbody>
+        <tr><td>Target（目标）</td><td>下一次会议是 cut、hold 还是 hike</td><td>模型最终要预测的答案。</td></tr>
+        <tr><td>Feature（特征）</td><td>利差、利率动量、通胀缺口、失业率变化</td><td>从原始数据计算出的判断线索。</td></tr>
+        <tr><td>Covariate（协变量）</td><td>CPI、失业率、2 年国债收益率</td><td>与目标有关、可帮助预测的外部变量。</td></tr>
+        <tr><td>Label / outcome（标签/结果）</td><td>某次历史会议真实发生了 hold</td><td>训练和评分时使用的真实答案。</td></tr>
+      </tbody></table></div>
+
+      <h3>B.5 <code>timestamp</code> 和 <code>released_at</code> 为什么不同？</h3>
+      <p>这是防止泄漏最重要的概念之一：</p>
+      <ul>
+        <li><code>timestamp</code>：这条数据描述哪个时期；</li>
+        <li><code>released_at</code>：公众什么时候真正知道这条数据。</li>
+      </ul>
+      <p>例如“4 月 CPI”描述的是 4 月，但可能要到 5 月 21 日才公布。在 5 月 8 日预测时，4 月 CPI 还不可用。代码不能因为数据库里现在已经有这个数，就假装当时也知道。</p>
+    </section>
+
+    <section id="probability-basics">
+      <h2>基础 C：什么是概率预测和校准？</h2>
+
+      <h3>C.1 概率不是保证</h3>
+      <p>给 cut 70% 并不表示央行一定降息，也不表示模型“70% 自信”。它的正确含义是：</p>
+      <div class="callout"><strong>在很多相似情况下，如果模型都给 cut 大约 70%，那么长期来看大约 70% 应该真的 cut。</strong></div>
+      <p>如果模型经常给 90%，但只有 50% 发生，它就太自信；如果经常给 50%，但有 90% 发生，它又太保守。</p>
+
+      <h3>C.2 什么是校准（calibration）？</h3>
+      <p>校准就是检查“模型说的概率是否可信”。例如收集所有 P(cut) 在 40%–60% 的会议：</p>
+      <ul><li>如果实际约一半发生 cut，校准较好；</li><li>如果实际只有 10% cut，模型明显高估；</li><li>如果实际 90% cut，模型明显低估。</li></ul>
+      <p><code>analysis.py</code> 的 <code>calibration_table()</code> 负责分箱统计，<code>plots.py</code> 的 <code>plot_reliability_curve()</code> 把它画成图。图上的点越接近 45 度对角线越好。</p>
+
+      <h3>C.3 为什么“准确率”不够？</h3>
+      <p>历史上 hold 占绝大多数。一个什么都不分析、永远预测 hold 的模型，分类准确率可能看起来很高，却无法提前识别真正重要的降息或加息周期。</p>
+      <p>概率评分会区别：</p>
+      <ul><li>“hold 40%、cut 35%、hike 25%”这种谨慎判断；</li><li>“hold 99%、其他几乎 0%”这种过度自信判断。</li></ul>
+      <p>因此该项目关注概率质量和校准，而不只是“猜中多少次”。</p>
+
+      <h3>C.4 什么是 base rate（基础发生率）？</h3>
+      <p>Base rate 是不看任何当前条件，只统计历史上各种结果发生的比例。例如历史上：</p>
+      <pre><code>cut  11%    hold 76%    hike 13%</code></pre>
+      <p>那么一个最简单的模型每次都输出这组概率。这叫 <strong>climatology / historical-frequency baseline</strong>。更复杂模型必须证明自己比这个朴素规则更好。</p>
+    </section>
+
+    <section id="evaluation-basics">
+      <h2>基础 D：怎样判断预测好坏？</h2>
+
+      <h3>D.1 Brier score：二元问题</h3>
+      <p>如果问题只有“cut / no cut”，模型给 cut 概率 <code>p</code>，真实结果用 <code>y</code> 表示：</p>
+      <pre><code>Brier = (p - y)²
+
+真实 cut：    y = 1
+真实 no cut： y = 0</code></pre>
+      <p>例子：模型给 cut 70%。</p>
+      <ul><li>如果真的 cut：<code>(0.70 - 1)² = 0.09</code>，较好；</li><li>如果没有 cut：<code>(0.70 - 0)² = 0.49</code>，较差。</li></ul>
+      <p>分数越接近 0 越好。错误而且过度自信会受到更大惩罚。</p>
+
+      <h3>D.2 RPS：有顺序的三分类问题</h3>
+      <p>cut、hold、hike 不是三个毫无关系的名字，它们存在从宽松到紧缩的顺序：</p>
+      <pre><code>cut  ←────  hold  ────→  hike</code></pre>
+      <p>如果真实是 cut：</p>
+      <ul><li>错误地主要预测 hold，是错到相邻位置；</li><li>错误地主要预测 hike，是错到另一端，应该罚得更重。</li></ul>
+      <p>RPS 会在两个累计边界上检查误差：</p>
+      <pre><code>边界 1：cut | hold + hike
+边界 2：cut + hold | hike</code></pre>
+      <p>因此它既评价概率，也利用类别顺序。和 Brier 一样，RPS 越低越好，0 代表完美概率预测。</p>
+
+      <h3>D.3 什么是 backtest（历史回测）？</h3>
+      <p>回测就是把时间“模拟倒退”。例如对 2024-06-05 会议：</p>
+      <ol><li>把世界冻结在 2024-05-08；</li><li>只给模型当时已知信息；</li><li>让模型预测 28 天后的会议；</li><li>用现在已知的真实结果评分；</li><li>对很多历史会议重复并求平均。</li></ol>
+      <p>每个冻结日期叫 <strong>forecast origin</strong>；从 origin 到会议的距离叫 <strong>horizon / lead time</strong>。</p>
+
+      <h3>D.4 Backtest、smoke test 和 protected eval</h3>
+      <div class="table-wrap"><table><thead><tr><th>类型</th><th>用途</th><th>类比</th></tr></thead><tbody>
+        <tr><td>Smoke test</td><td>只跑少量会议，检查代码能否工作。</td><td>做 3 道例题检查流程。</td></tr>
+        <tr><td>Backtest</td><td>在较长历史上开发和比较模型。</td><td>平时练习题。</td></tr>
+        <tr><td>Protected eval</td><td>保留的最终评估窗口，应少看、少调参。</td><td>封存的考试卷。</td></tr>
+        <tr><td>Live forecast</td><td>在真实未来会议发生前预测。</td><td>真正未知的新题。</td></tr>
+      </tbody></table></div>
+
+      <h3>D.5 什么是数据泄漏？</h3>
+      <p>如果模型在历史回测中看到了预测日以后才公布的信息，就像考试时偷看答案，分数会虚高。这里有两种泄漏风险：</p>
+      <ul><li><strong>数据泄漏：</strong>程序错误地把未来 CPI、未来会议结果或未来新闻给模型。</li><li><strong>LLM 记忆泄漏：</strong>LLM 训练材料可能已经包含历史央行决定，即使 prompt 没直接提供答案，它也可能记得。</li></ul>
+      <p>传统模型可通过严格切分数据避免第一种；历史 LLM 记忆很难完全消除，所以 post-cutoff 或真正 live forecast 更可信。</p>
+    </section>
+
+    <section id="method-basics">
+      <h2>基础 E：这个项目比较哪四类预测方法？</h2>
+
+      <h3>E.1 历史频率基线：最简单的参考线</h3>
+      <p><strong>方法：</strong>统计过去 cut/hold/hike 各占多少，以后每次都输出相同比例。</p>
+      <p><strong>优点：</strong>简单、稳定、不容易过度自信。在 hold 很多的数据中很难击败。</p>
+      <p><strong>缺点：</strong>完全不看当前通胀、就业或市场是否正进入降息周期。</p>
+      <p><strong>相关文件：</strong>通用类在核心包；notebook 02 创建 <code>CategoricalFrequencyPredictor</code>。</p>
+
+      <h3>E.2 Logistic regression：用历史数据学习线索权重</h3>
+      <p>逻辑回归会从过去会议学习：</p>
+      <pre><code>降息概率 ≈ 利差的权重 × 利差
+         + 利率动量的权重 × 利率动量
+         + 通胀缺口的权重 × 通胀缺口
+         + 失业变化的权重 × 失业变化</code></pre>
+      <p>实际数学会把结果转换到 0–1 概率，并能扩展为 cut/hold/hike 三分类。权重不是人工写死，而是根据历史会议自动拟合。</p>
+      <p><strong>优点：</strong>数据需求小、结果较容易解释、概率输出自然。</p>
+      <p><strong>缺点：</strong>主要学习较简单的线性关系，难以直接理解新闻和复杂政策语言。</p>
+      <p><strong>相关文件：</strong><code>predictors/logistic_baseline.py</code>。</p>
+
+      <h3>E.3 LLM-Process：直接向语言模型询问概率</h3>
+      <p>LLM-Process 不是让 LLM 随意聊天，而是给它明确任务、历史结果和 JSON schema，要求它直接返回概率。</p>
+      <pre><code>{"cut": 0.25, "hold": 0.70, "hike": 0.05}</code></pre>
+      <p><strong>优点：</strong>可以利用制度背景和语言推理，容易接入文档。</p>
+      <p><strong>缺点：</strong>可能不校准、可能记住历史答案、结果有调用成本。</p>
+      <p><strong>相关文件：</strong><code>llmp_binary.py</code> 和 <code>llmp_direction.py</code>。</p>
+
+      <h3>E.4 Agent：LLM + 工具 + 明确工作流程</h3>
+      <p>Agent 仍以 LLM 为核心，但可以有工具和技能：</p>
+      <ul><li>读取结构化宏观数据；</li><li>按 cutoff 搜索新闻和央行讲话；</li><li>可选运行 Python 分析；</li><li>输出概率、理由和关键线索。</li></ul>
+      <p><strong>优点：</strong>能组合数字、文档、搜索和推理。</p>
+      <p><strong>缺点：</strong>系统更复杂、成本更高、工具使用和 cutoff 更难审计。</p>
+      <p><strong>相关文件：</strong><code>analyst_agent/</code> 是正式实验实现；<code>starter_agent/</code> 是给参与者修改的模板。</p>
+
+      <h3>E.5 LLM judge 不是第五个预测模型</h3>
+      <p><code>rationale_eval.py</code> 的 LLM judge 不预测利率。它在会议结束以后阅读：</p>
+      <ul><li>模型当时写下的预测理由；</li><li>加拿大央行会议后发布的官方解释。</li></ul>
+      <p>然后判断两者是否使用相似的关键因素。这是<strong>过程评估</strong>，不是预测方法。</p>
+    </section>
+
+    <section id="reading-path">
+      <h2>基础 F：零基础推荐阅读和运行顺序</h2>
+      <p>不要从 500 行的 Python 文件开始啃。建议顺序如下：</p>
+      <ol>
+        <li><strong>先读本报告基础 A–E。</strong>理解题目、概率、RPS 和四类方法。</li>
+        <li><strong>打开 notebook 01。</strong>只读 Markdown 和图，暂时不研究每行代码。</li>
+        <li><strong>阅读本报告的 <code>data.py</code> 章节。</strong>理解数据从哪里来、真实结果怎样派生。</li>
+        <li><strong>打开 notebook 02 的 smoke 模式。</strong>看四个模型怎样产生排行榜。</li>
+        <li><strong>再读 Logistic、LLMP、Agent 三组源文件分析。</strong>比较它们看到的信息和做法。</li>
+        <li><strong>最后读 notebook 03。</strong>理解“预测对不对”和“理由对不对”是两回事。</li>
+        <li><strong>想自己动手时打开 notebook 99。</strong>它默认 <code>RUN_AGENT=False</code>，最安全。</li>
+      </ol>
+      <div class="callout warning"><strong>初学者不必先理解：</strong>类型注解、Pydantic schema、adapter 基类、Langfuse client、Matplotlib 细节和所有以下划线开头的辅助函数。先抓住每个文件“输入什么、做什么、输出什么”。</div>
+    </section>
+
+    <section id="architecture">
+      <h2>2. 整体架构</h2>
+      <div class="flow"><div class="flow-step"><strong>StatCan/FRED</strong><small>利率与宏观数据</small></div><div class="flow-step"><strong><code>data.py</code></strong><small>会议目标与 context</small></div><div class="flow-step"><strong>Predictors</strong><small>频率/Logistic/LLMP/Agent</small></div><div class="flow-step"><strong>Backtest/Eval</strong><small>Brier / RPS</small></div><div class="flow-step"><strong>Analysis/Plots</strong><small>校准与会议面板</small></div><div class="flow-step"><strong>Trace Judge</strong><small>理由对齐 + Langfuse</small></div></div>
+      <p>准确度和理由质量是两条独立评估通道：RPS/Brier 根据真实决策确定性计算；LLM judge 只评价“预测理由是否与央行后来公开的解释对齐”，不能替代准确度分数。</p>
+    </section>
+
+    <section id="root-init">
+      <div class="file-head"><h2>3. 根 <code>__init__.py</code></h2><a class="source-link" href="../__init__.py">打开源文件</a></div>
+      <p>这个文件只有模块说明，没有重新导出对象。它告诉读者 analytical code 被移入 <code>data</code>、<code>analysis</code>、<code>plots</code>、<code>predictors</code> 和 <code>analyst_agent</code>。</p>
+      <div class="callout warning"><strong>说明已落后于代码：</strong>docstring 仍把本用例主要描述成二元“是否降息 + Brier”，但当前 README、spec 和 notebook 的主任务已经是三分类方向预测 + RPS；二元任务只是 warm-up。它也没有提到 <code>press_releases.py</code>、<code>rationale_eval.py</code> 和 Starter Agent。</div>
+    </section>
+
+    <section id="data">
+      <div class="file-head"><h2>4. <code>data.py</code>：目标与数据服务</h2><a class="source-link" href="../data.py">打开源文件</a></div>
+      <p class="lede">这是所有模型共同的数据入口。最关键的工作不是下载数据，而是把“政策利率水平 + 固定会议日历”转换成每次会议的真实决策标签。</p>
+      <div class="callout"><strong>输入 → 处理 → 输出：</strong>StatCan/FRED 原始表格 + 会议 YAML → 清洗日期、派生 cut/hold/hike、登记发布时间 → 一个供所有模型查询的 <code>DataService</code>。</div>
+      <h3>4.1 注册的序列</h3>
+      <div class="table-wrap"><table><thead><tr><th>序列</th><th>含义</th><th>来源</th></tr></thead><tbody>
+        <tr><td><code>boc_overnight_target_rate</code></td><td>每日隔夜目标利率</td><td>StatCan</td></tr>
+        <tr><td><code>boc_rate_cut_event</code></td><td>1=降息，0=维持或加息</td><td>日利率 + 会议日历派生</td></tr>
+        <tr><td><code>boc_rate_decision_direction</code></td><td>-1=降息，0=维持，+1=加息</td><td>日利率 + 会议日历派生</td></tr>
+        <tr><td><code>boc_govt_bond_yield_2yr</code></td><td>加拿大 2 年国债收益率</td><td>StatCan</td></tr>
+        <tr><td><code>cpi_all_items_canada</code></td><td>加拿大 CPI</td><td>StatCan</td></tr>
+        <tr><td><code>fred_canada_unemployment_rate</code></td><td>加拿大失业率</td><td>FRED</td></tr>
+      </tbody></table></div>
+      <h3>4.2 如何派生会议结果</h3>
+      <ol><li>从 <code>meeting_schedule.yaml</code> 读取固定公告日。</li><li>取公告日前最后一个利率值。</li><li>取公告日后 7 天内第一个利率值。</li><li>后值更低=cut，更高=hike，相同=hold。</li></ol>
+      <p>严格读取公告日之后的数值，使算法同时适应 2021 年前“当日生效”和之后“下一工作日生效”的制度差异。没有前后观测的未来会议会被跳过。</p>
+      <h3>4.3 日历验证与限制</h3>
+      <p><code>validate_schedule_against_rate_series()</code> 检查每次实际利率变化能否归因于固定会议或已知紧急公告。它能发现漏掉的变动会议，但无法发现日期写错的 hold，因为 hold 不会留下利率变化。</p>
+      <h3>4.4 <code>build_boc_service()</code></h3>
+      <p>构建完整 <code>DataService</code>。<code>include_fred=False</code> 可在尚未准备 FRED 缓存时只注册 StatCan 数据。日市场数据设置 1 天发布延迟；月度数据的发布日期较粗略，因此 predictor 还会额外保守滞后一个月。</p>
+    </section>
+
+    <section id="press">
+      <div class="file-head"><h2>5. <code>press_releases.py</code>：央行新闻稿摄取</h2><a class="source-link" href="../press_releases.py">打开源文件</a></div>
+      <p>它根据每个公告日期生成确定性的 BoC URL，把 HTML 主体抽取成统一 <code>ExtractedDocument</code>，并缓存为 <code>.md + .json</code>。</p>
+      <div class="callout"><strong>输入 → 处理 → 输出：</strong>会议日期 + BoC 网页 HTML → 删除网页菜单和页脚、保留官方理由 → 可按会议日期和 cutoff 查询的新闻稿文档库。</div>
+      <ul><li><code>press_release_entries()</code>：从会议日历建立文档清单和元数据。</li><li><code>extract_press_release_html()</code>：使用 BeautifulSoup 删除 script、nav、header/footer 等网页杂质，再截掉 taxonomy、footnotes 和相关链接。</li><li><code>write_artifact()</code>：正文写入 Markdown，元数据与正文路径写入 JSON。</li><li><code>PressReleaseStore</code>：提供 <code>available(as_of)</code>、<code>for_meeting()</code>、<code>latest_before()</code> 和 prompt 格式化。</li></ul>
+      <div class="callout good"><strong>数据职责清楚：</strong>代码不从新闻稿文字推断 cut/hold/hike；真实结果始终来自方向序列。新闻稿只代表 BoC 的官方理由。</div>
+      <div class="callout warning"><strong>使用边界：</strong>cutoff 过滤精度是“日期”，不是公告日内的具体时间；当前预测 origin 在会议前 28 天，因此不构成实际泄漏，但若未来改成同日预测需要更细时间戳。</div>
+    </section>
+
+    <section id="analysis">
+      <div class="file-head"><h2>6. <code>analysis.py</code>：指标与决策面板数据</h2><a class="source-link" href="../analysis.py">打开源文件</a></div>
+      <p>这是纯分析模块：不下载数据、不改全局状态，只把 <code>BacktestResult/EvalResult</code> 转成表格或不可变 dataclass。</p>
+      <div class="callout"><strong>输入 → 处理 → 输出：</strong>很多模型的预测和分数 + 真实会议结果 → 对齐、分组、计算 skill/calibration → 排行榜、校准表和单会议面板数据。</div>
+      <div class="table-wrap"><table><thead><tr><th>函数/类型</th><th>作用</th></tr></thead><tbody>
+        <tr><td><code>predictions_to_frame</code></td><td>将二元/三分类 Prediction 与真实会议结果对齐成 tidy DataFrame。</td></tr>
+        <tr><td><code>score_leaderboard</code></td><td>平均分排行榜，并计算相对基线 skill：<code>1-score/reference</code>。</td></tr>
+        <tr><td><code>one_vs_rest_frame</code></td><td>把三分类中的某一类转成二元问题，例如 cut vs 其他。</td></tr>
+        <tr><td><code>calibration_table</code></td><td>按预测概率分箱，对比平均预测概率与实际发生频率。</td></tr>
+        <tr><td><code>yearly_outcome_table</code></td><td>统计每年 cut/hold/hike 数量。</td></tr>
+        <tr><td><code>rationales_table</code></td><td>展开 Prediction metadata 中的 reasoning、signals、trace id 等。</td></tr>
+        <tr><td><code>PanelRow / DecisionPanel</code></td><td>封装某一次会议的跨模型概率、RPS、理由、真实结果和上次决策。</td></tr>
+        <tr><td><code>decision_panel_data</code></td><td>组装会议面板；默认选择结果中的最新会议。</td></tr>
+        <tr><td><code>panel_rationales_markdown</code></td><td>把有理由的模型输出渲染成可读 Markdown。</td></tr>
+      </tbody></table></div>
+      <p>校准表默认只用 5 个区间，因为约 120 场会议不足以支撑很细的概率分箱。</p>
+    </section>
+
+    <section id="plots">
+      <div class="file-head"><h2>7. <code>plots.py</code>：图表层</h2><a class="source-link" href="../plots.py">打开源文件</a></div>
+      <p>所有图表使用 Matplotlib，并返回 <code>(fig, ax)</code>，便于 notebook 继续调整。</p>
+      <div class="callout"><strong>输入 → 处理 → 输出：</strong><code>analysis.py</code> 生成的表格/面板 → 选择颜色、坐标和图形 → 人可以直观看懂的 Matplotlib 图。</div>
+      <ul><li><code>plot_policy_rate_with_decisions</code>：政策利率阶梯线 + cut/hold/hike 标记。</li><li><code>plot_reliability_curve</code>：预测概率与实际频率的可靠性曲线。</li><li><code>plot_decision_timeline</code>：binary 的 P(cut)，或 categorical 的 P(cut)/P(hike) 时间线。</li><li><code>plot_probability_timeline</code>：每个模型一个 cut/hold/hike 堆积面积图。</li><li><code>plot_decision_panel</code>：单场会议的政策利率背景 + 多模型概率条。</li></ul>
+      <p>颜色规则固定：cut 红色、hold 灰色、hike 青绿色，跨图保持一致。<code>kind="auto"</code> 在只包含 hold/hike 的局部方向数据上可能误判为 binary，docstring 已明确建议切片时显式传 <code>kind="direction"</code>。</p>
+    </section>
+
+    <section id="rationale">
+      <div class="file-head"><h2>8. <code>rationale_eval.py</code>：理由对齐评估</h2><a class="source-link" href="../rationale_eval.py">打开源文件</a></div>
+      <p class="lede">这是 side-channel evaluator：它不参与预测结果的确定和 RPS 计算，而是在预测完成后评估“为什么这样预测”。</p>
+      <div class="callout"><strong>输入 → 处理 → 输出：</strong>Langfuse 中的预测理由 + 官方新闻稿 + 真实方向 → 高级 LLM judge 比较关键因素 → alignment 分数与“是否因正确理由而正确”的标签。</div>
+      <h3>8.1 评估数据流</h3>
+      <pre><code>Langfuse trace 中的结构化预测
+  + 方向序列中的真实结果
+  + PressReleaseStore 中的官方新闻稿
+  → Advanced model judge
+  → alignment_score + right_for_right_reasons
+  → 写回同一条 Langfuse trace</code></pre>
+      <h3>8.2 主要对象</h3>
+      <ul><li><code>AlignmentVerdict</code>：0–1 alignment、重合信号、2–3 句说明。</li><li><code>judge_rationale_alignment()</code>：通过共享 LLM client 进行严格 JSON-schema 调用，默认高级模型。</li><li><code>trace_ids_from_result()</code>：Prediction metadata 只保存 trace pointer。</li><li><code>evaluate_trace_alignment()</code>：轮询 trace、读取 stamped forecast、查官方新闻稿、调用 judge、写 Langfuse scores。</li><li><code>evaluate_result_alignment()</code>：从一个结果对象开始的便利包装。</li></ul>
+      <p><code>right_for_right_reasons</code> 将准确与对齐组合成四种标签：correct_aligned、correct_misaligned、incorrect_aligned、incorrect_misaligned。</p>
+      <div class="callout"><strong>设计重点：</strong>预测准确性来自真实 outcome，不让 judge 自己判断；judge 只负责理由对齐，减少把“说得像”误当作“预测正确”的风险。</div>
+    </section>
+
+    <section id="predictors-init">
+      <div class="file-head"><h2>9. <code>predictors/__init__.py</code></h2><a class="source-link" href="../predictors/__init__.py">打开源文件</a></div>
+      <p>统一导出 <code>BoCLogisticPredictor</code>、<code>build_llmp_binary</code> 和 <code>build_llmp_direction</code>。它明确说明：逻辑回归的特征工程属于 BoC 领域知识，因此放在用例目录；LLMP 的通用算法仍在核心包。</p>
+    </section>
+
+    <section id="logistic">
+      <div class="file-head"><h2>10. <code>logistic_baseline.py</code>：传统模型基线</h2><a class="source-link" href="../predictors/logistic_baseline.py">打开源文件</a></div>
+      <p>该 Predictor 同时支持 binary 和 categorical 任务，并在<strong>每一个 forecast origin</strong>重新建立训练集和拟合模型。</p>
+      <div class="callout"><strong>输入 → 处理 → 输出：</strong>过去会议结果 + 当时可见的利率/CPI/就业/国债数据 → 构造四个数字特征并拟合逻辑回归 → cut/no-cut 或 cut/hold/hike 概率。</div>
+      <h3>10.1 四个特征</h3>
+      <div class="table-wrap"><table><thead><tr><th>特征</th><th>计算</th><th>直觉</th></tr></thead><tbody>
+        <tr><td><code>yield_spread</code></td><td>2 年国债收益率 − 当前政策利率</td><td>债券市场预期未来降息或加息。</td></tr>
+        <tr><td><code>rate_momentum</code></td><td>当前利率 − 90 天前利率</td><td>政策行动会形成宽松/紧缩周期。</td></tr>
+        <tr><td><code>inflation_gap</code></td><td>CPI YoY − 2%</td><td>偏离央行通胀目标的程度。</td></tr>
+        <tr><td><code>unemployment_momentum</code></td><td>失业率 − 12 个月前</td><td>劳动力市场恶化支持降息。</td></tr>
+      </tbody></table></div>
+      <h3>10.2 防泄漏</h3>
+      <p>日数据再减 1 天；月数据丢弃上下文中最新一个 reference month。更重要的是，历史训练会议的特征按 <code>meeting - 当前任务 lead</code> 重建，避免用“会前一天几乎已经确定”的特征训练一个 T−28 模型。</p>
+      <h3>10.3 回退行为</h3>
+      <p>训练样本少于 16、只有一个类别或当前特征缺失时，不报错：binary 返回历史降息率（完全无历史时 0.1）；categorical 返回类别频率（完全无历史时均匀分布）。正常情况下使用 StandardScaler + LogisticRegression。</p>
+    </section>
+
+    <section id="llmp-binary">
+      <div class="file-head"><h2>11. <code>llmp_binary.py</code>：二元 LLMP 配方</h2><a class="source-link" href="../predictors/llmp_binary.py">打开源文件</a></div>
+      <p>包装核心 <code>BinaryProbabilityLLMPredictor</code>，问题是“下一次会议是否降息”。默认使用 <code>LITE_MODEL</code>、16384 tokens、provider 默认 reasoning effort，并加入 BoC 制度背景、降息稀少且聚集、长期 hold 常见等提示。</p>
+      <div class="callout"><strong>输入 → 处理 → 输出：</strong>历史 cut/no-cut 序列 + 制度提示 → LLM 直接判断概率 → 一个 <code>P(cut)</code>。</div>
+      <p>配方本身只看 0/1 结果历史和 prompt 背景，没有宏观协变量。<code>variant_tag</code> 编码配方家族与 reasoning effort，区分缓存。</p>
+      <div class="callout review"><strong>文档不一致：</strong>函数签名和常量默认是 <code>reasoning_effort=None</code>，但参数 docstring 仍写“<code>low</code> by default”。实际行为以代码为准：不向 provider 发送该字段。</div>
+    </section>
+
+    <section id="llmp-direction">
+      <div class="file-head"><h2>12. <code>llmp_direction.py</code>：三分类 LLMP 配方</h2><a class="source-link" href="../predictors/llmp_direction.py">打开源文件</a></div>
+      <p>包装 <code>CategoricalProbabilityLLMPredictor</code>，直接输出 cut/hold/hike 的概率分布。提示词强调 hold 占多数、cut/hike 形成周期、相邻会议直接从 cut 转向 hike 几乎不会发生。</p>
+      <div class="callout"><strong>输入 → 处理 → 输出：</strong>历史 cut/hold/hike 序列 + BoC 背景说明 → LLM 结构化推理 → 三个加总为 1 的类别概率。</div>
+      <p>它同样只看历史 outcome 序列和制度说明，不读取 <code>data.py</code> 的宏观协变量，因此可与 Agent/Logistic 的信息集形成对照。</p>
+      <div class="callout review"><strong>同样的默认值漂移：</strong>docstring 写 <code>low</code>，实际默认 <code>None</code>。此外文件开头仍把 report-grounded variant 称为 deferred；新闻稿摄取和 evaluator 已完成，但“将新闻稿作为预测输入”确实仍未完成。</div>
+    </section>
+
+    <section id="analyst-init">
+      <div class="file-head"><h2>13. <code>analyst_agent/__init__.py</code></h2><a class="source-link" href="../analyst_agent/__init__.py">打开源文件</a></div>
+      <p>导出正式 analyst agent 的四个入口：<code>BoCDecisionPromptBuilder</code>、basic config、news config 和 AgentPredictor factory。没有业务计算。</p>
+    </section>
+
+    <section id="analyst-agent">
+      <div class="file-head"><h2>14. <code>analyst_agent/agent.py</code>：正式 BoC Analyst</h2><a class="source-link" href="../analyst_agent/agent.py">打开源文件</a></div>
+      <div class="callout"><strong>输入 → 处理 → 输出：</strong>政策利率路径 + 历史会议 + 四个宏观特征 + 可选新闻搜索 → Agent 按央行分析流程推理 → cut/hold/hike 概率、文字理由和关键线索。</div>
+      <h3>14.1 Prompt 数据</h3>
+      <p><code>BoCDecisionPromptBuilder</code> 输出结构化 JSON，包括 origin、目标会议日、当前政策利率、最多 40 次利率变化、历史会议结果和 base rates，以及与 Logistic 完全共享的四个宏观特征。</p>
+      <p>这种共享使“传统拟合 vs LLM 推理”比较更公平：两者看同样指标，差异主要来自方法。</p>
+      <h3>14.2 两种配置</h3>
+      <div class="grid"><div class="card"><h4><code>build_boc_basic_config</code></h4><p>无工具，只看 payload；是主实验中的 Agent。</p></div><div class="card"><h4><code>build_boc_news_config</code></h4><p>增加 bounded Google Search 子 Agent，并要求严格遵守 cutoff。</p></div></div>
+      <h3>14.3 输出</h3>
+      <p>使用 <code>CategoricalAgentForecastOutput</code>；除了概率，还保留 <code>reasoning</code> 和 <code>key_signals</code> 给后续理由对齐。模块通过惰性 <code>__getattr__</code> 暴露 basic <code>root_agent</code> 给 <code>adk web</code>。</p>
+      <div class="callout warning"><strong>文字略有过时：</strong>若干注释仍称理由对齐为“planned”，但 <code>rationale_eval.py</code> 和 notebook 03 已经实现并运行。</div>
+    </section>
+
+    <section id="starter-init">
+      <div class="file-head"><h2>15. <code>starter_agent/__init__.py</code></h2><a class="source-link" href="../starter_agent/__init__.py">打开源文件</a></div>
+      <p>只导出 <code>build_starter_agent_config</code> 和 <code>build_starter_agent_predictor</code>，给 notebook 99 一个简洁入口。</p>
+    </section>
+
+    <section id="starter-agent">
+      <div class="file-head"><h2>16. <code>starter_agent/agent.py</code>：参与者模板</h2><a class="source-link" href="../starter_agent/agent.py">打开源文件</a></div>
+      <p>它复用正式 analyst 的 <code>BoCDecisionPromptBuilder</code>，但 persona 更短、更容易修改。默认开启 cutoff-aware 搜索，关闭 E2B Python 执行；forecasting skill 始终加载，research/code skills 根据开关加载。</p>
+      <div class="callout"><strong>你什么时候用它？</strong>当你已经理解 notebook 01/02，想修改提示词、增加搜索或让 Agent 运行自己的分析代码时，从这里开始，而不是直接修改正式实验 Agent。</div>
+      <p>交互时保持普通对话；变成 Predictor 时，<code>_StarterForecastPromptBuilder</code> 才把动态生成的 output schema 和 forecast 指令放入用户 payload。这样同一个 Agent 既能聊天，也能参加结构化评分。</p>
+      <p><code>root_agent</code> 同样惰性创建，默认使用开启搜索的 Starter 配置。</p>
+    </section>
+
+    <section id="nb01">
+      <div class="file-head"><h2>17. <code>01_boc_data_exploration.ipynb</code></h2><a class="source-link" href="../01_boc_data_exploration.ipynb">打开 notebook</a></div>
+      <p class="status">8 个 Markdown 单元 + 6 个代码单元；6/6 有执行编号；当前保存输出中无 error。</p>
+      <p>这是数据和方法论热身：</p>
+      <ol><li>解释为什么任务是 irregular-calendar ordered categorical，而不是连续时间序列。</li><li>构建服务并统计已解决会议的 cut/hold/hike。</li><li>绘制政策利率与会议决策。</li><li>解释会议方向如何从日利率和会议日历派生，并验证不存在无法归因的利率变化。</li><li>展示类别不平衡、climatology floor，以及 RPS 是累计 Brier 之和。</li><li>冻结在 2024-05-08，具体演示 T−28 cutoff 与 CPI 额外一月滞后。</li><li>绘制 2 年国债、CPI 与失业率。</li></ol>
+      <p>当前保存输出记录 139 场已解决会议（15 cut、106 hold、18 hike），并显示日历验证的 unattributed changes 为 0；这些是 notebook 保存时的数据快照，不应被视作永久常量。</p>
+      <div class="callout warning"><strong>结尾说明过时：</strong>最后仍说新闻稿摄取和理由对齐“deliberately deferred”，但两者已经在 <code>press_releases.py</code>、<code>rationale_eval.py</code> 与 notebook 03 中实现。仍未实现的是“把新闻稿作为 predictor 的输入”。</div>
+    </section>
+
+    <section id="nb02">
+      <div class="file-head"><h2>18. <code>02_boc_rate_direction_experiment.ipynb</code></h2><a class="source-link" href="../02_boc_rate_direction_experiment.ipynb">打开 notebook</a></div>
+      <p class="status">13 个 Markdown 单元 + 12 个代码单元；11/12 有执行编号；当前保存输出中无 error。</p>
+      <p>这是主实验 notebook：</p>
+      <ol><li><code>EXPERIMENT_CONFIG</code> 在 3-origin smoke 与 120-origin full 之间选择。</li><li>读取 categorical spec，说明 categories、origin_dates 和 T−28。</li><li>用 binary warm-up 验证 RPS(K=2)=Brier，并运行 frequency、logistic、binary LLMP。</li><li>创建 climatology、multinomial logistic、direction LLMP、basic Agent 四个 predictor。</li><li>运行回测、计算 RPS leaderboard 和相对 climatology skill。</li><li>比较 T−28 与 T−1，得到 anticipation gap。</li><li>展示预测概率时间线、单会议 panel 与 rationale。</li><li>在 2025–2026 protected eval 上运行四个模型。</li></ol>
+      <p>当前保存状态使用 <code>EXPERIMENT_CONFIG="smoke"</code>，主回测只有 3 个 2024 origin，因此保存的模型排名不具统计稳定性。LLM/Agent 的 pre-2025 成绩也可能包含训练记忆优势。</p>
+      <div class="callout review"><strong>重要执行风险：</strong>Markdown 说 <code>cached_backtest</code> 会复用缓存，只有显式传 <code>force_refresh=True</code> 才重算；但主回测代码当前确实传了 <code>force_refresh=True</code>。因此每次执行该单元都会重新运行，包括产生付费/耗时 LLM 调用，与“cached on disk”标题给人的预期不同。</div>
+      <div class="callout warning"><strong>Protected eval 并未真正预算锁定：</strong>spec 有 <code>max_runs: 5</code>，但 notebook 明确传 <code>tracker=None</code>，所以当前教学运行不消耗也不强制预算。它是更公平的时间窗口，但仍可被反复查看和调参而逐渐失去 held-out 性质。</div>
+    </section>
+
+    <section id="nb03">
+      <div class="file-head"><h2>19. <code>03_rationale_alignment.ipynb</code></h2><a class="source-link" href="../03_rationale_alignment.ipynb">打开 notebook</a></div>
+      <p class="status">7 个 Markdown 单元 + 6 个代码单元；4/6 有执行编号；当前保存输出中无 error。</p>
+      <p>这个 notebook 不读取本地 prediction cache 作为理由真相，而是：</p>
+      <ol><li>加载 2025–2026 eval 和 139 份已缓存新闻稿。</li><li>实时运行 direction LLMP 和 basic Agent，生成新的 Langfuse traces。</li><li>从 trace 读取 stamped forecast。</li><li>用高级模型逐条比较 forecast rationale 与会议当天 BoC press release。</li><li>将 numeric <code>rationale_alignment</code> 和 categorical <code>right_for_right_reasons</code> 写回 Langfuse。</li><li>生成每场会议的 Markdown verdict 与 trace 链接。</li></ol>
+      <p>当前保存输出显示共判断 22 条带理由的预测（两个模型各 11 条），Agent 平均 alignment 约 0.695，direction LLMP 约 0.573。这只是小样本、无 hike 窗口的保存快照，notebook 自身也提醒不能据此做确定排名。</p>
+      <div class="callout warning"><strong>成本与外部写入：</strong>该 notebook 没有类似 <code>RUN_AGENT=False</code> 的总开关。运行相关单元会实时调用两个 predictor、再为每条 forecast 调用 judge；默认 <code>PUSH_TO_LANGFUSE=True</code> 还会向外部 Langfuse 写 scores。</div>
+    </section>
+
+    <section id="nb99">
+      <div class="file-head"><h2>20. <code>99_starter_agent.ipynb</code></h2><a class="source-link" href="../99_starter_agent.ipynb">打开 notebook</a></div>
+      <p class="status">5 个 Markdown 单元 + 4 个代码单元；0/4 有执行编号；无保存输出。</p>
+      <p>这是最安全的参与者入口。默认 <code>RUN_AGENT=False</code>，所以 Run All 不会产生模型费用或外部调用。流程是：</p>
+      <ol><li>选择 lite/advanced model，并设置搜索/代码执行开关。</li><li>Track 2：开放式询问下一次决策的 cut vs hold 逻辑。</li><li>Track 1：从最近一场已解决会议向前 28 天构造 context，输出 Agent 与 climatology 的三分类概率并对照真实结果。</li><li>给出修改 persona、skills、origin 和工具的练习建议。</li></ol>
+      <p>单场预测只能帮助理解输出，不能证明 calibration；完整比较仍应使用 notebook 02。</p>
+    </section>
+
+    <section id="workflow">
+      <h2>21. 端到端工作流</h2>
+      <ol><li><code>meeting_schedule.yaml</code> 定义未来/历史固定公告日。</li><li><code>data.py</code> 将日政策利率转换为每次会议的方向标签，并注册宏观协变量。</li><li>YAML spec 将每个 forecast origin 放在公告日前 28 天。</li><li>Frequency、Logistic、LLMP 或 Agent 输出概率分布。</li><li>核心 evaluation harness 用真实方向计算 Brier 或 RPS。</li><li><code>analysis.py</code> 生成排行榜、校准表和会议 panel；<code>plots.py</code> 显示。</li><li>对于包含 rationale 的预测，Langfuse trace 保存结构化输出。</li><li><code>rationale_eval.py</code> 将 trace 理由与 <code>press_releases.py</code> 的官方理由比较，再写回 process scores。</li></ol>
+    </section>
+
+    <section id="review">
+      <h2>22. 代码审阅结论</h2>
+      <div class="grid"><div class="card"><h3>设计优点</h3><ul><li>离散目标、会议日历与连续宏观数据分层清楚。</li><li>Logistic 和 Agent 共享同一特征函数，比较公平。</li><li>训练历史特征按各自当时 origin 重建，避免训练泄漏。</li><li>RPS 准确度与理由对齐明确分开。</li><li>PressReleaseStore 与 DataService 都遵守 cutoff 思路。</li><li>Starter notebook 默认不运行付费调用。</li></ul></div><div class="card"><h3>主要风险/债务</h3><ul><li>根包 docstring 仍以 binary 为主，已与现状不符。</li><li>两个 LLMP 文件的 reasoning 默认值说明与代码不一致。</li><li>notebook 01/02 仍有“理由评估 deferred”的旧文字。</li><li>notebook 02 强制刷新，可能意外重复 LLM 调用。</li><li>protected eval 关闭 tracker，不能真正执行 run budget。</li><li>notebook 03 默认会写外部 Langfuse，且缺少总运行 guard。</li></ul></div></div>
+      <div class="callout"><strong>总体判断：</strong>这是一个结构成熟、教学价值高的离散事件预测参考。最强的地方不是某个模型，而是同一任务合同下同时展示了 baseline、传统机器学习、LLM-Process、Agent、概率校准和理由评估。当前最需要的维护工作是清理过时说明，并让高成本 notebook 的运行开关和缓存行为更直观。</div>
+    </section>
+
+    <section id="glossary">
+      <h2>23. 初学者术语表</h2>
+      <div class="table-wrap"><table><thead><tr><th>术语</th><th>简单解释</th></tr></thead><tbody>
+        <tr><td>Discrete event prediction</td><td>预测某个事件会属于哪个有限类别，而不是预测连续数值曲线。</td></tr>
+        <tr><td>Origin / lead</td><td>从哪一天作出预测，以及距离结果还有多久；T−28 表示提前 28 天。</td></tr>
+        <tr><td>Climatology</td><td>只按过去类别频率预测，例如长期总是给 hold 最大概率。</td></tr>
+        <tr><td>Brier score</td><td>二元概率预测误差，越低越好。</td></tr>
+        <tr><td>RPS</td><td>适用于有顺序类别的概率分数；把“错到相邻类别”和“错到另一端”区别开。</td></tr>
+        <tr><td>Calibration</td><td>声称 70% 的事件，长期是否真的约 70% 发生。</td></tr>
+        <tr><td>One-vs-rest</td><td>把一个类别与其他所有类别合并比较，例如 cut vs 非 cut。</td></tr>
+        <tr><td>Cutoff</td><td>预测时允许使用的信息截止日期。</td></tr>
+        <tr><td>LLM-Process</td><td>把 LLM 约束成直接输出概率的预测步骤。</td></tr>
+        <tr><td>AgentPredictor</td><td>把带工具、搜索和结构化输出的 Agent 包装成统一 Predictor。</td></tr>
+        <tr><td>Langfuse trace</td><td>一次 LLM/Agent 运行的可追踪记录；此用例把 forecast 和理由写在 trace 上。</td></tr>
+        <tr><td>Rationale alignment</td><td>预测理由与央行后来公开理由的相似程度，不等于预测准确度。</td></tr>
+        <tr><td>Right for the right reasons</td><td>既预测正确，使用的关键理由也与实际决策逻辑一致。</td></tr>
+      </tbody></table></div>
+    </section>
+  </main>
+  <footer><p>本报告依据当前工作区源文件和 notebook 保存状态进行静态分析；保存的数值输出是运行时快照，不保证代表未来刷新数据或更换模型后的结果。未在本次分析中执行外部模型调用、联网抓取或 Langfuse 写入。</p></footer>
+</body>
+</html>

@@ -1,0 +1,57 @@
+table,field,Description
+change_event,change_id,Unique identifier for the network change event
+change_event,siteid,Site identifier where the antenna configuration was modified
+change_event,sector,Sector where the change was performed
+change_event,technology,"Radio access technology (e.g., LTE, NR)"
+change_event,vendor,"Network equipment vendor (e.g., Samsung, Ericsson, Nokia)"
+change_event,band,Frequency band affected by the change
+change_event,planned_start_time,Scheduled start time of the change activity
+change_event,actual_start_time,Actual time when implementation began
+change_event,actual_end_time,Actual time when implementation completed
+change_event,T0,Reference timestamp representing the effective time of the network change for KPI analysis
+change_event,change_status,"Current status of the change (e.g., Planned, Completed, Rolled Back, Failed)"
+change_event,change_reason,Business or technical reason for performing the change
+change_event,engineer_description,Description provided by the implementation engineer
+change_event,implementation_note,"Additional implementation notes, observations, or post-change comments"
+antenna_config_before_after,change_id,Unique identifier for the network change event
+antenna_config_before_after,siteid,Site identifier where the antenna configuration was modified
+antenna_config_before_after,sector,Sector where the change was performed
+antenna_config_before_after,azimuth_before_deg,Antenna azimuth before the change (degrees)
+antenna_config_before_after,azimuth_after_deg,Antenna azimuth after the change (degrees)
+antenna_config_before_after,azimuth_delta_deg,Difference between post-change and pre-change azimuth
+antenna_config_before_after,mechanical_tilt_before,Mechanical antenna tilt before the change (degrees)
+antenna_config_before_after,mechanical_tilt_after,Mechanical antenna tilt after the change (degrees)
+antenna_config_before_after,electrical_tilt_before,Electrical antenna tilt before the change (degrees)
+antenna_config_before_after,electrical_tilt_after,Electrical antenna tilt after the change (degrees)
+antenna_config_before_after,antenna_height,Height of the antenna above ground (meters)
+antenna_config_before_after,horizontal_beamwidth,Horizontal antenna beamwidth (degrees)
+antenna_config_before_after,vertical_beamwidth,Vertical antenna beamwidth (degrees)
+antenna_config_before_after,antenna_model,Antenna model
+antenna_config_before_after,tx_power_before,Transmit power before the change (dBm or W)
+antenna_config_before_after,tx_power_after,Transmit power after the change (dBm or W)
+antenna_config_before_after,band,Frequency band of the configured cell
+antenna_config_before_after,bandwidth,Configured channel bandwidth (MHz)
+hourly_kpi_history,siteid,Site associated with the KPI measurement
+hourly_kpi_history,sector,Sector associated with the KPI measurement
+hourly_kpi_history,kpi,"Name of the KPI (e.g., PRB Utilization, RRC Success Rate, SINR)"
+hourly_kpi_history,timestamp_hour,Beginning of the hourly measurement interval
+hourly_kpi_history,kpi_value,Measured KPI value for the corresponding hour
+topology_neighbors,serving_siteid,Identifier of the serving site
+topology_neighbors,serving_latitude,Latitude of the serving site
+topology_neighbors,serving_longitude,Longitude of the serving site
+topology_neighbors,neighbor_siteid,Identifier of the neighboring site
+topology_neighbors,neighbor_latitude,Latitude of the neighboring site
+topology_neighbors,neighbor_longitude,Longitude of the neighboring site
+topology_neighbors,distance_meter,Distance between serving and neighboring sites (meters)
+topology_neighbors,bearing_to_neighbor_deg,Compass bearing from the serving site to the neighboring site (degrees)
+alarms_incidents,alarm_id,Unique identifier of the network alarm
+alarms_incidents,siteid,Site where the alarm occurred
+alarms_incidents,sector,Sector associated with the alarm
+alarms_incidents,cell_id,Cell identifier associated with the alarm
+alarms_incidents,start_time,Time when the alarm was raised
+alarms_incidents,end_time,Time when the alarm was cleared
+alarms_incidents,severity,"Alarm severity level (e.g., Critical, Major, Minor, Warning)"
+alarms_incidents,alarm_code,Vendor-specific alarm code
+alarms_incidents,alarm_text,Description of the alarm
+alarms_incidents,incident_id,Identifier of the associated operational incident or trouble ticket
+alarms_incidents,incident_summary,Brief summary describing the incident and its impact

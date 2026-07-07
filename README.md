@@ -124,6 +124,11 @@ uv run pytest tests/test_integration.py -v
 
 **Credential model:** bootcamp keys live in your shell environment. Optional personal keys (e.g. `FRED_API_KEY`) go in a `.env` only — see [`.env.example`](.env.example).
 
+If your local network requires a corporate outbound proxy for agentic HTTP
+calls, set `WEB_PROXY_URL` and optionally `WEB_PROXY_MODE=auto` in the same
+shell or repo-root `.env`. Agent construction maps it to the standard HTTP(S)
+proxy variables; see [Vector LLM Proxy](planning-docs/vector-llm-proxy.md#required-environment-variables).
+
 ### Verify your environment first
 
 New to the project? Open [`implementations/getting_started/00_environment_check.ipynb`](implementations/getting_started/00_environment_check.ipynb) and run it top to bottom. It's a self-guided preflight that checks every major capability — proxy LLM inference, Langfuse, E2B code execution, StatCan/FRED data access, and a full end-to-end mini backtest — one cell at a time, and tells you exactly what to fix when something isn't set up (most often a missing or placeholder key in your `.env`). It's the fastest way to confirm setup before working through the reference implementations.

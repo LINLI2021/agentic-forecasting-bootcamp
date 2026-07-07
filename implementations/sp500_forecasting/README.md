@@ -8,6 +8,9 @@ covariate panel**, plus an LLM-Process forecaster that can read those covariates
 in its prompt. It is the template for evaluated prediction (Track 1) on market
 series with exogenous covariates.
 
+For a zero-background Chinese walkthrough of every file in this use case, see
+the [complete S&P 500 folder guide](docs/sp500-forecasting-python-analysis-zh.html).
+
 The headline question:
 
 > Given the same macro/market observations, **which method forecasts the index
@@ -16,9 +19,11 @@ The headline question:
 
 **How this differs from the energy/oil reference.** Energy forecasts a
 *univariate* price trajectory with news-grounded, code-executing, and adaptive
-**agents**. This reference has no agents and no news — it is a clean, reproducible
-**numerical-methods bake-off across a multivariate covariate panel**, scored with
-CRPS and direction metrics.
+**agents**. The scored reference comparison here remains a clean, reproducible
+**methods bake-off across a multivariate covariate panel**, scored with CRPS and
+direction metrics. A separate `starter_agent/` template adds optional
+cutoff-aware news search and code execution as a participant extension; it does
+not change the canonical comparison roster.
 
 ---
 

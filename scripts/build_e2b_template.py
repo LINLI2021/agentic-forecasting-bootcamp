@@ -2,7 +2,7 @@
 
 import asyncio
 from pathlib import Path
-
+import os
 import dotenv
 from e2b import AsyncTemplate, wait_for_url
 from e2b.template.logger import default_build_logger
@@ -67,6 +67,7 @@ async def main() -> None:
     await AsyncTemplate.build(
         template,
         "agentic-forecasting-bootcamp",
+        proxy=os.getenv("WEB_PROXY_URL"),
         cpu_count=8,
         memory_mb=8192,
         on_build_logs=default_build_logger(),

@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CPI Data Exploration — Code Walkthrough</title>
+  <style>
+    :root {
+      --ink: #18212b;
+      --muted: #5b6874;
+      --paper: #f5f3ec;
+      --panel: #fffdf8;
+      --navy: #12304a;
+      --blue: #176b87;
+      --teal: #1d8a78;
+      --gold: #d59a2f;
+      --rust: #b84e32;
+      --line: #d9d7cf;
+      --code: #102536;
+      --code-ink: #eaf3f5;
+      --shadow: 0 14px 36px rgba(18, 48, 74, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 3%, rgba(213,154,47,.13), transparent 25rem),
+        radial-gradient(circle at 92% 12%, rgba(29,138,120,.11), transparent 28rem),
+        var(--paper);
+      font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    a { color: var(--blue); text-underline-offset: 3px; }
+    code, pre { font-family: Consolas, "SFMono-Regular", monospace; }
+    code {
+      padding: .12rem .34rem;
+      border-radius: 4px;
+      background: #e8eef0;
+      font-size: .92em;
+    }
+
+    .hero {
+      color: white;
+      background: linear-gradient(125deg, #0d263b 0%, #14506b 58%, #177467 100%);
+      padding: 4.8rem max(1.4rem, calc((100vw - 1180px) / 2)) 4.2rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 30rem;
+      height: 30rem;
+      right: -9rem;
+      top: -18rem;
+      border: 1px solid rgba(255,255,255,.25);
+      border-radius: 50%;
+      box-shadow: 0 0 0 4rem rgba(255,255,255,.03), 0 0 0 9rem rgba(255,255,255,.025);
+    }
+    .eyebrow {
+      margin: 0 0 .8rem;
+      color: #f2c76f;
+      font-size: .78rem;
+      font-weight: 800;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+    }
+    h1 {
+      max-width: 850px;
+      margin: 0;
+      font-size: clamp(2.4rem, 6vw, 4.8rem);
+      line-height: 1.03;
+      letter-spacing: -.045em;
+    }
+    .hero .lede {
+      max-width: 780px;
+      margin: 1.35rem 0 0;
+      color: #d8e8ed;
+      font-size: clamp(1.05rem, 2vw, 1.3rem);
+    }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .65rem;
+      margin-top: 2rem;
+    }
+    .pill {
+      border: 1px solid rgba(255,255,255,.28);
+      border-radius: 999px;
+      padding: .35rem .8rem;
+      background: rgba(255,255,255,.08);
+      color: #fff;
+      font-size: .86rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 250px minmax(0, 860px);
+      gap: 3rem;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 2.8rem 1.4rem 5rem;
+    }
+    nav {
+      position: sticky;
+      top: 1.2rem;
+      align-self: start;
+      padding: 1.2rem;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255,253,248,.88);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+    nav strong {
+      display: block;
+      margin-bottom: .55rem;
+      color: var(--navy);
+      font-size: .78rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    nav a {
+      display: block;
+      padding: .3rem 0;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: .91rem;
+    }
+    nav a:hover { color: var(--rust); }
+
+    main { min-width: 0; }
+    section { margin: 0 0 4.2rem; scroll-margin-top: 1.5rem; }
+    h2 {
+      margin: 0 0 1rem;
+      color: var(--navy);
+      font-size: clamp(1.65rem, 3vw, 2.25rem);
+      line-height: 1.2;
+      letter-spacing: -.025em;
+    }
+    h3 {
+      margin: 2rem 0 .6rem;
+      color: var(--blue);
+      font-size: 1.22rem;
+    }
+    p { margin: .6rem 0 1rem; }
+    .section-kicker {
+      margin-bottom: .4rem;
+      color: var(--rust);
+      font-size: .76rem;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+      margin: 1.2rem 0;
+    }
+    .card {
+      padding: 1.15rem;
+      border: 1px solid var(--line);
+      border-top: 4px solid var(--teal);
+      border-radius: 11px;
+      background: var(--panel);
+      box-shadow: 0 8px 20px rgba(18,48,74,.06);
+    }
+    .card:nth-child(2) { border-top-color: var(--gold); }
+    .card:nth-child(3) { border-top-color: var(--rust); }
+    .card h3 { margin: 0 0 .4rem; color: var(--navy); font-size: 1rem; }
+    .card p { margin: 0; color: var(--muted); font-size: .92rem; }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: .55rem;
+      align-items: stretch;
+      margin: 1.4rem 0;
+    }
+    .flow-step {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 94px;
+      padding: .8rem;
+      border-radius: 10px;
+      background: var(--navy);
+      color: white;
+      text-align: center;
+      font-size: .84rem;
+      line-height: 1.35;
+    }
+    .flow-step:not(:last-child)::after {
+      content: "→";
+      position: absolute;
+      z-index: 2;
+      right: -.68rem;
+      color: var(--gold);
+      font-size: 1.2rem;
+      font-weight: 800;
+    }
+    .flow-step span { display: block; color: #9fd9d1; font-size: .72rem; }
+
+    .callout {
+      margin: 1.25rem 0;
+      padding: 1rem 1.15rem;
+      border-left: 5px solid var(--gold);
+      border-radius: 0 9px 9px 0;
+      background: #fff7df;
+    }
+    .callout.info { border-left-color: var(--blue); background: #eaf4f7; }
+    .callout.warn { border-left-color: var(--rust); background: #fff0e9; }
+    .callout strong { color: var(--navy); }
+
+    .code-block {
+      position: relative;
+      margin: 1rem 0 1.25rem;
+      border-radius: 11px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .code-label {
+      padding: .5rem .9rem;
+      color: #a9c7d2;
+      background: #0a1c29;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    pre {
+      margin: 0;
+      padding: 1rem 1.1rem 1.2rem;
+      overflow-x: auto;
+      background: var(--code);
+      color: var(--code-ink);
+      font-size: .86rem;
+      line-height: 1.55;
+      tab-size: 4;
+    }
+    pre code { padding: 0; background: none; color: inherit; font-size: inherit; }
+    .kw { color: #f4b860; }
+    .str { color: #93d6bb; }
+    .name { color: #8dc7f2; }
+    .comment { color: #8da1ae; }
+
+    table {
+      width: 100%;
+      margin: 1.2rem 0;
+      border-collapse: collapse;
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--panel);
+      box-shadow: 0 5px 16px rgba(18,48,74,.05);
+      font-size: .91rem;
+    }
+    th, td { padding: .75rem .8rem; border-bottom: 1px solid var(--line); vertical-align: top; text-align: left; }
+    th { color: white; background: var(--navy); font-size: .77rem; letter-spacing: .04em; text-transform: uppercase; }
+    tr:last-child td { border-bottom: 0; }
+    tbody tr:nth-child(even) { background: #f5f8f7; }
+
+    .cell {
+      margin: 1.3rem 0 2.3rem;
+      padding: 1.35rem;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--panel);
+    }
+    .cell-head { display: flex; gap: .75rem; align-items: baseline; margin-bottom: .7rem; }
+    .cell-no {
+      flex: 0 0 auto;
+      border-radius: 999px;
+      padding: .2rem .62rem;
+      color: white;
+      background: var(--rust);
+      font-size: .72rem;
+      font-weight: 800;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+    .cell h3 { margin: 0; color: var(--navy); }
+    .output {
+      padding: .9rem 1rem;
+      border: 1px dashed #9db0b8;
+      border-radius: 8px;
+      background: #f3f7f7;
+      color: #344853;
+      font-family: Consolas, monospace;
+      font-size: .84rem;
+      white-space: pre-wrap;
+    }
+    .formula {
+      margin: 1rem 0;
+      padding: 1rem;
+      border: 1px solid #bad4d2;
+      border-radius: 9px;
+      background: #eef8f5;
+      color: #154b44;
+      text-align: center;
+      font: 1.05rem/1.5 Georgia, serif;
+    }
+    .source-list li { margin: .4rem 0; }
+    .small { color: var(--muted); font-size: .88rem; }
+    footer {
+      padding: 2rem 1.4rem 3rem;
+      color: var(--muted);
+      text-align: center;
+      font-size: .86rem;
+    }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      nav { position: static; columns: 2; }
+      nav strong { column-span: all; }
+      .card-grid { grid-template-columns: 1fr; }
+      .flow { grid-template-columns: 1fr; }
+      .flow-step { min-height: auto; }
+      .flow-step:not(:last-child)::after { content: "↓"; right: 50%; bottom: -.85rem; top: auto; }
+    }
+    @media (max-width: 600px) {
+      nav { columns: 1; }
+      .hero { padding-top: 3.3rem; }
+      th, td { padding: .55rem; }
+      table { font-size: .8rem; }
+    }
+    @media print {
+      body { background: white; font-size: 11pt; }
+      .hero { padding: 2rem; background: var(--navy) !important; print-color-adjust: exact; }
+      .layout { display: block; max-width: none; padding: 1.5rem; }
+      nav { display: none; }
+      section { break-inside: avoid; }
+      .cell { break-inside: avoid; }
+      pre { white-space: pre-wrap; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <p class="eyebrow">Getting Started · Annotated Notebook Guide</p>
+    <h1>CPI Data Exploration, unpacked</h1>
+    <p class="lede">
+      A cell-by-cell explanation of <code>01_cpi_data_exploration.ipynb</code>, including the
+      imported classes, their internal call path, pandas transformations, plotting logic,
+      cutoff discipline, and the final forecasting-task contract.
+    </p>
+    <div class="hero-meta">
+      <span class="pill">StatCan table 18-10-0004-11</span>
+      <span class="pill">3 monthly CPI series</span>
+      <span class="pill">cutoff-aware data access</span>
+      <span class="pill">continuous 1-month task</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav aria-label="Page contents">
+      <strong>On this page</strong>
+      <a href="#purpose">1. Purpose</a>
+      <a href="#architecture">2. End-to-end flow</a>
+      <a href="#imports">3. Imports explained</a>
+      <a href="#setup">4. Cache and setup</a>
+      <a href="#register">5. Registering series</a>
+      <a href="#summary">6. Summary table</a>
+      <a href="#cutoff">7. Cutoff filtering</a>
+      <a href="#plots">8. Plotting levels</a>
+      <a href="#yoy">9. Year-over-year change</a>
+      <a href="#task">10. ForecastingTask</a>
+      <a href="#internals">11. Internal call chain</a>
+      <a href="#pitfalls">12. Important nuances</a>
+      <a href="#sources">13. Source map</a>
+    </nav>
+
+    <main>
+      <section id="purpose">
+        <p class="section-kicker">The big picture</p>
+        <h2>What this notebook teaches</h2>
+        <p>
+          This notebook is a warm-up, not yet a forecasting run. It demonstrates how raw StatCan
+          data becomes three consistently shaped time series, how the project prevents future
+          information from leaking into historical queries, and how a prediction problem is declared.
+        </p>
+        <div class="card-grid">
+          <article class="card">
+            <h3>All-items</h3>
+            <p>A relatively smooth headline CPI series that provides the broad baseline.</p>
+          </article>
+          <article class="card">
+            <h3>Gasoline</h3>
+            <p>The volatile target used by the getting-started backtest. Its large swings make forecasting difficulty visible.</p>
+          </article>
+          <article class="card">
+            <h3>Shelter</h3>
+            <p>A stickier series with persistent trends, useful as a contrasting alternative target.</p>
+          </article>
+        </div>
+        <div class="callout info">
+          <strong>Key distinction:</strong> the ZIP file on disk is the persistent raw-data cache.
+          The three filtered series and their metadata are held in the notebook process's in-memory
+          <code>SeriesStore</code>. The notebook does not create three separate CPI files.
+        </div>
+      </section>
+
+      <section id="architecture">
+        <p class="section-kicker">Mental model</p>
+        <h2>The end-to-end data flow</h2>
+        <div class="flow" role="img" aria-label="StatCan cache to task definition data flow">
+          <div class="flow-step"><div><span>DISK</span>18100004-eng.zip</div></div>
+          <div class="flow-step"><div><span>ADAPTER</span>filter + canonicalize</div></div>
+          <div class="flow-step"><div><span>MEMORY</span>SeriesStore</div></div>
+          <div class="flow-step"><div><span>QUERY</span>CutoffEnforcer</div></div>
+          <div class="flow-step"><div><span>CONTRACT</span>ForecastingTask</div></div>
+        </div>
+        <p>
+          The same table ZIP is read once for each adapter instance. Each instance applies a different
+          product-group filter and returns a canonical DataFrame with exactly three columns:
+          <code>timestamp</code>, <code>value</code>, and <code>released_at</code>. The notebook then
+          queries those stored frames through one cutoff-aware interface.
+        </p>
+      </section>
+
+      <section id="imports">
+        <p class="section-kicker">Cell 1</p>
+        <h2>Every import and why it is used</h2>
+        <div class="code-block">
+          <div class="code-label">Notebook code</div>
+          <pre><code><span class="kw">from</span> datetime <span class="kw">import</span> datetime
+<span class="kw">from</span> pathlib <span class="kw">import</span> Path
+
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+<span class="kw">from</span> aieng.forecasting.data <span class="kw">import</span> DataService, SeriesMetadata
+<span class="kw">from</span> aieng.forecasting.data.adapters <span class="kw">import</span> StatCanAdapter
+<span class="kw">from</span> aieng.forecasting.evaluation <span class="kw">import</span> ForecastingTask</code></pre>
+        </div>
+        <table>
+          <thead><tr><th>Imported name</th><th>Role in the notebook</th><th>What it actually does</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><code>datetime</code></td>
+              <td>Creates <code>cutoff</code> and <code>AS_OF</code>.</td>
+              <td>A standard-library date-time value. <code>CutoffEnforcer</code> converts it to a pandas timestamp for comparison.</td>
+            </tr>
+            <tr>
+              <td><code>Path</code></td>
+              <td>Builds the repository-root cache path.</td>
+              <td>A standard-library, platform-safe path object. Using <code>/</code> joins path components on Windows correctly.</td>
+            </tr>
+            <tr>
+              <td><code>matplotlib.pyplot as plt</code></td>
+              <td>Creates figures, axes, labels, legends, grids, and displays plots.</td>
+              <td>The stateful Matplotlib plotting interface; <code>subplots()</code> returns explicit figure and axes objects.</td>
+            </tr>
+            <tr>
+              <td><code>DataService</code></td>
+              <td>Registers, summarizes, and retrieves series.</td>
+              <td>The public orchestration layer around an in-memory <code>SeriesStore</code> and a <code>CutoffEnforcer</code>.</td>
+            </tr>
+            <tr>
+              <td><code>SeriesMetadata</code></td>
+              <td>Describes each registered series.</td>
+              <td>A Pydantic model containing the identifier, description, source, units, frequency, and optional source table ID.</td>
+            </tr>
+            <tr>
+              <td><code>StatCanAdapter</code></td>
+              <td>Loads and filters one StatCan series.</td>
+              <td>Reads the cached StatCan ZIP, selects rows matching the requested dimensions, and returns the project's canonical DataFrame shape.</td>
+            </tr>
+            <tr>
+              <td><code>ForecastingTask</code></td>
+              <td>Declares the target and horizon.</td>
+              <td>A Pydantic contract that says <em>what</em> must be forecast, independent of which predictor will solve it.</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="small">
+          pandas is not imported directly in this notebook, but DataFrames returned by
+          <code>DataService</code> expose pandas methods such as <code>set_index</code>,
+          <code>sort_index</code>, <code>loc</code>, <code>copy</code>, and <code>pct_change</code>.
+        </p>
+      </section>
+
+      <section id="setup">
+        <p class="section-kicker">Before Cell 3</p>
+        <h2>Cache preparation and path resolution</h2>
+        <p>Before opening the notebook, the repository asks you to populate the raw cache:</p>
+        <div class="code-block">
+          <div class="code-label">PowerShell / terminal</div>
+          <pre><code>uv run python scripts/fetch_cpi.py</code></pre>
+        </div>
+        <p>
+          StatCan table ID <code>18-10-0004-11</code> is normalized to its first eight digits,
+          <code>18100004</code>. Consequently, the main cached data file is
+          <code>data/statcan/18100004-eng.zip</code>. The suffix <code>11</code> identifies a table
+          product variant but is not part of the downloaded ZIP filename.
+        </p>
+        <div class="code-block">
+          <div class="code-label">Notebook code</div>
+          <pre><code>CPI_TABLE_ID = <span class="str">"18-10-0004-11"</span>
+ROOT = Path.cwd().resolve().parents[1]
+CACHE_DIR = ROOT / <span class="str">"data"</span> / <span class="str">"statcan"</span></code></pre>
+        </div>
+        <ul>
+          <li><code>Path.cwd()</code> obtains the kernel's current working directory.</li>
+          <li><code>.resolve()</code> makes the path absolute and normalizes it.</li>
+          <li><code>.parents[1]</code> moves two levels upward from <code>implementations/getting_started</code> to the repository root.</li>
+          <li>The overloaded <code>/</code> operator appends <code>data/statcan</code>.</li>
+        </ul>
+        <div class="callout warn">
+          <strong>Working-directory assumption:</strong> this expression is correct when the kernel starts
+          in <code>implementations/getting_started</code>, as intended. If the kernel starts at the repository
+          root, <code>parents[1]</code> climbs too far. Print <code>Path.cwd()</code> first if the cache is not found.
+        </div>
+      </section>
+
+      <section id="register">
+        <p class="section-kicker">Cell 3</p>
+        <h2>Register three focus series</h2>
+        <div class="code-block">
+          <div class="code-label">Notebook code</div>
+          <pre><code>CPI_SERIES = [
+    (<span class="str">"cpi_all_items_canada"</span>, <span class="str">"All-items"</span>, <span class="str">"All-items"</span>),
+    (<span class="str">"cpi_gasoline_canada"</span>, <span class="str">"Gasoline"</span>, <span class="str">"Gasoline"</span>),
+    (<span class="str">"cpi_shelter_canada"</span>, <span class="str">"Shelter"</span>, <span class="str">"Shelter"</span>),
+]
+
+svc = DataService()
+
+<span class="kw">for</span> series_id, product_group, short_label <span class="kw">in</span> CPI_SERIES:
+    adapter = StatCanAdapter(
+        table_id=CPI_TABLE_ID,
+        member_filter={<span class="str">"GEO"</span>: <span class="str">"Canada"</span>,
+                       <span class="str">"Products and product groups"</span>: product_group},
+        cache_dir=CACHE_DIR,
+    )
+    metadata = SeriesMetadata(
+        series_id=series_id,
+        description=f<span class="str">"CPI {short_label}, Canada (2002=100)"</span>,
+        source=<span class="str">"StatCan"</span>, units=<span class="str">"Index 2002=100"</span>,
+        frequency=<span class="str">"MS"</span>, table_id=CPI_TABLE_ID,
+    )
+    svc.register(series_id, adapter, metadata)</code></pre>
+        </div>
+
+        <h3>The tuple has three different responsibilities</h3>
+        <table>
+          <thead><tr><th>Tuple position</th><th>Example</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td><code>series_id</code></td><td><code>cpi_gasoline_canada</code></td><td>The stable internal key used in all later lookups and in the forecasting task.</td></tr>
+            <tr><td><code>product_group</code></td><td><code>Gasoline</code></td><td>The exact value matched in StatCan's <code>Products and product groups</code> column.</td></tr>
+            <tr><td><code>short_label</code></td><td><code>Gasoline</code></td><td>A concise display label used in metadata and chart legends.</td></tr>
+          </tbody>
+        </table>
+
+        <h3>What <code>DataService()</code> constructs</h3>
+        <p>
+          Its constructor creates an empty <code>SeriesStore</code> and one stateless
+          <code>CutoffEnforcer</code>. No data is fetched yet. Fetching begins only when
+          <code>svc.register(...)</code> calls <code>adapter.fetch()</code>.
+        </p>
+
+        <h3>What <code>StatCanAdapter.fetch()</code> does</h3>
+        <ol>
+          <li>Creates the cache directory if necessary.</li>
+          <li>Normalizes <code>18-10-0004-11</code> to <code>18100004</code>.</li>
+          <li>Uses <code>18100004-eng.zip</code> if present; otherwise asks <code>stats_can</code> to download it.</li>
+          <li>Reads <code>18100004.csv</code> from inside the ZIP with pandas.</li>
+          <li>Validates the two filter-column names and matches <code>GEO == "Canada"</code> plus the current product group.</li>
+          <li>Maps <code>REF_DATE</code> to <code>timestamp</code> and <code>VALUE</code> to numeric <code>value</code>.</li>
+          <li>Adds <code>released_at = timestamp + 21 days</code>, drops rows without values, sorts, and resets the index.</li>
+        </ol>
+
+        <h3>What <code>svc.register(...)</code> does</h3>
+        <p>
+          <code>register</code> receives the adapter's DataFrame and passes it to
+          <code>SeriesStore.put</code>. The store verifies that <code>timestamp</code> and
+          <code>value</code> exist, then keeps defensive copies of the frame and its metadata under
+          <code>series_id</code>. Repeating the loop three times creates three in-memory entries.
+        </p>
+        <div class="output">Registered: cpi_all_items_canada
+Registered: cpi_gasoline_canada
+Registered: cpi_shelter_canada
+
+Done.</div>
+      </section>
+
+      <section id="summary">
+        <p class="section-kicker">Cell 5</p>
+        <h2>Inspect the registered series</h2>
+        <div class="code-block">
+          <div class="code-label">Notebook code</div>
+          <pre><code>summary = svc.summary()
+summary[<span class="str">"start"</span>] = summary[<span class="str">"start"</span>].dt.strftime(<span class="str">"%Y-%m"</span>)
+summary[<span class="str">"end"</span>] = summary[<span class="str">"end"</span>].dt.strftime(<span class="str">"%Y-%m"</span>)
+summary</code></pre>
+        </div>
+        <p>
+          <code>summary()</code> iterates through sorted series IDs. For each one, it gets a copy of
+          the full stored DataFrame and its metadata, then computes row count, minimum timestamp,
+          and maximum timestamp. The result is a new pandas DataFrame with one row per series.
+        </p>
+        <p>
+          pandas' <code>.dt</code> accessor exposes datetime operations for an entire column.
+          <code>strftime("%Y-%m")</code> changes only the presentation to year-month strings; it does
+          not alter the underlying stored series.
+        </p>
+        <table>
+          <thead><tr><th>Column</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>series_id</code></td><td>Internal lookup key.</td></tr>
+            <tr><td><code>description/source/units/frequency</code></td><td>Values supplied by <code>SeriesMetadata</code>.</td></tr>
+            <tr><td><code>n_obs</code></td><td>Number of non-missing observations returned by the adapter.</td></tr>
+            <tr><td><code>start/end</code></td><td>Earliest and latest observation timestamps, not publication dates.</td></tr>
+          </tbody>
+        </table>
+        <div class="callout">
+          <strong>Expected to change over time:</strong> the notebook's saved output currently ends in
+          May 2026, but a later StatCan refresh will increase <code>n_obs</code> and move <code>end</code>.
+          Treat those values as a cache snapshot, not constants in the code.
+        </div>
+      </section>
+
+      <section id="cutoff">
+        <p class="section-kicker">Cell 7</p>
+        <h2>Cutoff filtering: the anti-leakage boundary</h2>
+        <div class="code-block">
+          <div class="code-label">Notebook code</div>
+          <pre><code>cutoff = datetime(<span class="name">2023</span>, <span class="name">1</span>, <span class="name">1</span>)
+df_cutoff = svc.get_series(<span class="str">"cpi_gasoline_canada"</span>, as_of=cutoff)
+
+print(<span class="str">f"as_of: {cutoff.date()}"</span>)
+print(<span class="str">f"Rows returned: {len(df_cutoff)}"</span>)
+print(<span class="str">f"Latest observation: {df_cutoff['timestamp'].max().date()}"</span>)
+df_cutoff.tail()</code></pre>
+        </div>
+        <p>The public call expands to this internal sequence:</p>
+        <div class="flow" role="img" aria-label="Cutoff query call sequence">
+          <div class="flow-step"><div><span>CALL</span>get_series</div></div>
+          <div class="flow-step"><div><span>COPY</span>SeriesStore.get</div></div>
+          <div class="flow-step"><div><span>DATE</span>effective release</div></div>
+          <div class="flow-step"><div><span>FILTER</span>≤ as_of</div></div>
+          <div class="flow-step"><div><span>RETURN</span>sorted copy</div></div>
+        </div>
+        <p>
+          Because the StatCan frame has a <code>released_at</code> column, the filter compares
+          <code>released_at &lt;= 2023-01-01</code>. If a row's release date were null, it would fall
+          back to that row's <code>timestamp</code>. The result is copied, sorted by timestamp, and
+          reindexed from zero.
+        </p>
+        <div class="output">as_of: 2023-01-01
+Rows returned: 888
+Latest observation: 2022-12-01</div>
+        <div class="callout info">
+          <strong>Why this matters:</strong> forecast code cannot accidentally see a row whose
+          observation month is historical but whose release date is still in the future relative to
+          the forecast origin. Backtests and live forecasts therefore use the same information rule.
+        </div>
+      </section>
+
+      <section id="plots">
+        <p class="section-kicker">Cell 9</p>
+        <h2>Prepare and plot index levels</h2>
+        <div class="code-block">
+          <div class="code-label">Notebook code — data preparation</div>
+          <pre><code>AS_OF = datetime(<span class="name">2026</span>, <span class="name">1</span>, <span class="name">1</span>)
+PLOT_START = <span class="str">"2000-01"</span>
+
+series_data = {
+    series_id: (
+        svc.get_series(series_id, as_of=AS_OF)
+           .set_index(<span class="str">"timestamp"</span>)
+           .sort_index()
+           .loc[PLOT_START:]
+    )
+    <span class="kw">for</span> series_id, _, __ <span class="kw">in</span> CPI_SERIES
+}</code></pre>
+        </div>
+        <table>
+          <thead><tr><th>Expression</th><th>Effect</th></tr></thead>
+          <tbody>
+            <tr><td><code>get_series(..., as_of=AS_OF)</code></td><td>Returns only rows considered available by 1 January 2026.</td></tr>
+            <tr><td><code>set_index("timestamp")</code></td><td>Moves timestamps from a regular column into the DataFrame index, which is convenient for time slicing and plotting.</td></tr>
+            <tr><td><code>sort_index()</code></td><td>Guarantees chronological index order.</td></tr>
+            <tr><td><code>loc["2000-01":]</code></td><td>Uses pandas label slicing to retain January 2000 onward.</td></tr>
+            <tr><td><code>series_id: (...)</code></td><td>Builds a dictionary from each internal series ID to its prepared DataFrame.</td></tr>
+            <tr><td><code>_, __</code></td><td>Conventional throwaway names for tuple fields not needed by this comprehension.</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Combined levels chart</h3>
+        <p>
+          <code>plt.subplots(figsize=(12, 4.5))</code> creates one Figure and one Axes.
+          Each loop iteration draws <code>value</code> against the datetime index. Titles, labels,
+          legend, and a faint grid are attached to the Axes; <code>tight_layout()</code> reduces label
+          clipping; <code>show()</code> renders the figure in the notebook.
+        </p>
+
+        <h3>Small multiples</h3>
+        <p>
+          <code>plt.subplots(1, 3, ..., sharex=True)</code> returns a one-dimensional array of three
+          Axes. <code>zip(axes, CPI_SERIES)</code> pairs each subplot with exactly one series.
+          Independent y-axes stop gasoline's much larger scale from flattening the other two lines,
+          while <code>sharex=True</code> keeps their time windows aligned.
+        </p>
+      </section>
+
+      <section id="yoy">
+        <p class="section-kicker">Cell 11</p>
+        <h2>Compute year-over-year percentage change</h2>
+        <div class="code-block">
+          <div class="code-label">Notebook code — central transformation</div>
+          <pre><code>df = series_data[series_id].loc[YOY_START:].copy()
+df[<span class="str">"yoy_pct"</span>] = df[<span class="str">"value"</span>].pct_change(<span class="name">12</span>) * <span class="name">100</span></code></pre>
+        </div>
+        <div class="formula">
+          YoY%<sub>t</sub> = ((CPI<sub>t</sub> / CPI<sub>t−12</sub>) − 1) × 100
+        </div>
+        <ul>
+          <li><code>.copy()</code> makes an independent frame before adding a derived column, avoiding ambiguous chained assignment.</li>
+          <li><code>pct_change(12)</code> compares each monthly value with the value twelve rows earlier.</li>
+          <li>Multiplying by 100 converts the decimal rate to percentage points.</li>
+          <li>The first twelve rows have no twelve-month predecessor and therefore produce <code>NaN</code>; Matplotlib simply does not draw those missing points.</li>
+          <li><code>ax.axhline(0, ...)</code> adds the dashed zero-growth reference line.</li>
+        </ul>
+        <div class="callout warn">
+          <strong>Regular-spacing assumption:</strong> <code>pct_change(12)</code> means twelve rows,
+          not inherently twelve calendar months. It represents year-over-year change correctly here
+          because this CPI data is monthly and ordered. A gapped series should be regularized or
+          compared by timestamp first.
+        </div>
+      </section>
+
+      <section id="task">
+        <p class="section-kicker">Cell 13</p>
+        <h2>Declare the prediction problem</h2>
+        <div class="code-block">
+          <div class="code-label">Notebook code</div>
+          <pre><code>task = ForecastingTask(
+    task_id=<span class="str">"cpi_gasoline_canada_1m"</span>,
+    target_series_id=<span class="str">"cpi_gasoline_canada"</span>,
+    horizons=[<span class="name">1</span>],
+    frequency=<span class="str">"MS"</span>,
+    description=(
+        <span class="str">"Forecast Canada-wide CPI Gasoline (2002=100) 1 month ahead. "</span>
+        <span class="str">"Resolution: observed CPI value at the target month-start timestamp."</span>
+    ),
+)
+
+print(task.model_dump_json(indent=<span class="name">2</span>))</code></pre>
+        </div>
+        <table>
+          <thead><tr><th>Field</th><th>Meaning here</th></tr></thead>
+          <tbody>
+            <tr><td><code>task_id</code></td><td>A unique human-readable identifier for this prediction problem.</td></tr>
+            <tr><td><code>target_series_id</code></td><td>Points to the exact key registered earlier in <code>DataService</code>.</td></tr>
+            <tr><td><code>horizons=[1]</code></td><td>Request one forecast one frequency step beyond each forecast origin.</td></tr>
+            <tr><td><code>frequency="MS"</code></td><td>pandas offset alias for month-start; one step means one month-start interval.</td></tr>
+            <tr><td><code>description</code></td><td>Human-readable target and resolution wording.</td></tr>
+            <tr><td><code>payload_type</code></td><td>Defaults to <code>continuous</code>, so predictors must return continuous forecast distributions.</td></tr>
+            <tr><td><code>categories</code></td><td>Defaults to <code>null</code>, appropriate for a continuous task.</td></tr>
+            <tr><td><code>resolution_fn</code></td><td>Defaults to <code>observed_value_at_resolution_timestamp</code>.</td></tr>
+          </tbody>
+        </table>
+        <p>
+          <code>ForecastingTask</code> inherits from Pydantic's <code>BaseModel</code>, so construction
+          validates field shapes and cross-field rules. <code>model_dump_json(indent=2)</code> serializes
+          both explicitly supplied fields and defaults, which is why the printed JSON contains more
+          fields than the constructor call.
+        </p>
+        <div class="callout info">
+          <strong>Task versus predictor:</strong> this object specifies what to forecast and how the
+          target is indexed. It does not choose ARIMA, an LLM, covariates, prompts, or training logic.
+          That separation lets multiple predictors be evaluated against the same question.
+        </div>
+      </section>
+
+      <section id="internals">
+        <p class="section-kicker">Below the notebook surface</p>
+        <h2>Imported project functions and classes</h2>
+        <table>
+          <thead><tr><th>Call used</th><th>Implementation behavior</th><th>Returns</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><code>DataService()</code></td>
+              <td>Creates <code>SeriesStore</code> and <code>CutoffEnforcer</code>.</td>
+              <td>An empty service.</td>
+            </tr>
+            <tr>
+              <td><code>StatCanAdapter(...)</code></td>
+              <td>Validates non-negative release lag and stores configuration; it does not fetch in the constructor.</td>
+              <td>A configured adapter.</td>
+            </tr>
+            <tr>
+              <td><code>DataService.register</code></td>
+              <td>Calls <code>adapter.fetch()</code>, then <code>SeriesStore.put()</code>.</td>
+              <td><code>None</code>.</td>
+            </tr>
+            <tr>
+              <td><code>StatCanAdapter.fetch</code></td>
+              <td>Loads/downloads, filters, validates, canonicalizes, adds release dates, drops missing values, sorts.</td>
+              <td>A canonical pandas DataFrame.</td>
+            </tr>
+            <tr>
+              <td><code>SeriesStore.put</code></td>
+              <td>Requires <code>timestamp</code> and <code>value</code>; stores a defensive DataFrame copy plus metadata.</td>
+              <td><code>None</code>.</td>
+            </tr>
+            <tr>
+              <td><code>DataService.summary</code></td>
+              <td>Combines metadata with count and timestamp range for every registered series.</td>
+              <td>A summary DataFrame.</td>
+            </tr>
+            <tr>
+              <td><code>DataService.get_series</code></td>
+              <td>Gets a defensive copy from the store and delegates to <code>CutoffEnforcer.filter</code>.</td>
+              <td>A cutoff-filtered DataFrame.</td>
+            </tr>
+            <tr>
+              <td><code>CutoffEnforcer.filter</code></td>
+              <td>Uses <code>released_at</code>, falling back to <code>timestamp</code> for nulls; retains rows at or before <code>as_of</code>.</td>
+              <td>A sorted, reset-index copy.</td>
+            </tr>
+            <tr>
+              <td><code>ForecastingTask(...)</code></td>
+              <td>Validates the task contract and fills default payload/resolution fields.</td>
+              <td>A validated Pydantic model.</td>
+            </tr>
+            <tr>
+              <td><code>model_dump_json</code></td>
+              <td>Pydantic serialization inherited by <code>ForecastingTask</code>.</td>
+              <td>A JSON string.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="pitfalls">
+        <p class="section-kicker">Read this before adapting the notebook</p>
+        <h2>Important nuances and limits</h2>
+        <ol>
+          <li>
+            <strong>The raw cache and the registered series are different things.</strong>
+            <code>18100004-eng.zip</code> persists on disk. <code>cpi_gasoline_canada</code> is an
+            in-memory filtered DataFrame and disappears when the kernel exits.
+          </li>
+          <li>
+            <strong>The 21-day release lag is an approximation.</strong> It is measured from the
+            month-start timestamp. The adapter documentation notes that actual monthly CPI release
+            timing is closer to three weeks after month-end, so the default can still be optimistic
+            by roughly one month.
+          </li>
+          <li>
+            <strong><code>as_of</code> is inclusive.</strong> Rows with an effective release date exactly
+            equal to the cutoff are retained because the comparison is <code>&lt;=</code>.
+          </li>
+          <li>
+            <strong>The plot cutoff differs from the visible date range.</strong> <code>AS_OF</code> controls
+            information availability; <code>PLOT_START</code> controls which of the already-available rows
+            are displayed.
+          </li>
+          <li>
+            <strong><code>MS</code> means month start.</strong> It defines task cadence. It does not mean
+            milliseconds in pandas frequency notation.
+          </li>
+          <li>
+            <strong>The task alone does not run a forecast.</strong> The next notebook supplies predictors,
+            a backtest window, resolution, and scoring.
+          </li>
+        </ol>
+      </section>
+
+      <section id="sources">
+        <p class="section-kicker">Continue exploring</p>
+        <h2>Source map</h2>
+        <ul class="source-list">
+          <li><a href="../01_cpi_data_exploration.ipynb">The explained notebook</a></li>
+          <li><a href="../../../scripts/fetch_cpi.py">CPI cache-population script</a></li>
+          <li><a href="../../../aieng-forecasting/aieng/forecasting/data/service.py"><code>DataService</code> implementation</a></li>
+          <li><a href="../../../aieng-forecasting/aieng/forecasting/data/adapters/statcan.py"><code>StatCanAdapter</code> implementation</a></li>
+          <li><a href="../../../aieng-forecasting/aieng/forecasting/data/store.py"><code>SeriesStore</code> implementation</a></li>
+          <li><a href="../../../aieng-forecasting/aieng/forecasting/data/cutoff.py"><code>CutoffEnforcer</code> implementation</a></li>
+          <li><a href="../../../aieng-forecasting/aieng/forecasting/data/models.py"><code>SeriesMetadata</code> implementation</a></li>
+          <li><a href="../../../aieng-forecasting/aieng/forecasting/evaluation/task.py"><code>ForecastingTask</code> implementation</a></li>
+          <li><a href="../02_cpi_backtest_demo.ipynb">Next notebook: CPI backtest demo</a></li>
+        </ul>
+      </section>
+    </main>
+  </div>
+
+  <footer>
+    Companion guide for <code>implementations/getting_started/01_cpi_data_exploration.ipynb</code> ·
+    generated from the repository's current notebook and source implementations.
+  </footer>
+</body>
+</html>
