@@ -163,7 +163,7 @@
         <tr><th>范围</th><td>第一版只做 tilt，包括 mechanical tilt、electrical tilt 或二者组合；不包含 azimuth。</td></tr>
         <tr><th>实体</th><td>一个明确的 <code>change_id × affected_cell_id × technology × band/carrier</code>。</td></tr>
         <tr><th>频率</th><td>每小时一次。</td></tr>
-        <tr><th>预测 horizon</th><td>生效后 lead hour 1, 2, ..., 24。</td></tr>
+        <tr><th>预测 horizon</th><td>生效后 lead day 1, 2, ..., 7。</td></tr>
         <tr><th>第一版 KPI</th><td>建议先选一个主 KPI，例如 DL throughput。管道稳定后再加入 SINR/CQI，以及 drop rate 或 HO success rate。</td></tr>
         <tr><th>预测输出</th><td>点预测、预测区间或分位数，以及预先定义的 degradation probability。</td></tr>
         <tr><th>真实答案</th><td>从 <code>actual_activation</code> 开始对齐的实际小时 KPI，并保留数据质量标志。</td></tr>
@@ -182,7 +182,7 @@
         <tr><td>Tilt change 记录</td><td>change_id、old/new mechanical tilt、old/new electrical tilt、tilt_delta</td><td>说明将要发生什么改变。</td></tr>
         <tr><td>三个时间字段</td><td><code>prediction_issued_at</code>、<code>planned_activation</code>、<code>actual_activation</code></td><td>决定预测时允许看到什么，并正确对齐生效后的 24 小时。</td></tr>
         <tr><td>实体映射</td><td>site、sector、cell、technology、band、carrier</td><td>确保 change 与正确的 KPI 序列连接。</td></tr>
-        <tr><td>数据质量标志</td><td>missing、partial hour、counter reset、outage</td><td>防止把坏数据当成网络真实变化。</td></tr>
+        <tr><td>数据质量标志</td><td>missing、partial day、counter reset、outage</td><td>防止把坏数据当成网络真实变化。</td></tr>
       </tbody>
     </table></div>
 
@@ -219,7 +219,7 @@
         <tr><td>可选全局 LightGBM</td><td>许多站点以及至少数百个正确对齐的 tilt event</td><td>学习跨站点共同规律，或预测开发阶段没有见过的新站点。</td></tr>
       </tbody>
     </table></div>
-    <div class="box warn"><strong>重要：</strong>24 个 lead hour 不是 24 个独立事件。如果只有 10 次 tilt change，即使表里有 240 行 post-change KPI，也仍然只有 10 个独立 tilt event。</div>
+    <div class="box warn"><strong>重要：</strong>7 个 lead day 不是 24 个独立事件。如果只有 10 次 tilt change，即使表里有 70 行 post-change KPI，也仍然只有 10 个独立 tilt event。</div>
   </section>
 
   <section id="methods">
@@ -264,7 +264,7 @@
 
     <div class="method">
       <h3>6.4 Change-aware LightGBM：可选的跨站点 ML 模型</h3>
-      <p><strong>它怎样预测：</strong>LightGBM 是基于很多 decision tree（决策树）组合的机器学习模型。它可以同时使用 KPI lags、rolling averages、traffic、band、topology、tilt delta 和 lead hour。</p>
+      <p><strong>它怎样预测：</strong>LightGBM 是基于很多 decision tree（决策树）组合的机器学习模型。它可以同时使用 KPI lags、rolling averages、traffic、band、topology、tilt delta 和 lead day。</p>
       <p><strong>直观比喻：</strong>它从大量过去案例中学习类似规则，例如“高负载、某频段、较大 downtilt 时，某类 KPI 更容易下降”。</p>
       <ul>
         <li><strong>输入：</strong>多个站点的大量结构化历史案例。</li>
@@ -311,7 +311,7 @@
         <tr><td>5</td><td>Change-aware LightGBM</td><td>跨站点结构化 ML 能否学习共同的 tilt-response pattern？</td><td><span class="status optional">可选</span></td></tr>
       </tbody>
     </table></div>
-    <p>所有方法必须使用相同的 forecast origins、相同 KPI、相同 24 个 lead hour 和相同测试数据。否则不能说某个方法更好。</p>
+    <p>所有方法必须使用相同的 forecast origins、相同 KPI、相同 7 个 lead day 和相同测试数据。否则不能说某个方法更好。</p>
     <div class="box good"><strong>核心实验：</strong>比较层级 3 与层级 4。这叫 <span class="term">ablation study（消融实验）</span>，意思是只增加“工程文本”这一项，其余条件不变，从而测量文本本身的价值。</div>
   </section>
 
@@ -344,7 +344,7 @@
         <tr><td>Brier Score</td><td>退化概率的准确度。</td><td>模型说“70% 会退化”是否长期真的约 70% 发生。</td><td>评价 degradation probability。</td></tr>
       </tbody>
     </table></div>
-    <p>评分不能只给一个全局数字。至少要按 KPI、lead hour、LTE/NR、band、tilt delta 和 load regime 分开检查。Agent 还要另外评价：证据是否来自 cutoff 前、引用是否支持结论、是否诚实说明数据限制。</p>
+    <p>评分不能只给一个全局数字。至少要按 KPI、lead day、LTE/NR、band、tilt delta 和 load regime 分开检查。Agent 还要另外评价：证据是否来自 cutoff 前、引用是否支持结论、是否诚实说明数据限制。</p>
   </section>
 
   <section id="leakage">
@@ -390,7 +390,7 @@
       <tbody>
         <tr><td>每条 KPI 有多长历史？</td><td>至少 8 至 12 周小时数据，并说明缺失率。</td><td>太短时无法可靠学习周期和做多次回测。</td></tr>
         <tr><td>实体粒度清楚吗？</td><td>change 能稳定连接到 cell/sector/technology/band/carrier。</td><td>连接错实体会让所有结果失去意义。</td></tr>
-        <tr><td>实际生效时间可信吗？</td><td>每次 change 有足够精确的 <code>actual_activation</code>。</td><td>否则 lead hour 1 至 24 会整体错位。</td></tr>
+        <tr><td>实际生效时间可信吗？</td><td>每次 change 有足够精确的 <code>actual_activation</code>。</td><td>否则 lead day 1 至 7 会整体错位。</td></tr>
         <tr><td>KPI 定义一致吗？</td><td>单位、numerator、denominator、聚合规则和 counter 版本已知。</td><td>同名 KPI 可能在不同系统有不同定义。</td></tr>
         <tr><td>文本在 cutoff 前可见吗？</td><td>每份 ticket/note 有创建时间或版本时间。</td><td>防止事后信息泄漏给 Agent。</td></tr>
         <tr><td>能识别其他异常吗？</td><td>可以标记 outage、其他 change、maintenance、traffic spike 和 rollback。</td><td>避免把无关故障误解释为 tilt 影响。</td></tr>
@@ -423,11 +423,11 @@
       <thead><tr><th>英文</th><th>中文解释</th></tr></thead>
       <tbody>
         <tr><td>Forecast origin</td><td>模型站在什么时刻开始预测；本项目中通常是 prediction issued time。</td></tr>
-        <tr><td>Horizon / lead hour</td><td>要预测未来多远，例如 lead hour 6 是生效后第 6 小时。</td></tr>
+        <tr><td>Horizon / lead day</td><td>要预测未来多远，例如 lead day 6 是生效后第 6 天。</td></tr>
         <tr><td>Ground truth</td><td>事后实际发生的真实结果，用于给预测评分。</td></tr>
         <tr><td>Baseline</td><td>作为比较起点的简单方法，不代表不重要。</td></tr>
         <tr><td>Feature</td><td>模型的输入字段，例如 KPI lag、traffic、band、tilt delta。</td></tr>
-        <tr><td>Lag</td><td>过去某个时间点的数值，例如 lag 24 是 24 小时前的 KPI。</td></tr>
+        <tr><td>Lag</td><td>过去某个时间点的数值，例如 lag 7 是上一周同一天的 KPI。</td></tr>
         <tr><td>Rolling-origin backtest</td><td>在历史中模拟多个“当时”，每次只使用当时之前的数据预测未来。</td></tr>
         <tr><td>Cutoff</td><td>预测可使用信息的最后时刻。</td></tr>
         <tr><td>Data leakage</td><td>模型错误地看到未来或事后信息。</td></tr>

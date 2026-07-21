@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Telecom KPI Forecasting — Code Reuse and Inheritance Guide</title>
+  <style>
+    :root { --ink:#172033; --muted:#5b6475; --line:#dce2ea; --nav:#10243d; --blue:#1769aa; --green:#16745a; --amber:#a35c00; --red:#a13232; --paper:#fff; --bg:#f3f6f9; }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { margin:0; color:var(--ink); background:var(--bg); font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    aside { position:fixed; inset:0 auto 0 0; width:270px; overflow:auto; padding:26px 20px; background:var(--nav); color:#fff; }
+    aside h1 { margin:0 0 8px; font-size:19px; line-height:1.3; }
+    aside p { margin:0 0 20px; color:#c7d4e4; font-size:13px; }
+    aside a { display:block; padding:7px 9px; border-left:3px solid transparent; color:#dce8f5; text-decoration:none; font-size:13px; }
+    aside a:hover { border-color:#66b7ff; background:#173453; }
+    main { max-width:1260px; margin-left:270px; padding:34px 42px 70px; }
+    section { margin:0 0 28px; padding:26px 30px; border:1px solid var(--line); border-radius:12px; background:var(--paper); box-shadow:0 2px 8px #1422350d; }
+    h1,h2,h3 { line-height:1.25; }
+    h2 { margin-top:0; padding-bottom:10px; border-bottom:2px solid #e8edf3; color:#153b62; }
+    h3 { margin-top:25px; color:#28547c; }
+    a { color:var(--blue); }
+    code { padding:1px 5px; border-radius:4px; background:#eef3f8; color:#163d61; }
+    pre { overflow:auto; padding:16px; border-radius:8px; background:#101b2b; color:#dce9f8; font-size:13px; line-height:1.55; }
+    table { width:100%; border-collapse:collapse; margin:14px 0 20px; font-size:13.5px; }
+    th,td { padding:10px 11px; border:1px solid var(--line); text-align:left; vertical-align:top; }
+    th { background:#eaf1f7; color:#173b5d; }
+    tr:nth-child(even) td { background:#fafbfd; }
+    .hero { background:linear-gradient(135deg,#e8f4ff,#f8fbff 52%,#eaf8f2); }
+    .hero h1 { margin:0 0 8px; color:#103c66; font-size:31px; }
+    .tag { display:inline-block; margin:5px 5px 0 0; padding:4px 9px; border-radius:999px; background:#dcecff; color:#174f82; font-size:12px; font-weight:700; }
+    .callout { margin:14px 0; padding:13px 16px; border-left:5px solid var(--blue); background:#eef7ff; }
+    .good { border-color:var(--green); background:#ecf8f3; }
+    .warn { border-color:var(--amber); background:#fff6e8; }
+    .stop { border-color:var(--red); background:#fff0f0; }
+    .reuse { color:var(--green); font-weight:700; }
+    .inherit { color:var(--blue); font-weight:700; }
+    .adapt { color:var(--amber); font-weight:700; }
+    .retire { color:var(--red); font-weight:700; }
+    .flow { display:flex; flex-wrap:wrap; gap:9px; align-items:center; margin:17px 0; }
+    .node { min-width:135px; padding:10px 12px; border:1px solid #bad0e3; border-radius:8px; background:#f6fbff; text-align:center; }
+    .arrow { color:#6a7d90; font-weight:700; }
+    .small { color:var(--muted); font-size:13px; }
+    @media (max-width:900px) { aside { position:relative; width:auto; } main { margin:0; padding:20px; } section { padding:20px; } }
+  </style>
+</head>
+<body>
+<aside>
+  <h1>Telecom code reuse guide</h1>
+  <p>Learn the shared forecasting architecture before adding telecom-specific complexity.</p>
+  <nav>
+    <a href="#summary">1. Recommendation</a>
+    <a href="#architecture">2. Shared runtime path</a>
+    <a href="#matrix">3. Reuse decision matrix</a>
+    <a href="#core">4. Core classes and functions</a>
+    <a href="#references">5. Reference use cases</a>
+    <a href="#migration">6. Current telecom migration</a>
+    <a href="#skeleton">7. Suggested first structure</a>
+    <a href="#learning">8. Learning sequence</a>
+    <a href="#boundaries">9. What not to reuse yet</a>
+    <a href="#files">10. Source file index</a>
+  </nav>
+</aside>
+
+<main>
+<section class="hero" id="summary">
+  <h1>Telecom KPI Forecasting: Code Reuse and Inheritance Guide</h1>
+  <p><strong>Objective:</strong> start by using the repository's real forecasting framework, learn its runtime structure, and write custom telecom code only where the shared code does not already solve the problem.</p>
+  <span class="tag">CSV KPI history only</span><span class="tag">7 daily steps</span><span class="tag">Codebase familiarization</span><span class="tag">Reuse before invention</span>
+  <div class="callout good"><strong>Recommended direction:</strong> keep the telecom CSV validation and series-key logic, but build the next iteration around the shared <code>DataService → ForecastContext → ForecastingTask → Predictor → backtest()</code> path. Directly reuse the core last-value predictor. Implement seasonal naive as a small subclass of the core <code>Predictor</code>. Do not grow a second independent evaluation framework inside the telecom folder.</div>
+  <p>The current telecom skeleton was useful for understanding the problem and producing a first comparison. It intentionally uses smaller pandas contracts. The next learning step should be integration with the shared framework, not more parallel abstractions.</p>
+</section>
+
+<section id="architecture">
+  <h2>2. The shared runtime path to learn</h2>
+  <div class="flow">
+    <div class="node"><strong>BaseAdapter</strong><br>loads one series</div><div class="arrow">→</div>
+    <div class="node"><strong>DataService</strong><br>registers data</div><div class="arrow">→</div>
+    <div class="node"><strong>ForecastContext</strong><br>enforces cutoff</div><div class="arrow">→</div>
+    <div class="node"><strong>ForecastingTask</strong><br>defines target/horizons</div><div class="arrow">→</div>
+    <div class="node"><strong>Predictor</strong><br>creates predictions</div><div class="arrow">→</div>
+    <div class="node"><strong>backtest()</strong><br>resolves and scores</div>
+  </div>
+  <p>This path is the most important part of the repository to become familiar with. A telecom implementation should participate in it rather than reproduce each stage locally.</p>
+  <ol>
+    <li>An adapter returns canonical columns: <code>timestamp</code>, <code>value</code>, and optionally <code>released_at</code>.</li>
+    <li><code>DataService.register()</code> calls the adapter's <code>fetch()</code> once and stores the series.</li>
+    <li>The evaluation harness creates a cutoff-scoped <code>ForecastContext</code>.</li>
+    <li>A <code>ForecastingTask</code> states the target, daily frequency, and horizons <code>1..7</code>.</li>
+    <li>Every method subclasses the same core <code>Predictor</code> and returns standardized <code>Prediction</code> objects.</li>
+    <li><code>backtest()</code> runs historical origins, resolves actual values, and scores predictions consistently.</li>
+  </ol>
+</section>
+
+<section id="matrix">
+  <h2>3. Reuse decision matrix</h2>
+  <table>
+    <thead><tr><th>Need</th><th>Recommended source</th><th>Action</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Cutoff-safe in-memory data access</td><td><code>DataService</code>, <code>ForecastContext</code></td><td class="reuse">Reuse unchanged</td><td>Already provides the information boundary that the local <code>history_as_of()</code> approximates.</td></tr>
+      <tr><td>Series metadata</td><td><code>SeriesMetadata</code></td><td class="reuse">Reuse unchanged</td><td>Standardizes ID, description, source, units, and frequency.</td></tr>
+      <tr><td>Telecom CSV ingestion</td><td><code>BaseAdapter</code> plus S&amp;P <code>StaticFrameAdapter</code> pattern</td><td class="inherit">Create <code>KpiCsvAdapter(BaseAdapter)</code></td><td>The generic base exists, but parsing compound telecom keys and DST duplicates is domain-specific.</td></tr>
+      <tr><td>7-day forecast definition</td><td><code>ForecastingTask</code></td><td class="reuse">Reuse unchanged</td><td>Use <code>frequency="h"</code> and <code>horizons=list(range(1,169))</code>.</td></tr>
+      <tr><td>Common model interface</td><td>Core <code>Predictor</code> ABC</td><td class="inherit">Subclass</td><td>Places telecom methods inside the same backtest/evaluation machinery as every reference method.</td></tr>
+      <tr><td>Last-value baseline</td><td>Core <code>LastValuePredictor</code></td><td class="reuse">Reuse unchanged</td><td>The algorithm and standardized output already exist; the local duplicate is unnecessary after migration.</td></tr>
+      <tr><td>Seasonal-naive baseline</td><td>No reusable core implementation found</td><td class="inherit">Write one core-compatible subclass</td><td>Keep only the telecom-specific 7-day repetition logic; reuse task/context/prediction contracts.</td></tr>
+      <tr><td>AutoARIMA, ETS, Kalman</td><td>Core Darts numerical predictors</td><td class="reuse">Reuse and configure</td><td>They already subclass the core predictor and emit probabilistic forecasts.</td></tr>
+      <tr><td>History-only LightGBM</td><td><code>DartsLightGBMPredictor</code></td><td class="reuse">Reuse and configure</td><td>Supports lagged target history now and past covariates later.</td></tr>
+      <tr><td>Historical origins and scoring</td><td><code>BacktestSpec</code>, <code>backtest()</code></td><td class="reuse">Reuse unchanged</td><td>Replaces most of the custom comparison loop and produces standardized results.</td></tr>
+      <tr><td>Per-KPI tables and plots</td><td>S&amp;P leaderboard/analysis patterns</td><td class="adapt">Copy the pattern, write telecom views</td><td>Presentation fields and scale-safe KPI summaries are domain-specific.</td></tr>
+      <tr><td>LLM Process with structured covariates</td><td>S&amp;P LLMP builder and shared LLMP base</td><td class="adapt">Defer, then adapt</td><td>Useful after the numerical CSV-only pipeline is stable.</td></tr>
+      <tr><td>Document context</td><td>Food Price document store pattern</td><td class="adapt">Defer, then adapt</td><td>Other worksheets and engineering text are explicitly out of the current phase.</td></tr>
+      <tr><td>Agent and numerical tool anchor</td><td>Energy/Oil agent pattern</td><td class="adapt">Defer, then adapt</td><td>Learn later; it is unnecessary for the first KPI-history comparison.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="core">
+  <h2>4. Core files, classes, and functions to reuse</h2>
+  <table>
+    <thead><tr><th>Source file</th><th>Symbol</th><th>How telecom should use it</th></tr></thead>
+    <tbody>
+      <tr><td><a href="../../../aieng-forecasting/aieng/forecasting/data/adapters/base.py"><code>data/adapters/base.py</code></a></td><td><code>BaseAdapter</code>, <code>fetch()</code></td><td>Subclass it for one site-sector-KPI CSV series. Return canonical time/value columns.</td></tr>
+      <tr><td><a href="../../../aieng-forecasting/aieng/forecasting/data/service.py"><code>data/service.py</code></a></td><td><code>DataService</code>, <code>register()</code>, <code>context()</code></td><td>Register every selected KPI series and obtain cutoff-aware context.</td></tr>
+      <tr><td><a href="../../../aieng-forecasting/aieng/forecasting/data/context.py"><code>data/context.py</code></a></td><td><code>ForecastContext</code></td><td>Predictors call <code>context.get_series()</code>; do not pass unrestricted future data.</td></tr>
+      <tr><td><a href="../../../aieng-forecasting/aieng/forecasting/data/models.py"><code>data/models.py</code></a></td><td><code>SeriesMetadata</code></td><td>Describe each telecom KPI's source, units, and daily frequency.</td></tr>
+      <tr><td><a href="../../../aieng-forecasting/aieng/forecasting/evaluation/task.py"><code>evaluation/task.py</code></a></td><td><code>ForecastingTask</code></td><td>Define one task per KPI series with continuous payload, daily frequency, and horizons 1-7.</td></tr>
+      <tr><td><a href="../../../aieng-forecasting/aieng/forecasting/evaluation/predictor.py"><code>evaluation/predictor.py</code></a></td><td><code>Predictor</code></td><td>Subclass for a new telecom method. Do not extend the temporary local protocol for long-term integration.</td></tr>
+      <tr><td><a href="../../../aieng-forecasting/aieng/forecasting/evaluation/prediction.py"><code>evaluation/prediction.py</code></a></td><td><code>Prediction</code>, <code>ContinuousForecast</code>, quantiles</td><td>Use standardized probabilistic output instead of a custom prediction DataFrame as the model return type.</td></tr>
+      <tr><td><a href="../../../aieng-forecasting/aieng/forecasting/evaluation/backtest.py"><code>evaluation/backtest.py</code></a></td><td><code>BacktestSpec</code>, <code>backtest()</code>, <code>BacktestResult</code></td><td>Run comparable historical origins and core scoring rather than maintaining a parallel evaluation loop.</td></tr>
+      <tr><td><a href="../../../aieng-forecasting/aieng/forecasting/methods/baselines/naive.py"><code>methods/baselines/naive.py</code></a></td><td><code>LastValuePredictor</code></td><td>Import and instantiate directly. This is the repository-native persistence baseline.</td></tr>
+      <tr><td><a href="../../../aieng-forecasting/aieng/forecasting/methods/numerical/darts_arima.py"><code>darts_arima.py</code></a></td><td><code>DartsAutoARIMAPredictor</code></td><td>Add as the first classical model after the two simple baselines.</td></tr>
+      <tr><td><a href="../../../aieng-forecasting/aieng/forecasting/methods/numerical/darts_classical.py"><code>darts_classical.py</code></a></td><td>ETS and Kalman predictors</td><td>Reuse for additional univariate comparisons without creating telecom wrappers.</td></tr>
+      <tr><td><a href="../../../aieng-forecasting/aieng/forecasting/methods/numerical/darts_regression.py"><code>darts_regression.py</code></a></td><td><code>DartsLinearRegressionPredictor</code>, <code>DartsLightGBMPredictor</code></td><td>Start target-only; later provide registered past covariates when other data sources enter scope.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Example: telecom CSV adapter that genuinely inherits shared code</h3>
+  <pre><code>class KpiCsvAdapter(BaseAdapter):
+    def __init__(self, path: Path, key: HistoryKey) -&gt; None:
+        self._path = path
+        self._key = key
+
+    def fetch(self) -&gt; pd.DataFrame:
+        raw = pd.read_csv(self._path)
+        clean = canonicalize_kpi_history(raw, duplicate_policy="mean")
+        selected = clean[
+            (clean["siteid"] == self._key.siteid)
+            &amp; (clean["sector"] == self._key.sector)
+            &amp; (clean["kpi"] == self._key.kpi)
+        ]
+        return selected.rename(
+            columns={"timestamp_day": "timestamp", "kpi_value": "value"}
+        ).assign(released_at=lambda df: df["timestamp"])[
+            ["timestamp", "value", "released_at"]
+        ]</code></pre>
+  <p class="small">This is a design example, not a statement that the class is already implemented. The timezone/DST policy must be confirmed before production use.</p>
+</section>
+
+<section id="references">
+  <h2>5. What to learn from each reference use case</h2>
+  <table>
+    <thead><tr><th>Reference</th><th>Best files to read</th><th>Reuse lesson for telecom</th><th>Do not copy blindly</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Getting Started</strong></td><td>Notebook and co-located specs under <a href="../../getting_started/"><code>getting_started/</code></a></td><td>Smallest complete task → predictors → backtest/eval workflow. Read this first.</td><td>Monthly CPI frequency and its specific target IDs.</td></tr>
+      <tr><td><strong>S&amp;P 500</strong></td><td><a href="../../sp500_forecasting/data.py"><code>data.py</code></a>, <a href="../../sp500_forecasting/leaderboard.py"><code>leaderboard.py</code></a>, specs, main notebook</td><td>Closest structural model: continuous target, structured history/covariates, leak-safe registration, multiple numerical methods, comparison tables.</td><td>Business-day returns, financial transformations, and macro covariate names.</td></tr>
+      <tr><td><strong>Food Price</strong></td><td><a href="../../food_price_forecasting/data.py"><code>data.py</code></a>, <a href="../../food_price_forecasting/analysis.py"><code>analysis.py</code></a></td><td>Multiple related target series and later document-context plumbing.</td><td>Monthly CPI aggregation and report-specific domain metrics.</td></tr>
+      <tr><td><strong>Energy/Oil</strong></td><td><a href="../../energy_oil_forecasting/data.py"><code>data.py</code></a>, agent notebooks, adaptive-agent folder</td><td>Continuous trajectory, numerical anchor exposed to an agent, cutoff-aware news, and later agent progression.</td><td>Daily WTI task, live-news assumptions, and agent complexity during the CSV-only phase.</td></tr>
+      <tr><td><strong>BoC decisions</strong></td><td>Specs and evaluation modules under <a href="../../boc_rate_decisions/"><code>boc_rate_decisions/</code></a></td><td>Shows how the same framework supports a different output modality and protected evaluation.</td><td>Categorical outcomes and RPS—the telecom KPI target is continuous.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout"><strong>Recommended reading order:</strong> Getting Started for the core loop → S&amp;P 500 for the closest data/method structure → Food Price for multi-series and later documents → Energy/Oil for later agent integration → BoC for evaluation architecture breadth.</div>
+</section>
+
+<section id="migration">
+  <h2>6. What to do with the current telecom code</h2>
+  <table>
+    <thead><tr><th>Current telecom symbol</th><th>Decision</th><th>Target shared component</th><th>Reason</th></tr></thead>
+    <tbody>
+      <tr><td><code>KpiHistorySource</code>, <code>HistoryKey</code></td><td class="adapt">Keep/adapt</td><td>Use them as configuration around a new <code>BaseAdapter</code> subclass.</td><td>Compound telecom identity and local source configuration are genuinely domain-specific.</td></tr>
+      <tr><td><code>load_kpi_history()</code>, <code>canonicalize_kpi_history()</code></td><td class="adapt">Keep inside adapter</td><td><code>KpiCsvAdapter.fetch()</code></td><td>CSV typing, key cleanup, and DST duplicate handling remain necessary.</td></tr>
+      <tr><td>Local <code>Predictor(Protocol)</code></td><td class="retire">Retire after migration</td><td>Core <code>Predictor</code> ABC</td><td>A second method interface prevents direct use of the shared methods and harness.</td></tr>
+      <tr><td><code>ForecastRequest</code></td><td class="retire">Replace</td><td><code>ForecastingTask</code> + <code>ForecastContext</code></td><td>The core already separates the forecast question from cutoff-safe data access.</td></tr>
+      <tr><td><code>ForecastResult</code></td><td class="retire">Replace</td><td><code>Prediction</code> + <code>BacktestResult</code></td><td>Core results carry standardized predictions, scores, and metadata.</td></tr>
+      <tr><td>Local <code>LastValuePredictor</code></td><td class="retire">Replace</td><td>Core <code>LastValuePredictor</code></td><td>Direct duplication of an existing reusable baseline.</td></tr>
+      <tr><td><code>SeasonalNaivePredictor</code></td><td class="inherit">Port</td><td>Rewrite as <code>SeasonalNaivePredictor(Predictor)</code></td><td>The algorithm is useful and missing from the shared catalog, but its input/output contract should be core-compatible.</td></tr>
+      <tr><td><code>history_as_of()</code></td><td class="retire">Replace</td><td><code>ForecastContext.get_series()</code></td><td>Cutoff enforcement belongs in shared infrastructure, not each use case.</td></tr>
+      <tr><td><code>run_history_forecast()</code></td><td class="retire">Replace</td><td>Predictor calls through <code>backtest()</code></td><td>The harness already owns iteration, context construction, resolution, and scoring.</td></tr>
+      <tr><td><code>daily_comparison_origins()</code></td><td class="retire">Replace</td><td><code>BacktestSpec.origins()</code></td><td>Use shared specification-driven windows and strides.</td></tr>
+      <tr><td><code>compare_predictors()</code></td><td class="adapt">Reduce to presentation</td><td><code>backtest()</code> for execution; telecom table helper for display</td><td>Keep only per-KPI presentation logic that the generic harness does not provide.</td></tr>
+      <tr><td><code>score_point_forecast()</code></td><td class="adapt">Keep as secondary analysis</td><td>Core CRPS first; MAE/RMSE as telecom reporting</td><td>The shared continuous framework is probabilistic, while stakeholders still benefit from unit-scale MAE/RMSE.</td></tr>
+      <tr><td><code>01_kpi_baseline_comparison.ipynb</code></td><td class="adapt">Refactor, keep narrative</td><td>Build service/tasks/specs and call shared backtests</td><td>The notebook remains the user surface, but should become thin like the references.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="skeleton">
+  <h2>7. Suggested reuse-first telecom structure</h2>
+  <pre><code>implementations/telecom_kpi_forecasting/
+├── README.md
+├── data.py                    # KpiCsvAdapter(BaseAdapter), build_telecom_service()
+├── tasks.py                   # build one ForecastingTask per KPI, horizons 1..7
+├── predictors/
+│   ├── __init__.py
+│   └── seasonal_naive.py      # SeasonalNaivePredictor(core Predictor)
+├── analysis.py                # MAE/RMSE and per-KPI tables from BacktestResult
+├── plots.py                   # actual vs forecast and per-KPI comparisons
+├── specs/
+│   ├── kpi_smoke.yaml
+│   └── kpi_backtest.yaml
+├── 01_kpi_baseline_comparison.ipynb
+├── donnee/kpi.csv
+└── docs/</code></pre>
+
+  <h3>First shared-framework roster</h3>
+  <pre><code>predictors = [
+    aieng.forecasting.methods.LastValuePredictor(),  # reuse unchanged
+    SeasonalNaivePredictor(season_length=24),        # one new subclass
+    DartsAutoARIMAPredictor(...),                    # reuse/configure
+]</code></pre>
+  <p>Only after this works should the roster expand to ETS, Kalman, LightGBM, LLMP, and an agent. That sequence teaches the shared abstraction once and keeps every later method comparable.</p>
+</section>
+
+<section id="learning">
+  <h2>8. Practical learning sequence</h2>
+  <ol>
+    <li><strong>Trace Getting Started:</strong> find where the data service, task, predictor, spec, and backtest connect.</li>
+    <li><strong>Trace one call:</strong> <code>backtest()</code> creates an origin → <code>DataService.context(as_of)</code> → predictor reads series → predictor returns <code>Prediction</code> → harness resolves actual → score.</li>
+    <li><strong>Implement only the adapter:</strong> register one KPI from <code>kpi.csv</code> and inspect <code>svc.summary()</code>.</li>
+    <li><strong>Reuse last value:</strong> run the core baseline without writing a predictor.</li>
+    <li><strong>Implement inheritance once:</strong> port seasonal naive as a core <code>Predictor</code> subclass.</li>
+    <li><strong>Run one smoke spec:</strong> one KPI, a few origins, 7 daily horizons.</li>
+    <li><strong>Expand to all KPIs:</strong> create one target series/task per KPI and keep results separate by unit.</li>
+    <li><strong>Add AutoARIMA:</strong> confirm a reusable numerical method can join without changing ingestion or evaluation.</li>
+    <li><strong>Refactor the notebook:</strong> leave configuration, calls, tables, and narrative; move reusable logic to modules.</li>
+  </ol>
+  <div class="callout good"><strong>Definition of success for familiarization:</strong> you can explain the exact caller/callee path from a YAML backtest origin to <code>adapter.fetch()</code>, cutoff-scoped series access, predictor output, actual-value resolution, and score—without relying on the telecom-only comparison loop.</div>
+</section>
+
+<section id="boundaries">
+  <h2>9. What not to reuse or build yet</h2>
+  <ul>
+    <li><strong>Do not inherit from another use-case package's private helper.</strong> For example, study S&amp;P's <code>StaticFrameAdapter</code>, but subclass the shared <code>BaseAdapter</code> in telecom rather than importing a use-case-specific class.</li>
+    <li><strong>Do not copy whole notebooks.</strong> Reuse module APIs and workflow patterns; keep telecom tasks, KPI identities, frequency, and charts explicit.</li>
+    <li><strong>Do not add other workbook worksheets yet.</strong> Change events, antenna configuration, topology, alarms, and text require their own availability and leakage contracts.</li>
+    <li><strong>Do not begin with an agent.</strong> First prove that the shared numerical path works for the CSV and that simple baselines are reproducible.</li>
+    <li><strong>Do not claim causal antenna-change impact.</strong> KPI-history-only rolling forecasts measure predictive accuracy, not the causal effect of a network change.</li>
+    <li><strong>Do not silently merge DST duplicates in production.</strong> The current mean policy is temporary because the source does not identify timezone offsets or folds.</li>
+  </ul>
+</section>
+
+<section id="files">
+  <h2>10. Source file index</h2>
+  <p><strong>Start with these files:</strong></p>
+  <ol>
+    <li><a href="../../../aieng-forecasting/aieng/forecasting/evaluation/predictor.py">Core Predictor interface</a></li>
+    <li><a href="../../../aieng-forecasting/aieng/forecasting/methods/baselines/naive.py">Core LastValuePredictor</a></li>
+    <li><a href="../../../aieng-forecasting/aieng/forecasting/data/service.py">DataService lifecycle</a></li>
+    <li><a href="../../../aieng-forecasting/aieng/forecasting/data/context.py">ForecastContext cutoff behavior</a></li>
+    <li><a href="../../../aieng-forecasting/aieng/forecasting/evaluation/task.py">ForecastingTask contract</a></li>
+    <li><a href="../../../aieng-forecasting/aieng/forecasting/evaluation/backtest.py">Backtest execution and scoring</a></li>
+    <li><a href="../../sp500_forecasting/data.py">Closest data-service pattern</a></li>
+    <li><a href="../../sp500_forecasting/leaderboard.py">Closest comparison-table pattern</a></li>
+    <li><a href="../README.md">Current telecom package inventory</a></li>
+    <li><a href="../01_kpi_baseline_comparison.ipynb">Current telecom comparison notebook</a></li>
+  </ol>
+  <p class="small">Scope reviewed against the repository as of 2026-07-12. This guide recommends a migration path; code examples described as future classes are not claimed as already implemented.</p>
+</section>
+</main>
+</body>
+</html>

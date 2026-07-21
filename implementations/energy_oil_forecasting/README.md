@@ -2,6 +2,22 @@
 
 > New to forecasting? Read the **[zero-background Chinese folder guide](docs/energy-oil-forecasting-folder-guide-zh.html)** for a file-by-file map, plain-language explanations of time-series/probability concepts, and a guided reading order.
 
+> Reading notebook 1? Use the **[zero-background Chinese guide to `01_wti_case_study.ipynb`](docs/01-wti-case-study-guide-zh.html)** for a cell-by-cell walkthrough of the WTI case-study narrative, Prophet rolling forecasts, coverage/MAE charts, and futures-curve motivation.
+
+> Reading notebook 2? Use the **[zero-background Chinese guide to `02_intro_agentic_predictor.ipynb`](docs/02-intro-agentic-predictor-guide-zh.html)** for a beginner explanation of the Prophet → LLMP → news agent → code-executing agent capability staircase.
+
+> Reading notebook 3? Use the **[zero-background Chinese guide to `03_one_agent_three_tasks.ipynb`](docs/03-one-agent-three-tasks-guide-zh.html)** for a beginner explanation of the one-agent-three-tasks pattern: trajectory forecasts, binary shock probabilities, and scenario analysis.
+
+> Reading notebook 4? Use the **[zero-background Chinese guide to `04_systematic_backtest_eval.ipynb`](docs/04-systematic-backtest-eval-guide-zh.html)** for a beginner explanation of the 2025 systematic backtest, 2026 held-out evaluation, CRPS/MAE scorecard, and stateless baseline role.
+
+> Reading notebook 5? Use the **[zero-background Chinese guide to `05_adaptive_agent_training.ipynb`](docs/05-adaptive-agent-training-guide-zh.html)** for a beginner explanation of the adaptive agent training loop, WTI strategy state, self-directed study, observations, hypotheses, and mutation tools.
+
+> Reading notebook 6? Use the **[zero-background Chinese guide to `06_protected_eval.ipynb`](docs/06-protected-eval-guide-zh.html)** for a beginner explanation of the frozen before/after adaptive-agent evaluation, protected 2026 scorecard, CRPS comparison, forecast chart, and checksum integrity check.
+
+> Reading the side demo? Use the **[zero-background Chinese guide to `05_forecast_tool_demo.ipynb`](docs/05-forecast-tool-demo-guide-zh.html)** for a beginner explanation of the fixed `ForecastTool`, AutoARIMA anchor, function-tool interface, and why it is a controlled alternative to open-ended code execution.
+
+> Building your own agent? Use the **[zero-background Chinese guide to `99_starter_agent.ipynb`](docs/99-starter-agent-guide-zh.html)** for a beginner explanation of the starter agent toggles, Track 2 chat mode, Track 1 scored forecast, lightweight skills, and safe customization path.
+
 > **Reference implementation 3 of 4.** Recommended order: [getting_started](../getting_started/) → [S&P 500](../sp500_forecasting/) → [food CPI](../food_price_forecasting/) → **energy / WTI** → [BoC rate decisions](../boc_rate_decisions/). Each stands on its own.
 
 The **high-frequency, context-driven** reference implementation. Unlike long-horizon annual CPI forecasting, the daily resolution of oil markets makes genuinely prospective, real-time evaluation practical: you can lock an agent configuration today and measure its accuracy on unresolved horizons within weeks.

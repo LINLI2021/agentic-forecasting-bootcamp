@@ -714,7 +714,7 @@ FOCAL_SERIES = backtest_spec.tasks[0].target_series_id
 接着：
 
 ```python
-fig, _ = plot_trajectory_fan(...)
+fig, _ = plot_recent_forecast_trajectories(...)
 plt.show()
 ```
 

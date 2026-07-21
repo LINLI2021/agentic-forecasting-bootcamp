@@ -269,7 +269,7 @@
     }
 
     .flow div:not(:last-child)::after {
-      content: "→";
+      content: "?";
       position: absolute;
       right: -0.55rem;
       z-index: 2;
@@ -345,7 +345,7 @@
     @media (max-width: 840px) {
       .grid { grid-template-columns: 1fr; }
       .flow { grid-template-columns: 1fr; }
-      .flow div:not(:last-child)::after { content: "↓"; right: auto; bottom: -0.8rem; }
+      .flow div:not(:last-child)::after { content: "?"; right: auto; bottom: -0.8rem; }
       .diagram-row { grid-template-columns: 1fr; }
       .floating-toc { width: min(220px, calc(100% - 2rem)); }
     }
@@ -453,7 +453,7 @@
       </p>
       <div class="answer info">
         <strong>Recommended project shape:</strong> create one immutable forecast snapshot when each change completes or activates,
-        predict a 24-point hourly path for each of the three KPIs, anchor the agent on a change-aware LightGBM distribution,
+        predict a 7-point daily path for each of the three KPIs, anchor the agent on a change-aware LightGBM distribution,
         and evaluate numerical accuracy plus evidence-grounded reasoning after the outcomes resolve.
       </div>
     </section>
@@ -479,7 +479,7 @@
               <td>Historical CPI plus cutoff-filtered Food Price Report documents</td>
               <td>Main experiment uses LLMPs; separate starter agent</td>
               <td>CRPS primary, MAPE secondary</td>
-              <td><span class="no">No</span> — optional tracing only</td>
+              <td><span class="no">No</span> � optional tracing only</td>
             </tr>
             <tr>
               <td><strong>Energy/Oil</strong></td>
@@ -495,7 +495,7 @@
               <td>Decision history, rate path, macro features, optional news; releases used by evaluator</td>
               <td><span class="yes">Yes</span></td>
               <td>RPS/Brier plus rationale alignment</td>
-              <td><span class="yes">Yes</span> — canonical trace evaluator</td>
+              <td><span class="yes">Yes</span> � canonical trace evaluator</td>
             </tr>
             <tr>
               <td><strong>S&amp;P 500</strong></td>
@@ -521,13 +521,13 @@
             <tr>
               <td><strong>Energy/Oil</strong></td>
               <td>WTI history and summary, cutoff-aware market/news retrieval, optional Python diagnostics, skills and AutoARIMA forecast tool</td>
-              <td><span class="yes">Yes — primary agentic implementation</span></td>
-              <td>Best reference for combining target history, retrieved context and a statistical forecast anchor; adapt its cadence to hourly KPI data.</td>
+              <td><span class="yes">Yes � primary agentic implementation</span></td>
+              <td>Best reference for combining target history, retrieved context and a statistical forecast anchor; adapt its cadence to daily aggregated KPI data.</td>
             </tr>
             <tr>
               <td><strong>BoC Rate Decisions</strong></td>
               <td>Rate path, prior decisions, CPI, unemployment, bond yield and derived macro snapshot; optional cutoff-aware news retrieval</td>
-              <td><span class="yes">Yes — primary agentic implementation</span></td>
+              <td><span class="yes">Yes � primary agentic implementation</span></td>
               <td>Best reference for serializing multiple structured signals into one agent prompt. Local press releases currently support evaluation, not the main forecast.</td>
             </tr>
             <tr>
@@ -553,23 +553,23 @@
     </section>
 
     <section id="langfuse">
-      <h2>What “uses Langfuse” means in this repository</h2>
+      <h2>What �uses Langfuse� means in this repository</h2>
       <p>There are two distinct levels of integration, and conflating them overstates what a use case implements.</p>
       <div class="grid">
         <div class="card">
-          <h3>Level 1 — tracing and observability</h3>
+          <h3>Level 1 � tracing and observability</h3>
           <p>The agent or LLMP records model calls, tools, metadata and a trace identifier. This supports debugging and inspection.</p>
           <p>Energy/Oil uses this level. Core <code>AgentPredictor</code> can automatically enable tracing when Langfuse is installed and configured.</p>
         </div>
         <div class="card">
-          <h3>Level 2 — trace-driven evaluation</h3>
+          <h3>Level 2 � trace-driven evaluation</h3>
           <p>An evaluator downloads the trace, grades the reasoning or process, and uploads scores to Langfuse.</p>
           <p>Only BoC implements this end-to-end through <code>evaluate_trace_alignment()</code>.</p>
         </div>
       </div>
       <div class="answer info">
         <strong>Accuracy still belongs in the forecasting harness.</strong>
-        CRPS, Brier and RPS evaluate resolved outcomes. Langfuse process metrics should complement—not replace—these proper scoring rules.
+        CRPS, Brier and RPS evaluate resolved outcomes. Langfuse process metrics should complement�not replace�these proper scoring rules.
       </div>
     </section>
 
@@ -578,12 +578,12 @@
 
       <h3>1. Food Price Forecasting</h3>
       <p>
-        This use case forecasts nine continuous Canadian food CPI series over a January–December trajectory.
+        This use case forecasts nine continuous Canadian food CPI series over a January�December trajectory.
         It is the strongest reference for combining numerical history with long-form descriptive documents.
       </p>
       <ul>
         <li><strong>Target:</strong> CPI index levels, not categories.</li>
-        <li><strong>Horizons:</strong> 6–17 months from a July origin.</li>
+        <li><strong>Horizons:</strong> 6�17 months from a July origin.</li>
         <li><strong>Context:</strong> extracted Food Price Report PDFs stored as dated documents.</li>
         <li><strong>Cutoff rule:</strong> only documents with <code>publication_date &lt;= as_of</code> are visible.</li>
         <li><strong>Methods:</strong> Naive, AutoARIMA, sampled-trajectory LLMP and quantile-grid LLMP.</li>
@@ -652,18 +652,18 @@
       <h2>Project forecast contract</h2>
       <p class="lede">
         The project is an event-conditioned forecast: when a network change completes or activates, use the information
-        available at that moment to predict the next 24 hourly values of all three KPIs for the affected cells.
+        available at that moment to predict the next 7 daily values of all three KPIs for the affected cells.
       </p>
 
       <h3>Recommended unit of prediction</h3>
       <p>Use one evaluation item per:</p>
-      <pre><code>change_id × affected_cell_or_cohort × kpi_id × lead_hour
+      <pre><code>change_id � affected_cell_or_cohort � kpi_id � lead_day
 
-lead_hour = 1, 2, 3, ..., 24</code></pre>
+lead_day = 1, 2, 3, ..., 7</code></pre>
       <p>
         Keep the training table in this long form even if the runtime agent returns all three KPIs together.
-        Each change/entity produces <strong>72 resolved values</strong>: three KPIs multiplied by 24 hourly leads.
-        This makes missing labels, KPI-specific transformations, weighting and per-hour evaluation much easier.
+        Each change/entity produces <strong>21 resolved values</strong>: three KPIs multiplied by 7 daily leads.
+        This makes missing labels, KPI-specific transformations, weighting and per-day evaluation much easier.
       </p>
 
       <div class="grid">
@@ -671,8 +671,8 @@ lead_hour = 1, 2, 3, ..., 24</code></pre>
           <h3>Forecast origin</h3>
           <p>Because the targets occur after the change is applied, freeze the forecast snapshot at the actual completion or activation timestamp.</p>
           <pre><code>forecast_origin = actual_change_end
-label_hour_1 = first complete telemetry hour after forecast_origin
-forecast_hours = label_hour_1 + [0h, 1h, ..., 23h]</code></pre>
+label_day_1 = first complete daily KPI bucket after forecast_origin
+forecast_days = label_day_1 + [0d, 1d, ..., 6d]</code></pre>
           <p>Everything supplied to a model must have <code>available_at &lt;= forecast_origin</code>.</p>
         </div>
         <div class="card">
@@ -686,15 +686,15 @@ delta from no-change counterfactual</code></pre>
 
       <h3>Recommended horizons</h3>
       <p>
-        Use <code>frequency="h"</code> and <code>horizons=[1, 2, ..., 24]</code>. Start the labels at the first complete
-        telemetry hour after the change finishes so the first label is not a partial hour. Preserve all 24 individual values;
-        additionally summarize hours 1–6, 7–12 and 13–24 for operational reporting.
+        Use <code>frequency="D"</code> and <code>horizons=[1, 2, ..., 7]</code>. Start the labels at the first complete
+        daily KPI bucket after the change finishes so the first label is a complete post-change day. Preserve all 7 individual daily values;
+        additionally summarize day 1, days 2-3 and days 4-7 for operational reporting.
       </p>
 
       <h3>Historical context window</h3>
       <p>
-        Supply at least four weeks of hourly history and preferably eight to twelve weeks when available. Include lag 24
-        (same hour yesterday), lag 168 (same hour last week), hour-of-day, day-of-week, maintenance-window indicators and
+        Supply at least four weeks of daily history and preferably eight to twelve weeks when available. Include lag 1 day
+        (yesterday), lag 7 days (same weekday last week), day-of-week, maintenance-window indicators and
         traffic denominators. These signals are essential for separating normal daily/weekly cycles from a change effect.
       </p>
 
@@ -721,7 +721,7 @@ delta from no-change counterfactual</code></pre>
           <tbody>
             <tr>
               <td><code>kpi_observation</code></td>
-              <td>Cell × hourly timestamp × KPI</td>
+              <td>Cell x daily timestamp x KPI</td>
               <td><code>cell_id</code>, <code>timestamp</code>, <code>kpi_id</code>, <code>value</code>, numerator, denominator, <code>available_at</code>, quality flag</td>
               <td>Historical target and related metric series. Preserve numerator/denominator for rate KPIs.</td>
             </tr>
@@ -733,7 +733,7 @@ delta from no-change counterfactual</code></pre>
             </tr>
             <tr>
               <td><code>site_configuration_scd</code></td>
-              <td>Cell × parameter × effective version</td>
+              <td>Cell � parameter � effective version</td>
               <td>parameter name, typed value, unit, software version, source snapshot, <code>effective_from/to</code>, <code>available_at</code></td>
               <td>Stores before/after configuration without overwriting history.</td>
             </tr>
@@ -745,13 +745,13 @@ delta from no-change counterfactual</code></pre>
             </tr>
             <tr>
               <td><code>network_change_scope</code></td>
-              <td>Change × affected entity</td>
+              <td>Change � affected entity</td>
               <td>change ID, site/cell/cluster ID, scope type, expected impact, control/affected flag</td>
               <td>Supports multi-cell changes and matched unaffected controls.</td>
             </tr>
             <tr>
               <td><code>configuration_delta</code></td>
-              <td>Change × cell × parameter</td>
+              <td>Change � cell � parameter</td>
               <td>before value, proposed value, implemented value, numeric delta, categorical transition, source record</td>
               <td>Provides the most important structured representation of what the change actually modifies.</td>
             </tr>
@@ -763,14 +763,14 @@ delta from no-change counterfactual</code></pre>
             </tr>
             <tr>
               <td><code>document_chunk</code></td>
-              <td>Document × section/chunk</td>
+              <td>Document � section/chunk</td>
               <td>chunk ID, section path, text, parameter names, technology, software applicability, embedding, citation coordinates</td>
               <td>Supports filtered retrieval with precise, reviewable citations.</td>
             </tr>
             <tr>
               <td><code>forecast_example</code></td>
-              <td>Change × entity × KPI × lead hour</td>
-              <td><code>t0</code>, lead hour 1–24, feature snapshot ID, target timestamp, resolved value, overlap flags, split, eligibility reason</td>
+              <td>Change x entity x KPI x lead day</td>
+              <td><code>t0</code>, lead day 1-7, feature snapshot ID, target timestamp, resolved value, overlap flags, split, eligibility reason</td>
               <td>Immutable index of training, validation, protected-test and prospective examples.</td>
             </tr>
           </tbody>
@@ -779,8 +779,8 @@ delta from no-change counterfactual</code></pre>
 
       <h3>Why slowly changing dimensions matter</h3>
       <p>
-        Topology and configuration are not timeless attributes. Use effective-dated, append-only records—commonly called
-        SCD Type 2—so a historical backtest cannot accidentally read today's vendor, neighbor map, software release or
+        Topology and configuration are not timeless attributes. Use effective-dated, append-only records�commonly called
+        SCD Type 2�so a historical backtest cannot accidentally read today's vendor, neighbor map, software release or
         parameter value.
       </p>
 
@@ -789,7 +789,7 @@ delta from no-change counterfactual</code></pre>
         <table>
           <thead><tr><th>Feature family</th><th>Suggested representation</th></tr></thead>
           <tbody>
-            <tr><td>Three KPI histories</td><td>Hourly raw lags; lags 1/2/3/6/12/24/48/168; rolling mean/std/min/max; hour/day seasonality; missingness; numerator and denominator</td></tr>
+            <tr><td>Three KPI histories</td><td>Daily raw lags; lags 1/2/3/7; rolling mean/std/min/max; day-of-week seasonality; missingness; numerator and denominator</td></tr>
             <tr><td>Topology</td><td>Technology, band, vendor, sector, cluster, neighbor count, hierarchy IDs and cohort statistics</td></tr>
             <tr><td>Configuration</td><td>Current values, proposed values, numeric deltas, changed-parameter mask and software transition</td></tr>
             <tr><td>Change metadata</td><td>Change class, planned duration, maintenance window, risk, rollback availability and scope size</td></tr>
@@ -901,26 +901,26 @@ Descriptive context
             <tr>
               <td>0</td>
               <td>Global or cohort mean</td>
-              <td>KPI, lead hour 1–24, technology/vendor cohort</td>
+              <td>KPI, lead day 1-7, technology/vendor cohort</td>
               <td>Detects whether complex models add value beyond base rates.</td>
             </tr>
             <tr>
               <td>1</td>
               <td>Last-value Naive</td>
-              <td>Latest complete hourly KPI at <code>t0</code>, repeated for lead hours 1–24</td>
-              <td>Strong persistence floor and a deliberately flat 24-hour path.</td>
+              <td>Latest complete daily KPI at <code>t0</code>, repeated for lead days 1-7</td>
+              <td>Strong persistence floor and a deliberately flat 7-day path.</td>
             </tr>
             <tr>
               <td>2</td>
               <td>Seasonal Naive</td>
-              <td>Values at lag 24 hours and lag 168 hours</td>
-              <td>Controls for hour-of-day and day-of-week seasonality.</td>
+              <td>Values at lag 1 day and lag 7 days</td>
+              <td>Controls for day-of-week seasonality.</td>
             </tr>
             <tr>
               <td>3</td>
               <td>AutoARIMA</td>
-              <td>Each hourly KPI history independently; forecast 24 steps</td>
-              <td>Provides an interpretable univariate benchmark with a non-flat 24-hour trajectory.</td>
+              <td>Each daily KPI history independently; forecast 7 steps</td>
+              <td>Provides an interpretable univariate benchmark with a non-flat 7-day trajectory.</td>
             </tr>
             <tr>
               <td>4</td>
@@ -943,17 +943,17 @@ Descriptive context
         Separate ordinary KPI evolution from the expected change effect. This gives the model a disciplined statistical
         anchor and makes the contribution of change-specific information measurable.
       </p>
-      <pre><code>no_change_forecast(kpi, lead_hour)
+      <pre><code>no_change_forecast(kpi, lead_day)
   = model(history, seasonality, traffic, alarms)
 
-change_effect(kpi, lead_hour)
+change_effect(kpi, lead_day)
   = model(config_delta, topology, change_type, similar_changes)
 
 post_change_forecast
   = no_change_forecast + change_effect</code></pre>
       <p>
-        Train either 24 direct models per KPI (one for each <code>lead_hour</code>) or one pooled model with
-        <code>lead_hour</code> as an explicit feature. Start with separate models for the three KPIs unless there is enough
+        Train either 7 direct models per KPI (one for each <code>lead_day</code>) or one pooled model with
+        <code>lead_day</code> as an explicit feature. Start with separate models for the three KPIs unless there is enough
         data to justify a shared multi-task model. Separate models make KPI-specific transformations, loss functions and diagnostics clearer.
       </p>
 
@@ -1001,17 +1001,17 @@ post_change_forecast
         <li>Call the statistical/ML forecast tool to obtain a calibrated anchor.</li>
         <li>Retrieve only technically applicable document chunks and similar historical changes.</li>
         <li>Adjust the anchor only when evidence supports the direction and magnitude; state the adjustment.</li>
-        <li>Return 72 forecast records: three KPIs × 24 lead hours, each with quantiles, expected delta and breach probability, plus evidence IDs and limitations.</li>
+        <li>Return 21 forecast records: three KPIs x 7 lead days, each with quantiles, expected delta and breach probability, plus evidence IDs and limitations.</li>
       </ol>
 
       <h3>Structured output contract</h3>
-      <p>The abbreviated example below shows lead hours 1 and 24 for one KPI; production output must include every lead hour for all three KPIs.</p>
+      <p>The abbreviated example below shows lead days 1 and 7 for one KPI; production output must include every lead day for all three KPIs.</p>
       <pre><code>{
   "change_id": "CHG-12345",
   "forecasts": [
     {
       "kpi_id": "volte_dropped_call_rate",
-      "lead_hour": 1,
+      "lead_day": 1,
       "point_forecast": 0.0068,
       "quantiles": {"0.10": 0.0055, "0.50": 0.0068, "0.90": 0.0092},
       "expected_delta_vs_no_change": 0.0007,
@@ -1019,7 +1019,7 @@ post_change_forecast
     },
     {
       "kpi_id": "volte_dropped_call_rate",
-      "lead_hour": 24,
+      "lead_day": 7,
       "point_forecast": 0.0064,
       "quantiles": {"0.10": 0.0051, "0.50": 0.0064, "0.90": 0.0088},
       "expected_delta_vs_no_change": 0.0003,
@@ -1086,7 +1086,7 @@ post_change_forecast
         <div class="diagram-row">
           <div class="diagram-label">Outputs</div>
           <div class="diagram-nodes">
-            <div class="diagram-node">Three KPIs × 24 hourly<br>quantile forecasts</div>
+            <div class="diagram-node">Three KPIs x 7 daily<br>quantile forecasts</div>
             <div class="diagram-node">Expected change effects</div>
             <div class="diagram-node">SLA breach probabilities</div>
             <div class="diagram-node">Rationale + evidence citations</div>
@@ -1106,7 +1106,7 @@ post_change_forecast
 
       <h3>Forecast-time payload</h3>
       <pre><code>{
-  "task": "telecom_kpi_post_change_hourly",
+  "task": "telecom_kpi_post_change_daily",
   "as_of": "2026-06-28T00:00:00Z",
   "frequency": "h",
   "horizons": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
@@ -1154,8 +1154,8 @@ post_change_forecast
 
       <div class="grid">
         <div class="card">
-          <h3>Task A — continuous KPI</h3>
-          <p>Forecast the complete 24-hour path for each KPI and a quantile distribution at every lead hour.</p>
+          <h3>Task A � continuous KPI</h3>
+          <p>Forecast the complete 7-day path for each KPI and a quantile distribution at every lead day.</p>
           <ul>
             <li>Primary: CRPS</li>
             <li>Secondary: MAE or volume-weighted absolute error</li>
@@ -1163,7 +1163,7 @@ post_change_forecast
           </ul>
         </div>
         <div class="card">
-          <h3>Task B — SLA breach</h3>
+          <h3>Task B � SLA breach</h3>
           <p>Forecast <code>P(dropped-call rate &gt; threshold)</code>.</p>
           <ul>
             <li>Primary: Brier score</li>
@@ -1213,8 +1213,8 @@ metadata:
             <tr><td><code>citation_exists</code></td><td>Deterministic boolean</td><td>Every evidence ID resolves in the approved corpus</td><td>Stops invented citations</td></tr>
             <tr><td><code>citation_temporal_validity</code></td><td>Deterministic boolean</td><td>Evidence was available at or before the origin</td><td>Detects historical leakage</td></tr>
             <tr><td><code>configuration_delta_fidelity</code></td><td>Deterministic/LLM hybrid</td><td>Rationale statements versus implemented parameter deltas</td><td>Checks that the agent understood the change</td></tr>
-            <tr><td><code>evidence_groundedness</code></td><td>LLM judge, 0–1</td><td>Claims supported by cited records and documents</td><td>Measures explanation reliability</td></tr>
-            <tr><td><code>change_attribution_alignment</code></td><td>LLM judge, 0–1</td><td>Rationale versus post-change engineering evidence</td><td>Evaluates process quality</td></tr>
+            <tr><td><code>evidence_groundedness</code></td><td>LLM judge, 0�1</td><td>Claims supported by cited records and documents</td><td>Measures explanation reliability</td></tr>
+            <tr><td><code>change_attribution_alignment</code></td><td>LLM judge, 0�1</td><td>Rationale versus post-change engineering evidence</td><td>Evaluates process quality</td></tr>
             <tr><td><code>right_for_right_reasons</code></td><td>Categorical</td><td>Combine forecast correctness and rationale alignment</td><td>Separates lucky forecasts from sound analysis</td></tr>
           </tbody>
         </table>
@@ -1222,8 +1222,8 @@ metadata:
 
       <h3>Evaluation slices</h3>
       <ul>
-        <li>Per KPI and per <code>lead_hour</code> 1–24—not only one overall average.</li>
-        <li>Also aggregate early, middle and late effects over hours 1–6, 7–12 and 13–24.</li>
+        <li>Per KPI and per <code>lead_day</code> 1-7�not only one overall average.</li>
+        <li>Also aggregate early, middle and late effects over day 1, days 2-3 and days 4-7.</li>
         <li>Vendor, technology, band, software release, region and change category.</li>
         <li>Traffic-volume deciles and low-volume quality flags.</li>
         <li>Single-change versus overlapping-change cases.</li>

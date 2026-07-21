@@ -1,0 +1,16 @@
+name: telecom_kpi_history_smoke
+data:
+  source: donnee/kpi.csv
+  duplicate_policy: mean  # aggregates repeated or hourly rows to daily values
+forecast:
+  frequency: D
+  horizon: 7
+  method: seasonal_naive_7d
+scope:
+  inputs:
+    - daily_kpi_history
+  deferred:
+    - change_event
+    - antenna_config_before_after
+    - topology_neighbors
+    - alarms_incidents

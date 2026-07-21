@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>03_one_agent_three_tasks.ipynb 小白中文讲解</title>
+  <style>
+    :root {
+      --ink:#18212f;
+      --muted:#5b6676;
+      --blue:#155eef;
+      --pale:#eef4ff;
+      --line:#d8e0ea;
+      --green:#087a55;
+      --amber:#9a6700;
+      --red:#b42318;
+      --panel:#ffffff;
+      --code:#eef1f5;
+    }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body {
+      margin:0;
+      color:var(--ink);
+      background:#f6f8fb;
+      font:16px/1.72 system-ui,-apple-system,"Segoe UI","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    }
+    nav {
+      position:fixed;
+      inset:0 auto 0 0;
+      width:304px;
+      overflow:auto;
+      padding:24px 18px;
+      background:#111827;
+      color:#dbe4f0;
+    }
+    nav strong { display:block; color:white; font-size:18px; margin-bottom:14px; }
+    nav a {
+      display:block;
+      color:#cbd5e1;
+      text-decoration:none;
+      padding:5px 8px;
+      border-radius:6px;
+      font-size:14px;
+    }
+    nav a:hover { color:white; background:#25324a; }
+    main { max-width:1180px; margin-left:304px; padding:42px 48px 90px; }
+    article {
+      background:var(--panel);
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:38px 46px;
+      box-shadow:0 8px 24px #1018280b;
+    }
+    h1 { font-size:36px; line-height:1.25; margin:0 0 10px; }
+    h2 { margin-top:54px; padding-top:8px; border-top:2px solid #e8edf4; font-size:27px; }
+    h3 { margin-top:30px; font-size:21px; }
+    p, li { max-width:90ch; }
+    code { background:var(--code); padding:.12em .35em; border-radius:4px; font-size:.92em; overflow-wrap:anywhere; }
+    pre { background:#111827; color:#e5e7eb; border-radius:10px; padding:16px; overflow:auto; }
+    table { width:100%; border-collapse:collapse; margin:16px 0 26px; font-size:15px; }
+    th, td { border:1px solid var(--line); padding:10px 12px; text-align:left; vertical-align:top; }
+    th { background:#eef3f8; }
+    .lead { color:var(--muted); font-size:19px; }
+    .box { margin:18px 0; padding:16px 19px; border-left:5px solid var(--blue); background:var(--pale); border-radius:8px; }
+    .good { border-color:var(--green); background:#ecfdf3; }
+    .warn { border-color:#f0a000; background:#fff8e6; }
+    .danger { border-color:var(--red); background:#fff1f0; }
+    .tag { white-space:nowrap; display:inline-block; margin:2px; padding:2px 8px; border-radius:99px; color:#174ea6; background:#e8f0fe; font-size:13px; }
+    .small { color:var(--muted); font-size:14px; }
+    .flow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:22px 0; }
+    .flow span { padding:10px 14px; background:#eef4ff; border:1px solid #b9cdfd; border-radius:9px; }
+    .flow b { color:var(--blue); }
+    .cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:20px 0; }
+    .card { border:1px solid var(--line); border-radius:10px; padding:14px 16px; background:#fbfdff; }
+    .card strong { display:block; color:#174ea6; margin-bottom:6px; }
+    .mini { background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:14px 0; }
+    @media (max-width:1000px) { .cards { grid-template-columns:1fr; } }
+    @media (max-width:900px) {
+      nav { position:static; width:auto; max-height:none; }
+      main { margin:0; padding:18px; }
+      article { padding:24px 20px; }
+      h1 { font-size:30px; }
+    }
+    @media print {
+      nav { display:none; }
+      main { margin:0; padding:0; }
+      article { border:0; box-shadow:none; }
+    }
+  </style>
+</head>
+<body>
+<nav aria-label="目录">
+  <strong>03 One Agent Three Tasks</strong>
+  <a href="#overview">1. 这个文件想讲什么</a>
+  <a href="#terms">2. 必懂词汇</a>
+  <a href="#pattern">3. One Agent, Three Tasks</a>
+  <a href="#setup">4. Cell 1: 设置和缓存</a>
+  <a href="#tasks-py">5. tasks.py 怎么连接三种任务</a>
+  <a href="#stream1">6. Stream 1: 轨迹预测</a>
+  <a href="#trajectory-chart">7. 轨迹 fan chart 怎么看</a>
+  <a href="#stream2">8. Stream 2: 上冲概率</a>
+  <a href="#brier">9. Brier score 是什么</a>
+  <a href="#stream3">10. Stream 3: 情景分析</a>
+  <a href="#schemas">11. 三种输出 schema</a>
+  <a href="#run">12. 运行提醒</a>
+  <a href="#takeaways">13. 最后 takeaway</a>
+</nav>
+
+<main><article>
+  <header id="overview">
+    <h1>03_one_agent_three_tasks.ipynb 小白中文讲解</h1>
+    <p class="lead">这份 notebook 是 energy/oil 例子的第三课。第二课展示了不同能力层级的预测器；第三课换一个角度：能不能让同一个新闻分析 Agent 回答三种不同形式的问题？答案是可以，但每种问题需要不同的 prompt payload 和输出格式。</p>
+    <p class="small">对应文件：<code>implementations/energy_oil_forecasting/03_one_agent_three_tasks.ipynb</code>。本文按当前 notebook、<code>tasks.py</code>、<code>analysis.py</code>、<code>viz.py</code> 和 agent output schema 写成。</p>
+  </header>
+
+  <div class="box good">
+    <strong>一句话总结：</strong>这个 notebook 演示一个模式：同一个 WTI Analyst Agent，可以被包装成三个任务专用 predictor，分别回答“未来价格轨迹是多少”“未来 5 天是否会上涨超过 5 美元的概率是多少”“未来 60 天有哪些市场情景”。这就是 one agent, three tasks。
+  </div>
+
+  <h2 id="terms">2. 必懂词汇</h2>
+  <table>
+    <thead>
+      <tr><th>英文</th><th>中文理解</th><th>在这个 notebook 里的意思</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>agent identity</code></td><td>Agent 身份</td><td>同一个 WTI 市场分析师角色、模型、搜索能力和分析纪律。</td></tr>
+      <tr><td><code>task-specific payload</code></td><td>任务专属输入</td><td>同一个 Agent 接到不同题目时，用户消息里会包含不同任务说明。</td></tr>
+      <tr><td><code>output schema</code></td><td>输出格式约束</td><td>规定 Agent 必须返回什么 JSON 结构，方便程序解析。</td></tr>
+      <tr><td><code>trajectory</code></td><td>价格轨迹</td><td>未来多个 horizon 的连续价格预测，例如 5、10、21 个交易日。</td></tr>
+      <tr><td><code>binary shock</code></td><td>二分类冲击事件</td><td>问 WTI 是否会在 5 个交易日内上涨超过 5 美元/桶。</td></tr>
+      <tr><td><code>scenario analysis</code></td><td>情景分析</td><td>列出未来 60 天市场可能出现的 3 个专家情景及概率。</td></tr>
+      <tr><td><code>origin</code></td><td>预测出发日</td><td>站在哪一天做预测。</td></tr>
+      <tr><td><code>as_of</code></td><td>信息截止日</td><td>通常是 origin 前一天，防止 Agent 看到预测日之后的信息。</td></tr>
+      <tr><td><code>Prophet fan</code></td><td>Prophet 扇形预测区间</td><td>图里灰色区域，表示 Prophet 的不确定性范围。</td></tr>
+      <tr><td><code>Brier score</code></td><td>概率预测误差</td><td>评估二分类概率预测，越低越好。</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="pattern">3. One Agent, Three Tasks 是什么？</h2>
+  <p>Notebook 开头的表格是全文件地图：</p>
+  <table>
+    <thead>
+      <tr><th>Stream</th><th>任务</th><th>输出</th><th>小白理解</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>A</td><td>Trajectory</td><td>5/10/21-day price forecasts</td><td>未来几个时间点的油价是多少，带不确定性区间。</td></tr>
+      <tr><td>B</td><td>Binary shock</td><td>P(WTI +$5 in 5 days)</td><td>未来 5 个交易日涨超过 5 美元的概率是多少。</td></tr>
+      <tr><td>C</td><td>Scenario analysis</td><td>Top 3 expert scenarios for 60 days</td><td>未来 60 天可能出现哪些市场故事，各自概率多少。</td></tr>
+    </tbody>
+  </table>
+
+  <p>重点不是“三个完全不同的 Agent”，而是<strong>同一个分析师身份</strong>回答三种题。差异在于：</p>
+  <ul>
+    <li>给它的用户 payload 不同。</li>
+    <li>要求它输出的 JSON schema 不同。</li>
+    <li>评估方式不同。</li>
+  </ul>
+
+  <div class="cards">
+    <div class="card"><strong>Stream 1</strong>连续数值预测，像“未来价格曲线”。</div>
+    <div class="card"><strong>Stream 2</strong>概率事件预测，像“会不会发生上冲”。</div>
+    <div class="card"><strong>Stream 3</strong>解释型情景预测，像“专家报告里的三种可能故事”。</div>
+  </div>
+
+  <h2 id="setup">4. Cell 1: 设置、缓存和限流</h2>
+  <p>第一个代码 cell 做很多准备工作：</p>
+  <ul>
+    <li>导入 <code>json</code>、<code>time</code>、<code>pandas</code>、<code>numpy</code> 等工具。</li>
+    <li>设置 <code>AGENT_MODEL</code>，默认是 <code>gemini-3.1-flash-lite-preview</code>。</li>
+    <li>设置 <code>USE_CACHE</code>，控制是否读取之前保存的 Agent 结果。</li>
+    <li>定义 <code>predict_with_rate_limit_retry()</code>，遇到 429 rate limit 时等待后重试。</li>
+    <li>加载 WTI 历史价格和 Prophet baseline 轨迹。</li>
+  </ul>
+
+  <pre><code>AGENT_MODEL = "gemini-3.1-flash-lite-preview"
+USE_CACHE = False
+
+AGENT_RATE_LIMIT_RETRY_SECONDS = 10
+AGENT_BETWEEN_CALLS_SECONDS = 10
+AGENT_RATE_LIMIT_MAX_ATTEMPTS = 3</code></pre>
+
+  <p><code>USE_CACHE = False</code> 表示强制重新跑 Agent；这会调用 LLM 和 Google Search。跑成功后结果会写到 <code>data/</code> 下的 JSON 缓存。下次你可以改成 <code>USE_CACHE = True</code>，这样 notebook 会直接读缓存，速度快，也省 quota。</p>
+
+  <div class="box warn">
+    <strong>小白提醒：</strong>Stream 2 会对多个 origin 连续调用 Agent，所以更容易遇到 429 “Too Many Requests”。这个 notebook 里已经加了等待和重试逻辑，但如果你的配额更严格，可以把等待秒数调大。
+  </div>
+
+  <h2 id="tasks-py">5. <code>tasks.py</code> 怎么把三种任务接到同一个 Agent？</h2>
+  <p>Notebook 调用的关键函数是：</p>
+  <pre><code>build_wti_news_predictor("trajectory", model=AGENT_MODEL)
+build_wti_news_predictor("shock", model=AGENT_MODEL)
+build_wti_news_predictor("scenario", model=AGENT_MODEL)</code></pre>
+
+  <p>这三个调用看起来只差一个字符串，但内部会选择不同的 prompt builder 和 output schema。</p>
+  <table>
+    <thead>
+      <tr><th>task kind</th><th>Prompt builder</th><th>Output schema</th><th>输出类型</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>trajectory</code></td><td><code>WtiPriceForecastPromptBuilder</code></td><td><code>ContinuousAgentForecastOutput</code></td><td>连续价格预测</td></tr>
+      <tr><td><code>shock</code></td><td><code>WtiMultitaskPromptBuilder</code></td><td><code>DiscreteAgentForecastOutput</code></td><td>二分类概率预测</td></tr>
+      <tr><td><code>scenario</code></td><td><code>WtiMultitaskPromptBuilder</code></td><td><code>ScenarioAgentForecastOutput</code></td><td>情景卡片 metadata</td></tr>
+    </tbody>
+  </table>
+
+  <p>这就是 notebook 的架构重点：<strong>agent_config 是身份，output_schema 是任务角色。</strong>同一个 Agent 身份可以在不同任务里承担不同角色。</p>
+
+  <h2 id="stream1">6. Stream 1: Trajectory Forecast 轨迹预测</h2>
+  <p>Stream 1 先定义一个连续价格预测任务：</p>
+  <pre><code>trajectory_task = ForecastingTask(
+    task_id="wti_trajectory_demo",
+    target_series_id=WTI_SERIES_ID,
+    horizons=[5, 10, 21],
+    frequency="B",
+)</code></pre>
+
+  <p>这表示：对 WTI 价格，预测未来 5、10、21 个 business days 的价格。</p>
+
+  <p>它用三个 origin 来测试 Agent：</p>
+  <pre><code>TRAJECTORY_ORIGINS = [
+    "2026-02-02",
+    "2026-02-23",
+    "2026-03-02",
+]</code></pre>
+
+  <p>每个 origin 都会这样处理：</p>
+  <ol>
+    <li>把 <code>as_of</code> 设为 origin 前一天。</li>
+    <li>用 <code>data_service.context(as_of=as_of)</code> 拿到当时可见的数据。</li>
+    <li>调用 <code>traj_predictor.predict(trajectory_task, origin_ctx)</code>。</li>
+    <li>把 Agent 的预测保存成 JSON。</li>
+  </ol>
+
+  <h3>I/O inspection 是什么？</h3>
+  <p>Cell 4 专门检查 <code>2026-03-02</code> 这个 origin。它把 Agent 和 Prophet 的预测拿出来，和后来真实价格比较：</p>
+  <table>
+    <thead>
+      <tr><th>列</th><th>意思</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>Horizon</code></td><td>5、10、21 个交易日。</td></tr>
+      <tr><td><code>Agent ($)</code></td><td>Agent 的点预测。</td></tr>
+      <tr><td><code>80% CI</code></td><td>Agent 的 p10 到 p90 区间。</td></tr>
+      <tr><td><code>Actual ($)</code></td><td>后来真实发生的油价。</td></tr>
+      <tr><td><code>Agent err</code></td><td>Agent 预测减去真实价格。</td></tr>
+      <tr><td><code>Prophet err</code></td><td>Prophet 预测减去真实价格。</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="trajectory-chart">7. Trajectory fan chart 怎么看？</h2>
+  <p>Cell 5 调用：</p>
+  <pre><code>fig = make_trajectory_fan_chart(
+    traj_agent_results,
+    prophet_traj_df,
+    price_df,
+    TRAJECTORY_ORIGINS,
+)</code></pre>
+
+  <p>这张图有三个 panel，每个 panel 对应一个 origin。图上的元素含义：</p>
+  <table>
+    <thead>
+      <tr><th>图上元素</th><th>代表什么</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>灰色历史线</td><td>origin 之前的 WTI 价格历史。</td></tr>
+      <tr><td>蓝色粗线</td><td>origin 之后真实发生的价格。</td></tr>
+      <tr><td>灰色扇形区域</td><td>Prophet 的 95% CI fan，表示传统统计模型的不确定性范围。</td></tr>
+      <tr><td>灰色虚线</td><td>Prophet 的中心预测。</td></tr>
+      <tr><td>绿色菱形点</td><td>Agent 在 h=5、h=10、h=21 的点预测。</td></tr>
+      <tr><td>绿色误差线</td><td>Agent 的 80% CI，也就是 p10 到 p90。</td></tr>
+      <tr><td>竖虚线</td><td>预测 origin，当天之后就是未来。</td></tr>
+    </tbody>
+  </table>
+
+  <p>后面 <code>trajectory_mae_table()</code> 会算 MAE。MAE 是平均绝对误差，越小越好。这里用它比较 Prophet 和 Agent 谁更接近真实价格。</p>
+
+  <h2 id="stream2">8. Stream 2: Binary Shock Prediction 上冲概率</h2>
+  <p>Stream 2 的问题不是“价格是多少”，而是一个事件概率：</p>
+  <blockquote>WTI 会不会在 5 个交易日后，比 origin 当天高超过 5 美元/桶？</blockquote>
+
+  <pre><code>shock_task = ForecastingTask(
+    task_id="wti_upshock_demo",
+    horizons=[SHOCK_HORIZON],
+)</code></pre>
+
+  <p><code>paths.py</code> 里相关常量是：</p>
+  <table>
+    <thead>
+      <tr><th>常量</th><th>值</th><th>意思</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>SHOCK_THRESHOLD</code></td><td><code>5.0</code></td><td>上涨超过 5 美元才算 shock。</td></tr>
+      <tr><td><code>SHOCK_HORIZON</code></td><td><code>5</code></td><td>看未来 5 个交易日。</td></tr>
+      <tr><td><code>SHOCK_ORIGINS</code></td><td>6 个 2026 年日期</td><td>连续多个 origin，观察 Agent 概率如何变化。</td></tr>
+    </tbody>
+  </table>
+
+  <p>Agent 输出的是 <code>probability</code>，比如 0.70 表示它认为“上涨超过 5 美元”的概率是 70%。Notebook 同时保存：</p>
+  <ul>
+    <li><code>probability</code>：预测概率。</li>
+    <li><code>outcome</code>：真实结果，1 表示真的发生，0 表示没有。</li>
+    <li><code>delta</code>：实际涨跌多少美元/桶。</li>
+    <li><code>metadata</code>：Agent 的 reasoning、key signals、confidence。</li>
+  </ul>
+
+  <h3>forecast cards 怎么看？</h3>
+  <p>Cell 8 为每个 origin 显示一张卡片。卡片里有：</p>
+  <table>
+    <thead>
+      <tr><th>字段</th><th>意思</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>Prediction</code></td><td>Agent 预测上冲概率。</td></tr>
+      <tr><td><code>Confidence</code></td><td>Agent 自己给的信心标签，高/中/低。</td></tr>
+      <tr><td><code>Rationale</code></td><td>Agent 为什么这样判断。</td></tr>
+      <tr><td><code>Key signals</code></td><td>支撑判断的关键信号。</td></tr>
+      <tr><td><code>Actual outcome</code></td><td>真实结果是否发生 shock。</td></tr>
+      <tr><td><code>Brier score</code></td><td>这一条概率预测的误差。</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="brier">9. Brier score 是什么？</h2>
+  <p><strong>Brier score</strong> 用来评分二分类概率预测。公式很简单：</p>
+  <pre><code>Brier = (predicted_probability - actual_outcome) ** 2</code></pre>
+
+  <table>
+    <thead>
+      <tr><th>例子</th><th>真实结果</th><th>Brier</th><th>解释</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>预测 90% 会发生，真的发生了</td><td>1</td><td>(0.9 - 1)^2 = 0.01</td><td>很好。</td></tr>
+      <tr><td>预测 10% 会发生，真的发生了</td><td>1</td><td>(0.1 - 1)^2 = 0.81</td><td>很差。</td></tr>
+      <tr><td>预测 50% 会发生</td><td>0 或 1</td><td>0.25</td><td>像没把握的中性猜测。</td></tr>
+    </tbody>
+  </table>
+
+  <p>Cell 9 会把 Agent 和 Prophet 的 shock probability 放到同一张图里比较：</p>
+  <ul>
+    <li>第一行图：每个 origin 的 P(shock)。</li>
+    <li>第二行图：累计平均 Brier score，越低越好。</li>
+    <li>红色背景：真实发生 shock 的 origin。</li>
+  </ul>
+
+  <h2 id="stream3">10. Stream 3: Scenario Analysis 情景分析</h2>
+  <p>Stream 3 不是严格的数值回测任务，而是 Track 2 展示型任务。它问 Agent：</p>
+  <blockquote>未来 60 天，油市分析师最可能讨论哪三个 WTI 情景？每个情景概率、价格范围、关键驱动因素是什么？</blockquote>
+
+  <pre><code>scenario_task = ForecastingTask(
+    task_id="wti_scenario_demo",
+    horizons=[21],
+    description="Scenario analysis demo",
+)</code></pre>
+
+  <p>虽然 <code>horizons=[21]</code> 是为了符合 ForecastingTask 接口，但真正展示的是 Agent metadata 里的 scenario cards：</p>
+  <table>
+    <thead>
+      <tr><th>字段</th><th>意思</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>name</code></td><td>情景名称。</td></tr>
+      <tr><td><code>description</code></td><td>情景描述。</td></tr>
+      <tr><td><code>probability</code></td><td>这个情景发生的主观概率。</td></tr>
+      <tr><td><code>wti_range_60d</code></td><td>未来 60 天 WTI 可能价格区间。</td></tr>
+      <tr><td><code>point_estimate_60d</code></td><td>该情景下的代表性价格估计。</td></tr>
+      <tr><td><code>key_drivers</code></td><td>推动这个情景的关键因素。</td></tr>
+      <tr><td><code>base_case</code></td><td>Agent 认为最核心的基准情景。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box">
+    <strong>小白理解：</strong>Stream 1 和 2 更像考试题，可以直接和真实值评分；Stream 3 更像分析报告，用来展示 Agent 如何组织未来可能性，不是主 leaderboard 指标。
+  </div>
+
+  <h2 id="schemas">11. 三种输出 schema 为什么重要？</h2>
+  <p>Agent 是语言模型，但这个项目不能让它随便写一段话。每个任务都有结构化输出 schema。</p>
+  <table>
+    <thead>
+      <tr><th>任务</th><th>必须输出什么</th><th>为什么</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Trajectory</td><td><code>forecasts</code> 列表，每个 horizon 有 <code>point_forecast</code> 和标准 quantiles。</td><td>这样才能画误差线、算 MAE、后续算 CRPS。</td></tr>
+      <tr><td>Shock</td><td><code>probability</code>、<code>reasoning</code>、<code>key_signals</code>、<code>confidence</code>。</td><td>这样才能算 Brier score，也能展示理由。</td></tr>
+      <tr><td>Scenario</td><td><code>scenarios</code>、<code>base_case</code>、<code>reasoning</code>。</td><td>这样能稳定生成三张情景卡，而不是自由散文。</td></tr>
+    </tbody>
+  </table>
+
+  <p>这正是 agentic forecasting 的工程重点：不是只问 LLM “你觉得油价会怎样”，而是强制它在清晰任务、时间边界和输出格式内作答。</p>
+
+  <h2 id="run">12. 运行提醒</h2>
+  <table>
+    <thead>
+      <tr><th>设置/步骤</th><th>你可能看到什么</th><th>建议</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>USE_CACHE = False</code></td><td>每个 stream 会重新调用 Agent。</td><td>第一次跑可以这样；成功后改成 <code>True</code>。</td></tr>
+      <tr><td>Stream 1</td><td>会对 3 个 origin 调 Agent。</td><td>如果 quota 紧张，可以先只理解代码或用缓存。</td></tr>
+      <tr><td>Stream 2</td><td>会对 6 个 shock origin 调 Agent，更容易 rate limit。</td><td>调大 <code>AGENT_BETWEEN_CALLS_SECONDS</code> 或用缓存。</td></tr>
+      <tr><td>Stream 3</td><td>只对一个 scenario origin 调 Agent。</td><td>较适合看 Agent 如何组织市场叙事。</td></tr>
+      <tr><td>比较图</td><td>依赖前面预测变量存在。</td><td>如果某个 Agent call 失败，后续图可能也跑不起来。</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="takeaways">13. 最后 takeaway</h2>
+  <ol>
+    <li><strong>同一个 Agent 可以回答多种预测问题。</strong>关键是任务说明和输出 schema 要换。</li>
+    <li><strong>Trajectory、shock、scenario 是三种不同预测形态。</strong>一个是连续数值，一个是概率事件，一个是结构化情景分析。</li>
+    <li><strong>时间边界仍然重要。</strong>每次 origin 都用前一天作为 <code>as_of</code>，防止未来信息泄漏。</li>
+    <li><strong>缓存很重要。</strong>Agent 调用贵且可能 rate limit，notebook 把结果保存到 JSON，便于复现和继续分析。</li>
+    <li><strong>Notebook 4 才是系统回测。</strong>Notebook 3 是多任务能力演示，不是最终排行榜。</li>
+  </ol>
+
+  <div class="box good">
+    <strong>最该记住的一句话：</strong>Notebook 3 想教你的不是某一张图，而是一个可复用模式：固定一个 analyst agent identity，再用 task-specific prompt builder 和 output schema，把它接到不同预测任务上。
+  </div>
+
+  <p class="small">下一步：<code>04_systematic_backtest_eval.ipynb</code> 会把这些 stateless 方法放进系统回测框架里比较。</p>
+</article></main>
+</body>
+</html>

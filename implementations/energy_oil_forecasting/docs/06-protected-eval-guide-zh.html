@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>06_protected_eval.ipynb 小白中文讲解</title>
+  <style>
+    :root {
+      --ink:#18212f;
+      --muted:#5b6676;
+      --blue:#155eef;
+      --pale:#eef4ff;
+      --line:#d8e0ea;
+      --green:#087a55;
+      --amber:#9a6700;
+      --red:#b42318;
+      --panel:#ffffff;
+      --code:#eef1f5;
+    }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body {
+      margin:0;
+      color:var(--ink);
+      background:#f6f8fb;
+      font:16px/1.72 system-ui,-apple-system,"Segoe UI","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    }
+    nav {
+      position:fixed;
+      inset:0 auto 0 0;
+      width:306px;
+      overflow:auto;
+      padding:24px 18px;
+      background:#111827;
+      color:#dbe4f0;
+    }
+    nav strong { display:block; color:white; font-size:18px; margin-bottom:14px; }
+    nav a {
+      display:block;
+      color:#cbd5e1;
+      text-decoration:none;
+      padding:5px 8px;
+      border-radius:6px;
+      font-size:14px;
+    }
+    nav a:hover { color:white; background:#25324a; }
+    main { max-width:1180px; margin-left:306px; padding:42px 48px 90px; }
+    article {
+      background:var(--panel);
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:38px 46px;
+      box-shadow:0 8px 24px #1018280b;
+    }
+    h1 { font-size:36px; line-height:1.25; margin:0 0 10px; }
+    h2 { margin-top:54px; padding-top:8px; border-top:2px solid #e8edf4; font-size:27px; }
+    h3 { margin-top:30px; font-size:21px; }
+    p, li { max-width:90ch; }
+    code { background:var(--code); padding:.12em .35em; border-radius:4px; font-size:.92em; overflow-wrap:anywhere; }
+    pre { background:#111827; color:#e5e7eb; border-radius:10px; padding:16px; overflow:auto; }
+    table { width:100%; border-collapse:collapse; margin:16px 0 26px; font-size:15px; }
+    th, td { border:1px solid var(--line); padding:10px 12px; text-align:left; vertical-align:top; }
+    th { background:#eef3f8; }
+    .lead { color:var(--muted); font-size:19px; }
+    .box { margin:18px 0; padding:16px 19px; border-left:5px solid var(--blue); background:var(--pale); border-radius:8px; }
+    .good { border-color:var(--green); background:#ecfdf3; }
+    .warn { border-color:#f0a000; background:#fff8e6; }
+    .danger { border-color:var(--red); background:#fff1f0; }
+    .tag { white-space:nowrap; display:inline-block; margin:2px; padding:2px 8px; border-radius:99px; color:#174ea6; background:#e8f0fe; font-size:13px; }
+    .small { color:var(--muted); font-size:14px; }
+    .flow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:22px 0; }
+    .flow span { padding:10px 14px; background:#eef4ff; border:1px solid #b9cdfd; border-radius:9px; }
+    .flow b { color:var(--blue); }
+    .cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:20px 0; }
+    .card { border:1px solid var(--line); border-radius:10px; padding:14px 16px; background:#fbfdff; }
+    .card strong { display:block; color:#174ea6; margin-bottom:6px; }
+    .mini { background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:14px 0; }
+    @media (max-width:1000px) { .cards { grid-template-columns:1fr; } }
+    @media (max-width:900px) {
+      nav { position:static; width:auto; max-height:none; }
+      main { margin-left:0; padding:24px 14px 60px; }
+      article { padding:26px 20px; border-radius:12px; }
+      h1 { font-size:29px; }
+      h2 { font-size:23px; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <strong>Notebook 6 导航</strong>
+    <a href="#what">1. 这个 Notebook 在讲什么</a>
+    <a href="#exam">2. 为什么叫 Protected Evaluation</a>
+    <a href="#terms">3. 关键概念</a>
+    <a href="#workflow">4. 整体流程</a>
+    <a href="#freeze">5. Setup & Freeze</a>
+    <a href="#cutoff">6. Knowledge Cutoff</a>
+    <a href="#stateless">7. 加载 Notebook 4 结果</a>
+    <a href="#adaptive">8. 评估两个 Adaptive Agent</a>
+    <a href="#scorecard">9. Scorecard 怎么读</a>
+    <a href="#chart">10. 图表怎么读</a>
+    <a href="#rationale">11. Rationale 对比</a>
+    <a href="#integrity">12. Freeze Verification</a>
+    <a href="#unfreeze">13. Unfreezing 是什么</a>
+    <a href="#pitfalls">14. 常见误解</a>
+    <a href="#summary">15. 一句话总结</a>
+  </nav>
+
+  <main>
+    <article>
+      <h1>06_protected_eval.ipynb 小白中文讲解</h1>
+      <p class="lead">
+        这个 Notebook 是 Notebook 5 训练之后的“考试”：比较训练前和训练后的 adaptive agent，在没有继续学习的情况下，谁在 2026 年保护集上预测得更好。
+      </p>
+
+      <div class="box">
+        <strong>最简单的理解：</strong>
+        Notebook 5 是学习阶段，Notebook 6 是考试阶段。考试时不允许再改策略，所以如果 trained agent 比 untrained agent 好，才可以说 Notebook 5 的学习可能有帮助。
+      </div>
+
+      <h2 id="what">1. 这个 Notebook 在讲什么</h2>
+      <p>
+        标题是 <strong>Protected Evaluation</strong>。它回答一个核心问题：
+      </p>
+      <p>
+        <strong>Notebook 5 的 self-directed study 到底有没有改善 Agent 的 WTI 预测？</strong>
+      </p>
+      <p>
+        它比较四类预测器：
+      </p>
+      <table>
+        <tr>
+          <th>预测器</th>
+          <th>代表什么</th>
+        </tr>
+        <tr>
+          <td><code>Agent - untrained</code></td>
+          <td>Adaptive agent 架构本身，但只用初始 <code>wti-strategy</code>，没有 Notebook 5 的训练结果。</td>
+        </tr>
+        <tr>
+          <td><code>Agent - trained</code></td>
+          <td>同一个 adaptive agent 架构，但使用 Notebook 5 得到的 <code>wti-strategy-trained</code>。</td>
+        </tr>
+        <tr>
+          <td><code>AutoARIMA</code></td>
+          <td>Notebook 4 选出的主要统计模型参考点。</td>
+        </tr>
+        <tr>
+          <td><code>Naive (Last Value)</code></td>
+          <td>最简单的 last-value baseline：假设未来等于最近一次观察值。</td>
+        </tr>
+      </table>
+
+      <h2 id="exam">2. 为什么叫 Protected Evaluation</h2>
+      <p>
+        <strong>Protected</strong> 可以理解成“保护起来的考试集”。它的意思是：
+      </p>
+      <ul>
+        <li>评估数据来自 2026 年 Feb-Mar 的 WTI 高波动时期。</li>
+        <li>训练阶段 Notebook 5 主要研究 2025 年数据。</li>
+        <li>评估时不允许 Agent 修改自己的 strategy state。</li>
+        <li>所有预测器都在同一组 eval origins 上比较。</li>
+      </ul>
+      <p>
+        这样做是为了公平。如果 Agent 一边考试一边学习答案，结果就不能说明训练前后的真实差异。
+      </p>
+
+      <h2 id="terms">3. 关键概念</h2>
+      <table>
+        <tr>
+          <th>词</th>
+          <th>小白解释</th>
+        </tr>
+        <tr>
+          <td><code>protected eval</code></td>
+          <td>冻结策略后在未训练过的时期上评估，避免边看答案边改规则。</td>
+        </tr>
+        <tr>
+          <td><code>untrained</code></td>
+          <td>只使用初始策略 <code>wti-strategy/</code>，没有 Notebook 5 学到的 observations/hypotheses。</td>
+        </tr>
+        <tr>
+          <td><code>trained</code></td>
+          <td>使用 Notebook 5 后的 <code>wti-strategy-trained/</code>。</td>
+        </tr>
+        <tr>
+          <td><code>state checksum</code></td>
+          <td>策略文件状态的指纹。评估前后指纹相同，说明评估过程中没有偷偷改策略。</td>
+        </tr>
+        <tr>
+          <td><code>RUN_EVAL</code></td>
+          <td>是否真的重新跑 live adaptive agents。默认 <code>False</code>，读取已提交的结果，避免重复花费 API 成本。</td>
+        </tr>
+        <tr>
+          <td><code>CRPS</code></td>
+          <td>评价概率预测质量的指标，越低越好。它同时看点预测和整个预测分布。</td>
+        </tr>
+        <tr>
+          <td><code>80% CI Coverage</code></td>
+          <td>真实值落入 80% 预测区间的比例。太低通常说明区间太窄或位置偏了。</td>
+        </tr>
+      </table>
+
+      <h2 id="workflow">4. 整体流程</h2>
+      <div class="flow">
+        <span><b>Setup</b><br>加载路径、模型、数据</span>
+        <span>-></span>
+        <span><b>Freeze</b><br>记录策略 checksum</span>
+        <span>-></span>
+        <span><b>Load NB04</b><br>AutoARIMA / Naive</span>
+        <span>-></span>
+        <span><b>Adaptive Eval</b><br>untrained vs trained</span>
+        <span>-></span>
+        <span><b>Scorecard</b><br>CRPS / MAE / Coverage</span>
+        <span>-></span>
+        <span><b>Verify</b><br>确认策略未改变</span>
+      </div>
+
+      <h2 id="freeze">5. Setup & Freeze</h2>
+      <p>
+        Notebook 先定义两个 strategy 目录：
+      </p>
+      <pre><code>SEED_STRATEGY_DIR = adaptive_agent/skills/wti-strategy
+TRAINED_STRATEGY_DIR = adaptive_agent/skills/wti-strategy-trained</code></pre>
+      <p>
+        然后定义两个要比较的 Agent：
+      </p>
+      <pre><code>ADAPTIVE_VARIANTS = {
+    "Agent - untrained": SEED_STRATEGY_DIR,
+    "Agent - trained": TRAINED_STRATEGY_DIR,
+}</code></pre>
+      <p>
+        接着它用 <code>state_checksum()</code> 记录评估前的状态指纹。Notebook 输出类似：
+      </p>
+      <pre><code>Agent - untrained: bf00cc4e53e37d59...
+Agent - trained:   2bc6be34ae932306...</code></pre>
+      <p>
+        这一步像考试前把试卷密封拍照。后面评估结束会再检查一次，确认这两个目录没有被改动。
+      </p>
+
+      <h2 id="cutoff">6. Knowledge Cutoff</h2>
+      <p>
+        Notebook 特别强调了一个教学点：模型本身的 parametric knowledge cutoff 大约在 2025 年 1 月附近，而评估期是 2026 年 2-3 月，明确在 cutoff 之后。
+      </p>
+      <p>
+        这意味着评估时，Agent 不能靠模型训练时“记住”2026 年油价。它必须依赖：
+      </p>
+      <ul>
+        <li>有 cutoff date 限制的 Google Search。</li>
+        <li>代码执行对当时可用价格数据的统计分析。</li>
+        <li>Notebook 5 留下的 strategy state。</li>
+      </ul>
+      <div class="box good">
+        <strong>为什么这很重要：</strong>
+        如果评估期可能已经被 LLM 记住，那么结果就不干净。2026 年保护集更像真正的 out-of-sample 测试。
+      </div>
+
+      <h2 id="stateless">7. 加载 Notebook 4 结果</h2>
+      <p>
+        Notebook 4 已经保存了 stateless predictors 在 2026 eval 上的结果。Notebook 6 不重新跑它们，而是从 <code>adaptive_agent/curriculum/eval_*.json</code> 读取：
+      </p>
+      <ul>
+        <li><code>eval_AutoARIMA.json</code></li>
+        <li><code>eval_Naive (Last Value).json</code></li>
+      </ul>
+      <p>
+        Notebook 输出显示：
+      </p>
+      <pre><code>AutoARIMA: 4 predictions, mean CRPS = 5.9631
+Naive (Last Value): 4 predictions, mean CRPS = 8.2150</code></pre>
+      <p>
+        这两个是外部参考点：一个是较强的统计模型，一个是最低限度 baseline。
+      </p>
+
+      <h2 id="adaptive">8. 评估两个 Adaptive Agent</h2>
+      <p>
+        接着 Notebook 读取 <code>specs/energy_oil_eval.yaml</code>。这个 spec 描述了 2026 年保护评估期：
+      </p>
+      <table>
+        <tr>
+          <th>设置</th>
+          <th>值</th>
+        </tr>
+        <tr>
+          <td>时间范围</td>
+          <td><code>2026-02-02</code> 到 <code>2026-03-23</code></td>
+        </tr>
+        <tr>
+          <td>stride</td>
+          <td><code>5</code>，约每周一个 origin</td>
+        </tr>
+        <tr>
+          <td>horizons</td>
+          <td><code>[5, 10, 21]</code> business days</td>
+        </tr>
+        <tr>
+          <td>target</td>
+          <td>WTI Crude Oil front-month futures price</td>
+        </tr>
+      </table>
+      <p>
+        如果 <code>RUN_EVAL = True</code>，Notebook 会真的调用：
+      </p>
+      <pre><code>build_wti_adaptive_predictor(strategy_dir=strategy_dir, model=AGENT_MODEL)
+cached_multi_backtest(predictor, eval_spec, data_service)</code></pre>
+      <p>
+        但默认 <code>RUN_EVAL = False</code>，所以它读取已经提交的结果：
+      </p>
+      <ul>
+        <li><code>eval_Agent__untrained.json</code></li>
+        <li><code>eval_Agent__trained.json</code></li>
+      </ul>
+
+      <div class="box warn">
+        <strong>为什么默认不重新跑？</strong>
+        Adaptive agent eval 会调用 live model、搜索和代码执行，成本较高，而且结果已经被保存。默认读取 committed outputs 更可复现。
+      </div>
+
+      <h2 id="scorecard">9. Scorecard 怎么读</h2>
+      <p>
+        Notebook 最重要的表是：
+      </p>
+      <table>
+        <tr>
+          <th>Predictor</th>
+          <th>Mean CRPS</th>
+          <th>MAE h=21d</th>
+          <th>80% CI Coverage</th>
+        </tr>
+        <tr>
+          <td>AutoARIMA</td>
+          <td>5.963</td>
+          <td>NaN</td>
+          <td>nan%</td>
+        </tr>
+        <tr>
+          <td>Naive (Last Value)</td>
+          <td>8.215</td>
+          <td>NaN</td>
+          <td>nan%</td>
+        </tr>
+        <tr>
+          <td>Agent - trained</td>
+          <td>9.116</td>
+          <td>12.192</td>
+          <td>33.3%</td>
+        </tr>
+        <tr>
+          <td>Agent - untrained</td>
+          <td>9.603</td>
+          <td>13.126</td>
+          <td>33.3%</td>
+        </tr>
+      </table>
+      <p>
+        读法很直接：
+      </p>
+      <ul>
+        <li><strong>CRPS 越低越好。</strong> 这个保护集里 AutoARIMA 排第一。</li>
+        <li><strong>Trained agent 比 untrained agent 好一点。</strong> Mean CRPS 从 9.603 降到 9.116，21d MAE 也从 13.126 降到 12.192。</li>
+        <li><strong>但 trained agent 没有超过 AutoARIMA 或 Naive。</strong> 这说明 Notebook 5 的训练有帮助，但还不够强。</li>
+        <li><strong>33.3% coverage 偏低。</strong> 80% 区间只覆盖约三分之一结果，说明 adaptive agents 在这个高波动时期区间可能太窄或位置不佳。</li>
+      </ul>
+
+      <div class="box">
+        <strong>结论要谨慎：</strong>
+        Notebook 6 不是说 adaptive agent 已经赢了；它说训练后的 Agent 相比未训练版本有改善，但统计 baseline 在这个评估切片上仍然更强。
+      </div>
+
+      <h2 id="chart">10. 图表怎么读</h2>
+      <p>
+        Notebook 第 5 部分画的是 <strong>h=21d forecasts</strong>。每个 predictor 一行：
+      </p>
+      <ul>
+        <li>黑色线：真实 WTI price。</li>
+        <li>菱形点：该 predictor 对 21 business days 后的 point forecast。</li>
+        <li>竖线：80% prediction interval，也就是 q0.10 到 q0.90。</li>
+        <li>灰色虚线：forecast origin，大致表示预测从哪一天发出。</li>
+      </ul>
+      <p>
+        看图时不要只看菱形离黑线多近，也要看竖线有没有覆盖真实价格。如果点预测接近但区间太窄，概率预测仍然可能得分不好。
+      </p>
+
+      <h2 id="rationale">11. Rationale 对比</h2>
+      <p>
+        Notebook 还尝试展示第一个 eval origin 上 untrained 和 trained agent 的 rationale。理论上，这部分可以帮助你看训练后 Agent 关注点是否改变。
+      </p>
+      <p>
+        但当前缓存输出显示：
+      </p>
+      <pre><code>Agent - untrained: (no rationale stored)
+Agent - trained:   (no rationale stored)</code></pre>
+      <p>
+        所以这次不能从 rationale 文本判断差异，只能从预测数值和分数判断。
+      </p>
+
+      <h2 id="integrity">12. Freeze Verification</h2>
+      <p>
+        最后，Notebook 再次计算两个 strategy 目录的 checksum，并和评估前比较。输出是：
+      </p>
+      <pre><code>Agent - untrained: unchanged
+Agent - trained:   unchanged</code></pre>
+      <p>
+        这一步非常关键：它证明评估过程中没有发生 strategy mutation。也就是说，这真的是 frozen before/after comparison。
+      </p>
+
+      <h2 id="unfreeze">13. Unfreezing 是什么</h2>
+      <p>
+        Closing Note 说：真实部署时，你可能不会永远 freeze Agent。每次预测结果出来后，你可以把真实值反馈给 Agent，让它复盘：
+      </p>
+      <pre><code>The actual WTI price was ...
+Your point forecast was ...
+Please review whether this outcome is relevant to any open hypothesis.</code></pre>
+      <p>
+        这样 Agent 可以继续记录 observations、确认或反驳 hypotheses，长期演化策略。但那是另一个实验；Notebook 6 为了公平评估，先保持冻结。
+      </p>
+
+      <h2 id="pitfalls">14. 常见误解</h2>
+      <div class="mini">
+        <strong>误解 1：trained agent 分数更低，就说明 adaptive agent 已经最好。</strong>
+        <p>不是。它只比 untrained agent 好一点，但在这个 scorecard 里仍落后于 AutoARIMA 和 Naive。</p>
+      </div>
+      <div class="mini">
+        <strong>误解 2：评估时 Agent 还会继续学习。</strong>
+        <p>不是。Notebook 6 明确 freeze strategy state，并用 checksum 验证没有改动。</p>
+      </div>
+      <div class="mini">
+        <strong>误解 3：CRPS 只看 point forecast。</strong>
+        <p>不是。CRPS 看整个概率分布，所以 quantiles 和 interval calibration 也会影响分数。</p>
+      </div>
+      <div class="mini">
+        <strong>误解 4：RUN_EVAL=False 表示没有结果。</strong>
+        <p>不是。它表示读取 committed outputs。想重新跑 live eval 才需要改成 <code>True</code>。</p>
+      </div>
+
+      <h2 id="summary">15. 一句话总结</h2>
+      <p>
+        <code>06_protected_eval.ipynb</code> 是 Notebook 5 训练后的公平考试：它冻结 untrained 和 trained 两个 adaptive agent，在 2026 年保护集上比较 CRPS、MAE 和 coverage，并确认评估期间策略没有被修改。
+      </p>
+      <p class="small">
+        这章最重要的结论是：训练后的 Agent 比未训练版本略好，但还没有超过强统计基线；这正是 protected eval 的价值，它让我们看到真实改进，而不是只听 Agent 自己说学会了。
+      </p>
+    </article>
+  </main>
+</body>
+</html>

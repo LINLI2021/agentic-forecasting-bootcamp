@@ -103,7 +103,8 @@ implementations/food_price_forecasting/
 ├── data.py        # build_food_cpi_service(); FOOD_CPI_SERIES; CATEGORY_LABELS
 ├── analysis.py    # predictions_to_dataframe, compute_avgyoy, summarize_crps,
 │                  # compute_mape, rationales_table
-├── plots.py       # plot_trajectory_fan, plot_avgyoy_grid,
+├── plots.py       # food-specific wrappers around shared trajectory helpers,
+│                  # plus plot_avgyoy_grid,
 │                  # plot_crps_disaggregated, plot_mape_distribution,
 │                  # plot_food_cpi_small_multiples
 ├── predictors/    # QuantileGridLLMPredictor, SampledTrajectoryLLMPredictor (report-grounded LLMP)
@@ -203,7 +204,7 @@ uv run python scripts/extract_reports.py
 | Notebook | Purpose |
 |----------|---------|
 | `01_food_data_exploration.ipynb` | Short warm-up tour: register the 9 series, small-multiples history, YoY overlay, coverage table. |
-| `02_food_cpi_experiment.ipynb`   | **Main experiment.** Selectable via `EXPERIMENT_CONFIG` (`"full"` / `"mini_recent"` / `"mini_single"`). Runs cached backtests for two baselines (`LastValuePredictor`, `DartsAutoARIMAPredictor`) and two LLMPs. Plots trajectory fans, avg/avg YoY grid, and CRPS/MAPE leaderboards. See the [zero-background Chinese notebook guide](docs/02-food-cpi-experiment-guide-zh.html). |
+| `02_food_cpi_experiment.ipynb`   | **Main experiment.** Selectable via `EXPERIMENT_CONFIG` (`"full"` / `"mini_recent"` / `"mini_single"`). Runs cached backtests for two baselines (`LastValuePredictor`, `DartsAutoARIMAPredictor`) and two LLMPs. Plots recent-origin trajectory fans with `aieng.forecasting.helpers.plot_recent_forecast_trajectories`, plus the food-specific avg/avg YoY grid and CRPS/MAPE leaderboards. See the [zero-background Chinese notebook guide](docs/02-food-cpi-experiment-guide-zh.html). |
 | `99_starter_agent.ipynb`         | **Your starter agent.** This use case's first agent — a fresh, hackable food-CPI forecaster (toggleable news search + code execution, two lightweight tool-usage skills). Interactive (Track 2) cell, one scored trajectory (Track 1), and a "make it yours" guide pointing at the bigger projects (all 9 series, report-grounded context). |
 
 ---

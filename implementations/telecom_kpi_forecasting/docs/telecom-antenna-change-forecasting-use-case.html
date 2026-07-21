@@ -256,12 +256,12 @@
   <header>
     <div class="wrap">
       <p class="eyebrow">Agentic Forecasting Bootcamp Use Case</p>
-      <h1>Site-Specific 24-Hour KPI Forecasting for Samsung LTE/NR Cells Following Planned Antenna Tilt Changes</h1>
+      <h1>Site-Specific 7-Day KPI Forecasting for Samsung LTE/NR Cells Following Planned Antenna Tilt Changes</h1>
       <p class="subtitle">
         A proposed telecom forecasting use case for the Vector Agentic Forecasting Bootcamp.
       </p>
       <div class="meta" aria-label="Report metadata">
-        <span class="pill">Forecast horizon: 24 hourly leads</span>
+        <span class="pill">Forecast horizon: 7 daily leads</span>
         <span class="pill">Scope: antenna tilt only</span>
         <span class="pill">Technology: LTE and NR</span>
         <span class="pill">Vendor context: Samsung RAN KPIs</span>
@@ -291,10 +291,10 @@
       <h2>Summary</h2>
       <p class="lede">
         The strongest narrowed use case is an event-conditioned forecast: before a planned antenna tilt change is
-        activated on a Samsung LTE or NR sector, predict the affected KPI path for the next 24 hours.
+        activated on a Samsung LTE or NR sector, predict the affected KPI path for the next 7 days.
       </p>
       <div class="callout">
-        <strong>Recommended framing:</strong> forecast the 24-hour post-change KPI path and degradation risk for known
+        <strong>Recommended framing:</strong> forecast the 7-day post-change KPI path and degradation risk for known
         Samsung LTE/NR cells, using each entity's KPI history plus time-valid configuration, change-ticket, and
         engineering context.
       </div>
@@ -373,7 +373,7 @@
             </tr>
             <tr>
               <td>Horizon</td>
-              <td>Hourly lead hours 1 through 24 after activation.</td>
+              <td>Daily lead days 1 through 7 after activation.</td>
             </tr>
             <tr>
               <td>Output</td>
@@ -381,7 +381,7 @@
             </tr>
             <tr>
               <td>Evaluation</td>
-              <td>Score by KPI, lead hour, technology, band, and tilt-change subtype.</td>
+              <td>Score by KPI, lead day, technology, band, and tilt-change subtype.</td>
             </tr>
           </tbody>
         </table>
@@ -419,16 +419,16 @@
               <td>old_mechanical_tilt, new_mechanical_tilt, old_electrical_tilt, new_electrical_tilt, old_total_tilt, new_total_tilt, tilt_delta, antenna_height, antenna_model, beamwidth, carrier, bandwidth</td>
             </tr>
             <tr>
-              <td><code>hourly_kpi_history</code></td>
-              <td>Cell x hour x KPI</td>
+              <td><code>daily_kpi_history</code></td>
+              <td>Cell x day x KPI</td>
               <td>Provides target history and post-change labels.</td>
               <td>timestamp, cell_id, kpi_name, numerator, denominator, value, data_quality_flag</td>
             </tr>
             <tr>
               <td><code>traffic_capacity</code></td>
-              <td>Cell x hour</td>
+              <td>Cell x day</td>
               <td>Separates KPI degradation from load changes.</td>
-              <td>active_users, connected_users, data_volume_dl, data_volume_ul, PRB_util_dl, PRB_util_ul, busy_hour_flag</td>
+              <td>active_users, connected_users, data_volume_dl, data_volume_ul, PRB_util_dl, PRB_util_ul, busy_day_flag</td>
             </tr>
             <tr>
               <td><code>topology_neighbors</code></td>
@@ -493,7 +493,7 @@
             </tr>
             <tr>
               <td>KPI history</td>
-              <td>Hourly lags 1, 2, 3, 6, 12, 24, 48, 168; rolling mean/std/min/max; busy-hour indicators</td>
+              <td>Daily lags 1, 2, 3, 7; rolling mean/std/min/max; high-traffic-day indicators</td>
               <td>Provides seasonality, recent abnormality, and baseline performance.</td>
             </tr>
             <tr>
@@ -664,7 +664,7 @@
     <section id="targets">
       <h2>Targets and Labels</h2>
       <p>
-        The primary target should be the resolved KPI value at each lead hour. A secondary business-facing target can
+        The primary target should be the resolved KPI value at each lead day. A secondary business-facing target can
         classify the expected impact as improvement, no material change, or degradation.
       </p>
       <div class="table-wrap">
@@ -679,12 +679,12 @@
           <tbody>
             <tr>
               <td>Absolute KPI value</td>
-              <td>Observed KPI at lead hour 1 through 24 after activation.</td>
+              <td>Observed KPI at lead day 1 through 7 after activation.</td>
               <td>Primary continuous forecast target.</td>
             </tr>
             <tr>
               <td>Delta versus expected baseline</td>
-              <td>Post-change KPI minus expected no-change KPI for the same cell/hour context.</td>
+              <td>Post-change KPI minus expected no-change KPI for the same cell/day context.</td>
               <td>Operational impact view.</td>
             </tr>
             <tr>
@@ -722,7 +722,7 @@
             <tr>
               <td>Seasonal naive</td>
               <td>Baseline</td>
-              <td>Repeats the same hour from the previous day or week.</td>
+              <td>Repeats the previous day or the same weekday from the previous week.</td>
             </tr>
             <tr>
               <td>AutoARIMA or ETS</td>
@@ -767,11 +767,11 @@
             <tr>
               <td>Initial pipeline development</td>
               <td>5-10 representative sites</td>
-              <td>Use each site's own hourly KPI history to validate data alignment, leakage controls, seasonal baselines, and the end-to-end forecast workflow.</td>
+              <td>Use each site's own daily aggregated KPI history to validate data alignment, leakage controls, seasonal baselines, and the end-to-end forecast workflow.</td>
             </tr>
             <tr>
               <td>Recommended site-specific POC</td>
-              <td>5-20 sites with at least 8-12 weeks of hourly KPI history per site</td>
+              <td>5-20 sites with at least 8-12 weeks of daily KPI history per site</td>
               <td>Fit or run Seasonal Naive and AutoARIMA/ETS separately for each KPI series. Prefer 6-12 months when annual seasonality or major traffic shifts matter.</td>
             </tr>
             <tr>
@@ -802,9 +802,9 @@
       <ul>
         <li>For the primary site-specific POC, split each KPI series chronologically and evaluate with rolling forecast origins.</li>
         <li>Keep the final 2-4 weeks, or another suitable later period, untouched until model and prompt choices are frozen.</li>
-        <li>Never place hours from the same tilt event in different splits.</li>
+        <li>Never place days from the same tilt event in different splits.</li>
         <li>Add a held-out-site test only if forecasting previously unseen sites is an explicit objective.</li>
-        <li>Compare every method on exactly the same forecast origins, KPI targets, lead hours, and held-out events.</li>
+        <li>Compare every method on exactly the same forecast origins, KPI targets, lead days, and held-out events.</li>
       </ul>
       <p>
         For the first POC, the clearest comparison ladder is: Seasonal Naive; AutoARIMA or ETS; and an LLM/agentic
@@ -826,7 +826,7 @@
         <h3>Use Case Title</h3>
         <div class="body">
           <p>
-            Site-Specific 24-Hour KPI Forecasting for Samsung LTE/NR Cells Following Planned Antenna Tilt Changes
+            Site-Specific 7-Day KPI Forecasting for Samsung LTE/NR Cells Following Planned Antenna Tilt Changes
           </p>
         </div>
       </article>
@@ -837,7 +837,7 @@
           <p>
             We propose a telecommunications forecasting use case focused on planned antenna tilt changes on Samsung
             LTE and NR cells. Before each planned change, the system will forecast selected KPI values for the affected
-            cell or sector for each hour during the 24 hours after activation. The KPI or KPIs will be selected after
+            cell or sector for each day during the 7 days after activation. The KPI or KPIs will be selected after
             the initial dataset review based on data availability, quality, and clear business meaning.
           </p>
           <p>
@@ -863,7 +863,7 @@
             manage interference, balance traffic, improve mobility borders, or address customer-impact
             areas. Even when the intended benefit is clear, the actual outcome can vary by technology, band, traffic
             condition, neighboring cells, geography, and implementation quality. A change that improves one area may
-            degrade another, and the degradation may only become visible during a later busy hour.
+            degrade another, and the degradation may only become visible during a later high-traffic day.
           </p>
           <p>
             This makes the use case valuable for the bootcamp. A conventional model can learn from structured KPI,
@@ -910,7 +910,7 @@
           <p>
             The agentic forecaster may retrieve the planned-change description, summarize the engineering rationale,
             inspect recent KPI and alarm history, compare similar historical changes, call a baseline forecast tool,
-            and produce a structured 24-hour KPI forecast with uncertainty intervals, expected deltas, degradation
+            and produce a structured 7-day KPI forecast with uncertainty intervals, expected deltas, degradation
             probabilities, evidence references, and limitations. The final method and agent design will be selected
             and refined during the bootcamp based on available data, reference materials, and guidance from the
             bootcamp team.
@@ -929,9 +929,9 @@
           </p>
           <p>
             The dataset may include planned-change records, affected cell/site identifiers, LTE/NR technology and
-            band, antenna configuration before and after the change, hourly KPI history, traffic and capacity
+            band, antenna configuration before and after the change, daily aggregated KPI history, traffic and capacity
             measurements, topology and neighbor context, alarms and incidents, and post-change KPI values for the 24
-            hours after activation. It may also include unstructured context such as change descriptions,
+            days after activation. It may also include unstructured context such as change descriptions,
             implementation notes, expected-benefit statements, engineering observations, incident summaries,
             customer-impact notes, and relevant technical guidance. If sufficient de-identified historical change data
             is unavailable, we plan to create a synthetic dataset with realistic positive, neutral, mixed, and
@@ -962,11 +962,11 @@
             </tr>
             <tr>
               <td>Do we have enough historical examples?</td>
-              <td>Each selected KPI series has enough hourly history for rolling backtests; 5-20 sites is sufficient for the initial POC. Historical tilt events are additionally required only to learn and evaluate tilt impact.</td>
+              <td>Each selected KPI series has enough daily history for rolling backtests; 5-20 sites is sufficient for the initial POC. Historical tilt events are additionally required only to learn and evaluate tilt impact.</td>
             </tr>
             <tr>
               <td>Are post-change KPIs available?</td>
-              <td>Hourly KPI values exist for lead hours 1-24 after activation.</td>
+              <td>Daily KPI values exist for lead days 1-7 after activation.</td>
             </tr>
             <tr>
               <td>Is text available before the cutoff?</td>

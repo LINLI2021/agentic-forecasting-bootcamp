@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>aieng Pattern Analysis for KPI Forecasting</title>
+  <style>
+    :root {
+      --ink: #1f2933;
+      --muted: #586675;
+      --line: #d8e0e8;
+      --panel: #f7fafc;
+      --accent: #0f766e;
+      --accent-soft: #e6f4f1;
+      --warn: #9a5b00;
+      --warn-soft: #fff6df;
+      --bad: #9f1239;
+      --bad-soft: #fff1f2;
+      --good: #166534;
+      --good-soft: #edf7ed;
+      --code: #0b1220;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: "Segoe UI", Arial, sans-serif;
+      line-height: 1.55;
+      background: #ffffff;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 290px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    nav {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: auto;
+      border-right: 1px solid var(--line);
+      background: var(--panel);
+      padding: 24px 20px;
+    }
+
+    nav h2 {
+      margin: 0 0 18px;
+      font-size: 16px;
+      color: var(--accent);
+      letter-spacing: 0;
+    }
+
+    nav a {
+      display: block;
+      padding: 7px 0;
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 14px;
+      border-bottom: 1px solid transparent;
+    }
+
+    nav a:hover {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    main {
+      max-width: 1120px;
+      padding: 34px 44px 72px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 34px;
+      line-height: 1.12;
+      letter-spacing: 0;
+    }
+
+    h2 {
+      margin: 44px 0 14px;
+      padding-top: 8px;
+      font-size: 24px;
+      letter-spacing: 0;
+    }
+
+    h3 {
+      margin: 28px 0 10px;
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    p {
+      margin: 10px 0;
+    }
+
+    .lede {
+      max-width: 900px;
+      color: var(--muted);
+      font-size: 17px;
+    }
+
+    .callout {
+      margin: 18px 0;
+      padding: 14px 16px;
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .callout.warn {
+      border-color: var(--warn);
+      background: var(--warn-soft);
+    }
+
+    .callout.bad {
+      border-color: var(--bad);
+      background: var(--bad-soft);
+    }
+
+    .callout.good {
+      border-color: var(--good);
+      background: var(--good-soft);
+    }
+
+    table {
+      width: 100%;
+      margin: 16px 0 24px;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th,
+    td {
+      vertical-align: top;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      text-align: left;
+    }
+
+    th {
+      background: #eef4f7;
+      font-weight: 650;
+    }
+
+    code {
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: #eef2f7;
+      color: var(--code);
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 0.94em;
+    }
+
+    pre {
+      overflow: auto;
+      padding: 14px 16px;
+      border-radius: 8px;
+      background: #111827;
+      color: #eef2ff;
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    ul {
+      padding-left: 22px;
+    }
+
+    li {
+      margin: 7px 0;
+    }
+
+    .decision {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .small {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        display: block;
+      }
+
+      nav {
+        position: relative;
+        height: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      main {
+        padding: 26px 20px 56px;
+      }
+
+      h1 {
+        font-size: 28px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <nav aria-label="Report navigation">
+      <h2>Report Sections</h2>
+      <a href="#summary">Executive Summary</a>
+      <a href="#runtime">Core Runtime Pattern</a>
+      <a href="#inventory">Module Inventory</a>
+      <a href="#kpi-fit">Fit for KPI Forecasting</a>
+      <a href="#multi-kpi">Multiple KPIs</a>
+      <a href="#covariates">Covariates</a>
+      <a href="#simplified">Simplified Design</a>
+      <a href="#what-to-use">What to Use</a>
+      <a href="#what-to-skip">What to Skip</a>
+      <a href="#risks">Risks and Gaps</a>
+      <a href="#recommendation">Recommendation</a>
+    </nav>
+
+    <main>
+      <h1>aieng Pattern Analysis for KPI Forecasting</h1>
+      <p class="lede">
+        This report analyzes only the reusable package under
+        <code>aieng-forecasting/aieng/</code>. The target use case is continuous
+        KPI forecasting, possibly across many KPIs, with KPI history and other
+        time series used as covariates.
+      </p>
+
+      <section id="summary">
+        <h2>Executive Summary</h2>
+        <div class="callout good">
+          <p>
+            <span class="decision">Recommendation:</span> follow the core
+            <code>aieng</code> pattern, but use a simplified subset. The pattern
+            gives you cutoff-safe data access, reusable predictors, multi-horizon
+            output, multi-target evaluation, and covariate-aware numerical
+            models. You do not need the full agentic, document, binary,
+            categorical, or artifact stack for the first KPI forecasting module.
+          </p>
+        </div>
+
+        <p>
+          The cleanest design is to treat every KPI path as a registered time
+          series. A single KPI target such as one site, sector, and KPI becomes
+          one <code>series_id</code>. Other KPI series or external data can be
+          registered as additional <code>series_id</code> values and passed to
+          covariate-aware predictors.
+        </p>
+
+        <pre><code>series_id = "site=SAAS0001|sector=3|kpi=LTE_DL_THPT"
+timestamp = timestamp_hour
+value = kpi_value
+frequency = "h"</code></pre>
+
+        <p>
+          The current <code>aieng</code> architecture is heavier than a simple
+          notebook, but it solves real problems you will hit quickly: avoiding
+          future leakage, running the same forecast interface across baselines
+          and ML models, comparing multiple KPIs consistently, and adding
+          covariates without inventing a new data contract.
+        </p>
+      </section>
+
+      <section id="runtime">
+        <h2>Core Runtime Pattern</h2>
+        <p>
+          The reusable <code>aieng</code> runtime is organized around a small
+          loop:
+        </p>
+
+        <pre><code>BaseAdapter.fetch()
+  -> DataService.register(series_id, adapter, SeriesMetadata)
+  -> SeriesStore.put(series_id, canonical_frame, metadata)
+  -> BacktestSpec / MultiTargetBacktestSpec defines origins
+  -> DataService.context(as_of) creates ForecastContext
+  -> Predictor.predict(task, context)
+  -> list[Prediction]
+  -> backtest() resolves actual values and scores predictions</code></pre>
+
+        <p>
+          The important boundary is the canonical time-series shape. Once data is
+          inside <code>aieng</code>, every numeric series is expected to look
+          like:
+        </p>
+
+        <pre><code>timestamp: observation time
+value: numeric observed value
+released_at: optional availability time</code></pre>
+
+        <p>
+          Domain identifiers such as site, sector, band, vendor, and KPI name
+          should usually live in the <code>series_id</code> and
+          <code>SeriesMetadata</code>, not as required columns inside the
+          predictor-facing DataFrame.
+        </p>
+      </section>
+
+      <section id="inventory">
+        <h2>Module Inventory</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Package Area</th>
+              <th>Main Files</th>
+              <th>Role</th>
+              <th>KPI Forecasting Decision</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>data/</code></td>
+              <td><code>service.py</code>, <code>store.py</code>, <code>context.py</code>, <code>cutoff.py</code>, <code>models.py</code></td>
+              <td>Registers series, stores canonical frames, creates cutoff-scoped contexts.</td>
+              <td>Use this subset. It is the backbone for honest KPI backtests.</td>
+            </tr>
+            <tr>
+              <td><code>data/adapters/</code></td>
+              <td><code>base.py</code>, <code>kpi.py</code>, <code>fred.py</code>, <code>statcan.py</code>, <code>yfinance.py</code></td>
+              <td>Source-specific ingestion into <code>timestamp/value</code> format.</td>
+              <td>Use <code>BaseAdapter</code>. Use <code>KPIAdapter</code> with <code>series_filter</code> for KPI identity fields. Use other adapters only when those sources are actual covariates.</td>
+            </tr>
+            <tr>
+              <td><code>evaluation/</code></td>
+              <td><code>task.py</code>, <code>predictor.py</code>, <code>prediction.py</code>, <code>backtest.py</code></td>
+              <td>Defines forecast tasks, predictor interface, prediction payloads, scoring, and multi-target backtests.</td>
+              <td>Use for reusable KPI forecasting. This is the most valuable package area after data.</td>
+            </tr>
+            <tr>
+              <td><code>methods/baselines/</code></td>
+              <td><code>naive.py</code></td>
+              <td>Simple baseline predictors and a readable reference for implementing <code>Predictor</code>.</td>
+              <td>Use <code>LastValuePredictor</code> as the first floor baseline.</td>
+            </tr>
+            <tr>
+              <td><code>methods/numerical/</code></td>
+              <td><code>darts_arima.py</code>, <code>darts_classical.py</code>, <code>darts_regression.py</code></td>
+              <td>Darts-backed numerical predictors with probabilistic multi-horizon output.</td>
+              <td>Use. Start with univariate baselines, then use regression or LightGBM when covariates matter.</td>
+            </tr>
+            <tr>
+              <td><code>methods/llm_processes/</code></td>
+              <td><code>sampled_trajectory.py</code>, <code>quantile_grid.py</code></td>
+              <td>LLM-based predictors that serialize history and optional covariates into prompts.</td>
+              <td>Optional later. Not required for a first KPI forecasting engine.</td>
+            </tr>
+            <tr>
+              <td><code>methods/agentic/</code></td>
+              <td><code>predictor.py</code>, <code>agent_factory.py</code>, <code>forecast_tool.py</code></td>
+              <td>ADK agent wrappers, tools, and structured output adapters.</td>
+              <td>Skip initially unless the KPI use case explicitly needs an agent using tools or text context.</td>
+            </tr>
+            <tr>
+              <td><code>documents/</code></td>
+              <td><code>store.py</code>, <code>extract.py</code>, <code>pdf_upload.py</code></td>
+              <td>Cutoff-aware document context for reports and unstructured signals.</td>
+              <td>Skip for numeric KPI-only forecasting. Use later for tickets, engineering notes, alarm narratives, or reports.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="kpi-fit">
+        <h2>Fit for KPI Forecasting</h2>
+        <p>
+          KPI forecasting is a good fit for the <code>aieng</code> continuous
+          forecasting path because KPI values are numeric time series. The
+          natural task shape is:
+        </p>
+
+        <pre><code>ForecastingTask(
+    task_id="saas0001_sector3_lte_dl_thpt_24h",
+    target_series_id="site=SAAS0001|sector=3|kpi=LTE_DL_THPT",
+    horizons=list(range(1, 25)),
+    frequency="h",
+    description="Forecast LTE downlink throughput for the next 24 hours.",
+)</code></pre>
+
+        <p>
+          This pattern gives each forecast origin a <code>ForecastContext</code>
+          whose <code>get_series()</code> calls are filtered to the origin time.
+          That is useful for telecom because leakage can be subtle: if a model
+          sees KPI rows after the forecast origin, it can look artificially good.
+        </p>
+      </section>
+
+      <section id="multi-kpi">
+        <h2>Multiple KPIs</h2>
+        <p>
+          The current <code>aieng</code> design handles multiple KPIs as
+          multiple <code>ForecastingTask</code> objects. It does not define one
+          native multi-output target object where one model jointly emits many
+          KPI columns in a single <code>Prediction</code>.
+        </p>
+
+        <p>
+          For example, these would be separate tasks:
+        </p>
+
+        <pre><code>tasks = [
+    ForecastingTask(... target_series_id="site=SAAS0001|sector=3|kpi=LTE_DL_THPT"),
+    ForecastingTask(... target_series_id="site=SAAS0001|sector=3|kpi=LTE_RRC_CONNECTED_USERS"),
+    ForecastingTask(... target_series_id="site=SAAS0001|sector=3|kpi=LTE_PRB_UTIL"),
+]</code></pre>
+
+        <p>
+          Then <code>MultiTargetBacktestSpec</code> can run the same predictor
+          across all tasks under one shared time window. This is a good
+          comparison mechanism for many KPIs, but each task is still scored
+          separately. That is usually desirable because KPI units and scales
+          differ.
+        </p>
+
+        <div class="callout">
+          <p>
+            If you need one model trained across many site/KPI series, keep that
+            logic inside a custom <code>Predictor</code>. The public
+            <code>aieng</code> interface can still remain one task in,
+            predictions out.
+          </p>
+        </div>
+      </section>
+
+      <section id="covariates">
+        <h2>Covariates</h2>
+        <p>
+          Covariates fit the framework if they are also registered as time
+          series. A covariate can be another KPI, a network configuration metric,
+          an alarm count, weather, calendar flag, traffic aggregate, or market
+          series, as long as it can be represented as <code>timestamp/value</code>.
+        </p>
+
+        <p>
+          The strongest existing covariate path is
+          <code>DartsLinearRegressionPredictor</code> or
+          <code>DartsLightGBMPredictor</code> with
+          <code>covariate_series_ids</code>. The predictor fetches each
+          covariate through <code>ForecastContext</code>, so the same cutoff
+          rule applies to target and covariates.
+        </p>
+
+        <pre><code>predictor = DartsLightGBMPredictor(
+    lags=24,
+    lags_past_covariates=24,
+    covariate_series_ids=[
+        "site=SAAS0001|sector=3|kpi=LTE_PRB_UTIL",
+        "site=SAAS0001|sector=3|kpi=LTE_RRC_CONNECTED_USERS",
+    ],
+)</code></pre>
+
+        <div class="callout warn">
+          <p>
+            Important limitation: the current Darts regression wrapper is built
+            around past covariates. If you have known future covariates, such as
+            scheduled maintenance windows or planned configuration changes, you
+            may need a custom predictor or an extension to support future
+            covariates cleanly.
+          </p>
+        </div>
+      </section>
+
+      <section id="simplified">
+        <h2>Simplified Design</h2>
+        <p>
+          You can simplify the <code>aieng</code> pattern without losing the
+          useful parts. The first KPI module does not need to expose every
+          abstraction. It can provide a small public surface:
+        </p>
+
+        <pre><code>aieng.forecasting.kpi
+  adapters.py       # KpiCsvAdapter or TelecomKpiAdapter
+  registry.py       # build_kpi_data_service(...)
+  tasks.py          # build_kpi_tasks(...)
+  predictors.py     # optional custom KPI predictors
+  evaluation.py     # optional helper to run multi_kpi_backtest(...)</code></pre>
+
+        <p>
+          Internally, these helpers can use <code>DataService</code>,
+          <code>SeriesMetadata</code>, <code>ForecastingTask</code>,
+          <code>BacktestSpec</code>, and <code>MultiTargetBacktestSpec</code>.
+          The user-facing API can be much simpler than the framework internals.
+        </p>
+
+        <h3>Minimal KPI Data Contract</h3>
+        <pre><code>Required input columns:
+  site_id or siteid
+  sector
+  kpi or kpi_name
+  timestamp or timestamp_hour
+  value or kpi_value
+
+Internal aieng output per series:
+  timestamp
+  value</code></pre>
+
+        <h3>Minimal User Workflow</h3>
+        <pre><code>svc = build_kpi_data_service("kpi.csv")
+tasks = build_kpi_tasks(site_ids=[...], sectors=[...], kpis=[...], horizons=range(1, 25))
+predictor = DartsLightGBMPredictor(lags=24, lags_past_covariates=24, covariate_series_ids=[...])
+results = multi_backtest(predictor, spec, svc)</code></pre>
+      </section>
+
+      <section id="what-to-use">
+        <h2>What to Use</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Need</th>
+              <th>Use</th>
+              <th>Why</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Load KPI CSV or table data</td>
+              <td><code>BaseAdapter</code> plus a cleaned KPI adapter</td>
+              <td>Keeps ingestion separate from forecasting and normalizes to <code>timestamp/value</code>.</td>
+            </tr>
+            <tr>
+              <td>Store many KPI and covariate series</td>
+              <td><code>DataService.register()</code></td>
+              <td>Gives one registry for targets and covariates.</td>
+            </tr>
+            <tr>
+              <td>Prevent future leakage</td>
+              <td><code>ForecastContext</code> and <code>CutoffEnforcer</code></td>
+              <td>Every predictor sees only rows available at the forecast origin.</td>
+            </tr>
+            <tr>
+              <td>Define a KPI forecasting problem</td>
+              <td><code>ForecastingTask</code></td>
+              <td>Declares target series, hourly frequency, horizon list, and payload type.</td>
+            </tr>
+            <tr>
+              <td>Compare multiple KPIs</td>
+              <td><code>MultiTargetBacktestSpec</code> and <code>multi_backtest()</code></td>
+              <td>Runs the same predictor across many tasks with a shared evaluation window.</td>
+            </tr>
+            <tr>
+              <td>Run simple floor baseline</td>
+              <td><code>LastValuePredictor</code></td>
+              <td>Fast sanity check. Any serious model should beat it.</td>
+            </tr>
+            <tr>
+              <td>Use covariates</td>
+              <td><code>DartsLightGBMPredictor</code> or <code>DartsLinearRegressionPredictor</code></td>
+              <td>Existing wrappers already accept <code>covariate_series_ids</code>.</td>
+            </tr>
+            <tr>
+              <td>Return probabilistic forecasts</td>
+              <td><code>ContinuousForecast</code> and <code>Prediction</code></td>
+              <td>Required by the scoring framework; gives point forecast plus quantiles.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="what-to-skip">
+        <h2>What to Skip Initially</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Component</th>
+              <th>Skip or Delay?</th>
+              <th>Reason</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>SeriesRecord</code></td>
+              <td>Skip</td>
+              <td>The core flow stores pandas DataFrames. Row-by-row Pydantic records add little value for bulk KPI data.</td>
+            </tr>
+            <tr>
+              <td>Direct <code>SeriesStore</code> usage</td>
+              <td>Skip direct calls</td>
+              <td>Use <code>DataService</code>; it owns <code>SeriesStore</code>.</td>
+            </tr>
+            <tr>
+              <td><code>DocumentStore</code></td>
+              <td>Delay</td>
+              <td>Useful only when you add text context such as tickets, narratives, or reports.</td>
+            </tr>
+            <tr>
+              <td>LLM process predictors</td>
+              <td>Delay</td>
+              <td>Start with numeric baselines and ML. Add LLMs after the numeric contract is stable.</td>
+            </tr>
+            <tr>
+              <td>Agentic ADK stack</td>
+              <td>Delay</td>
+              <td>Powerful but heavy. Not needed to prove KPI forecasting with covariates.</td>
+            </tr>
+            <tr>
+              <td>Binary and categorical payloads</td>
+              <td>Skip for KPI values</td>
+              <td>KPI values are continuous. Use <code>ContinuousForecast</code>.</td>
+            </tr>
+            <tr>
+              <td>FRED, StatCan, yfinance adapters</td>
+              <td>Use only if needed</td>
+              <td>They are source-specific. They matter only if those sources become covariates.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="risks">
+        <h2>Risks and Gaps</h2>
+        <div class="callout">
+          <p>
+            The KPI adapter should treat fields such as <code>siteid</code>,
+            <code>sector</code>, <code>band</code>, and <code>kpi_name</code> as
+            <code>series_filter</code> configuration. Those fields identify the
+            source series; the returned DataFrame should remain canonical:
+            <code>timestamp</code> and <code>value</code>.
+          </p>
+        </div>
+
+        <ul>
+          <li>
+            <strong>Series identity:</strong> <code>aieng</code> expects one
+            <code>series_id</code> key per series. You need a stable naming
+            convention for site, sector, KPI, and maybe vendor/band.
+          </li>
+          <li>
+            <strong>Hourly timestamps:</strong> exact timestamp matching is used
+            for resolving actuals. Timezone and DST behavior must be cleaned
+            before evaluation.
+          </li>
+          <li>
+            <strong>Covariate alignment:</strong> the Darts regression helper
+            intersects covariate time ranges. Missing or sparse covariates can
+            shorten the usable training window.
+          </li>
+          <li>
+            <strong>Future covariates:</strong> planned changes or known future
+            schedules are not modeled as future covariates in the current
+            wrapper.
+          </li>
+          <li>
+            <strong>Model persistence:</strong> current predictors are designed
+            for backtesting and fit inside <code>predict()</code>. A production
+            train/save/load lifecycle would need extra code.
+          </li>
+          <li>
+            <strong>Multi-output modeling:</strong> the public evaluation
+            framework is multi-task, not one native multi-output KPI forecast
+            object.
+          </li>
+        </ul>
+      </section>
+
+      <section id="recommendation">
+        <h2>Recommendation</h2>
+        <p>
+          Yes, you should follow the <code>aieng</code> pattern if your goal is
+          a reusable KPI forecasting module, especially if you want to compare
+          models, use covariates, evaluate many KPIs, and later plug in LLM or
+          agentic methods.
+        </p>
+
+        <p>
+          But do not copy every part. Build a small KPI facade over the useful
+          core:
+        </p>
+
+        <ol>
+          <li>
+            Create or fix a KPI adapter so every selected KPI series returns
+            only <code>timestamp</code> and <code>value</code>.
+          </li>
+          <li>
+            Register each target and covariate series with
+            <code>DataService</code> and <code>SeriesMetadata</code>.
+          </li>
+          <li>
+            Define one <code>ForecastingTask</code> per KPI target and use
+            <code>horizons=list(range(1, 25))</code> for a 24-hour path.
+          </li>
+          <li>
+            Use <code>LastValuePredictor</code>, univariate Darts predictors,
+            then <code>DartsLightGBMPredictor</code> with
+            <code>covariate_series_ids</code>.
+          </li>
+          <li>
+            Use <code>MultiTargetBacktestSpec</code> for multiple KPIs, keeping
+            scores separated by task.
+          </li>
+          <li>
+            Delay documents, LLM-process predictors, and agentic predictors
+            until the numeric KPI contract is stable.
+          </li>
+        </ol>
+
+        <div class="callout">
+          <p>
+            The simplified north star: expose a KPI-friendly API, but keep the
+            internal boundary compatible with <code>aieng</code>. That gives
+            you room to start simple and still grow into the existing
+            evaluation and method ecosystem.
+          </p>
+        </div>
+
+        <p class="small">
+          Source scope reviewed: <code>aieng-forecasting/aieng/forecasting/data</code>,
+          <code>aieng-forecasting/aieng/forecasting/evaluation</code>,
+          <code>aieng-forecasting/aieng/forecasting/methods</code>, and
+          <code>aieng-forecasting/aieng/forecasting/documents</code>.
+        </p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

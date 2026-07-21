@@ -1,0 +1,1 @@
+alarm_id,incident_id,change_id,siteid,sector,cell_id,start_time,end_time,alarm_duration_minutes,is_alarm_active,severity,severity_rank,alarm_code,alarm_category,alarm_text,incident_summary,is_coverage_alarm,is_interference_alarm,is_outage_alarm,is_maintenance_alarm,is_ret_alarm,is_vswr_alarm,is_hardware_alarm,is_load_alarm

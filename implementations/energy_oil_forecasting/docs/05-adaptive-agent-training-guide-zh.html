@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>05_adaptive_agent_training.ipynb 小白中文讲解</title>
+  <style>
+    :root {
+      --ink:#18212f;
+      --muted:#5b6676;
+      --blue:#155eef;
+      --pale:#eef4ff;
+      --line:#d8e0ea;
+      --green:#087a55;
+      --amber:#9a6700;
+      --red:#b42318;
+      --panel:#ffffff;
+      --code:#eef1f5;
+    }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body {
+      margin:0;
+      color:var(--ink);
+      background:#f6f8fb;
+      font:16px/1.72 system-ui,-apple-system,"Segoe UI","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    }
+    nav {
+      position:fixed;
+      inset:0 auto 0 0;
+      width:306px;
+      overflow:auto;
+      padding:24px 18px;
+      background:#111827;
+      color:#dbe4f0;
+    }
+    nav strong { display:block; color:white; font-size:18px; margin-bottom:14px; }
+    nav a {
+      display:block;
+      color:#cbd5e1;
+      text-decoration:none;
+      padding:5px 8px;
+      border-radius:6px;
+      font-size:14px;
+    }
+    nav a:hover { color:white; background:#25324a; }
+    main { max-width:1180px; margin-left:306px; padding:42px 48px 90px; }
+    article {
+      background:var(--panel);
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:38px 46px;
+      box-shadow:0 8px 24px #1018280b;
+    }
+    h1 { font-size:36px; line-height:1.25; margin:0 0 10px; }
+    h2 { margin-top:54px; padding-top:8px; border-top:2px solid #e8edf4; font-size:27px; }
+    h3 { margin-top:30px; font-size:21px; }
+    p, li { max-width:90ch; }
+    code { background:var(--code); padding:.12em .35em; border-radius:4px; font-size:.92em; overflow-wrap:anywhere; }
+    pre { background:#111827; color:#e5e7eb; border-radius:10px; padding:16px; overflow:auto; }
+    table { width:100%; border-collapse:collapse; margin:16px 0 26px; font-size:15px; }
+    th, td { border:1px solid var(--line); padding:10px 12px; text-align:left; vertical-align:top; }
+    th { background:#eef3f8; }
+    .lead { color:var(--muted); font-size:19px; }
+    .box { margin:18px 0; padding:16px 19px; border-left:5px solid var(--blue); background:var(--pale); border-radius:8px; }
+    .good { border-color:var(--green); background:#ecfdf3; }
+    .warn { border-color:#f0a000; background:#fff8e6; }
+    .danger { border-color:var(--red); background:#fff1f0; }
+    .tag { white-space:nowrap; display:inline-block; margin:2px; padding:2px 8px; border-radius:99px; color:#174ea6; background:#e8f0fe; font-size:13px; }
+    .small { color:var(--muted); font-size:14px; }
+    .flow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:22px 0; }
+    .flow span { padding:10px 14px; background:#eef4ff; border:1px solid #b9cdfd; border-radius:9px; }
+    .flow b { color:var(--blue); }
+    .cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:20px 0; }
+    .card { border:1px solid var(--line); border-radius:10px; padding:14px 16px; background:#fbfdff; }
+    .card strong { display:block; color:#174ea6; margin-bottom:6px; }
+    .mini { background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:14px 0; }
+    @media (max-width:1000px) { .cards { grid-template-columns:1fr; } }
+    @media (max-width:900px) {
+      nav { position:static; width:auto; max-height:none; }
+      main { margin-left:0; padding:24px 14px 60px; }
+      article { padding:26px 20px; border-radius:12px; }
+      h1 { font-size:29px; }
+      h2 { font-size:23px; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <strong>Notebook 5 导航</strong>
+    <a href="#what">1. 这个 Notebook 在讲什么</a>
+    <a href="#mental-model">2. 先建立直觉</a>
+    <a href="#terms">3. 关键概念</a>
+    <a href="#workflow">4. 整体流程</a>
+    <a href="#setup">5. 设置区</a>
+    <a href="#before">6. 训练前状态</a>
+    <a href="#study">7. 自主学习</a>
+    <a href="#learning-state">8. “学会了”保存在哪里</a>
+    <a href="#tools">9. 修改策略的工具</a>
+    <a href="#after">10. 训练后检查</a>
+    <a href="#followups">11. 可选鲁棒性测试</a>
+    <a href="#interactive">12. 交互式继续训练</a>
+    <a href="#next">13. 和下一章的关系</a>
+    <a href="#pitfalls">14. 常见误解</a>
+    <a href="#summary">15. 一句话总结</a>
+  </nav>
+
+  <main>
+    <article>
+      <h1>05_adaptive_agent_training.ipynb 小白中文讲解</h1>
+      <p class="lead">
+        这个 Notebook 的主题是：让一个 WTI 原油预测 Agent 不只是“每次重新回答问题”，而是像分析师一样把研究结论写进自己的长期策略里。
+      </p>
+
+      <div class="box">
+        <strong>你可以把它想成一次训练课。</strong>
+        Notebook 1-4 主要比较固定模型和固定 Agent 的表现；Notebook 5 开始进入 adaptive agent track，也就是“会积累经验的 Agent”。它会研究 2025 年 WTI 数据，发现趋势外推的弱点，并把发现记录到 <code>adaptive_agent/skills/wti-strategy-trained/</code>。
+      </div>
+
+      <h2 id="what">1. 这个 Notebook 在讲什么</h2>
+      <p>
+        文件名是 <code>05_adaptive_agent_training.ipynb</code>，标题是 <strong>Adaptive Agent: Self-Directed Study</strong>。直译是“自适应 Agent 的自主学习”。
+      </p>
+      <p>
+        它不是普通的模型训练，例如 LightGBM/Prophet 那种“输入数据、拟合参数、得到模型文件”。这里的“训练”更接近人类分析师复盘：Agent 读取历史数据，运行 Python 分析，发现某类预测方法在哪些市场状态下会失效，然后把结论写入自己的策略记忆。
+      </p>
+
+      <table>
+        <tr>
+          <th>普通 stateless Agent</th>
+          <th>Notebook 5 的 adaptive Agent</th>
+        </tr>
+        <tr>
+          <td>每次预测时只使用当前 prompt、工具和上下文。</td>
+          <td>除了当前上下文，还会读取一份可更新的 WTI strategy skill。</td>
+        </tr>
+        <tr>
+          <td>回答完之后通常不会改变自己。</td>
+          <td>可以把稳定的复盘结论写入 <code>skill_state.yaml</code> 和生成的 <code>SKILL.md</code>。</td>
+        </tr>
+        <tr>
+          <td>像“临时请一个分析师回答问题”。</td>
+          <td>像“雇一个分析师，让他做研究并更新自己的工作手册”。</td>
+        </tr>
+      </table>
+
+      <h2 id="mental-model">2. 先建立直觉</h2>
+      <p>
+        假设你在教一个新同事预测 WTI 原油价格。第一天你给他一份初始工作手册：
+      </p>
+      <ul>
+        <li>短期看 momentum / trend。</li>
+        <li>中期看 OPEC+ 会议、库存数据。</li>
+        <li>长期更重视宏观需求和地缘政治。</li>
+      </ul>
+      <p>
+        但是这份手册只是经验规则，还没有经过系统复盘。Notebook 5 就让这个“同事”自己拿 2025 年数据做研究：趋势外推在低波动、正常波动、高波动时表现如何？5、10、21 个 business days 的误差分别怎样？有没有系统性偏差？
+      </p>
+      <div class="flow">
+        <span><b>初始手册</b><br><code>wti-strategy</code></span>
+        <span>→</span>
+        <span><b>自主研究</b><br>下载数据 + 运行代码 + 总结误差</span>
+        <span>→</span>
+        <span><b>学习记录</b><br>observations / hypotheses</span>
+        <span>→</span>
+        <span><b>训练后手册</b><br><code>wti-strategy-trained</code></span>
+      </div>
+
+      <h2 id="terms">3. 关键概念</h2>
+      <table>
+        <tr>
+          <th>词</th>
+          <th>小白解释</th>
+        </tr>
+        <tr>
+          <td><code>adaptive agent</code></td>
+          <td>会保存经验的 Agent。它不是只回答一次问题，而是可以把复盘结论写进长期策略。</td>
+        </tr>
+        <tr>
+          <td><code>strategy skill</code></td>
+          <td>Agent 的“预测工作手册”。这里是 <code>wti-strategy</code> 或 <code>wti-strategy-trained</code>。</td>
+        </tr>
+        <tr>
+          <td><code>skill_state.yaml</code></td>
+          <td>真正保存结构化学习内容的文件，例如 observations、hypotheses、calibration corrections。</td>
+        </tr>
+        <tr>
+          <td><code>SKILL.md</code></td>
+          <td>从 <code>skill_state.yaml</code> 生成出来的 Markdown 说明，给 Agent 读，也给人看。</td>
+        </tr>
+        <tr>
+          <td><code>observation</code></td>
+          <td>观察结果。比如“2025 年高波动时期，趋势外推在 21 天 horizon 误差特别大”。</td>
+        </tr>
+        <tr>
+          <td><code>hypothesis</code></td>
+          <td>待验证假设。比如“高波动时期应该弱化线性趋势外推”。还不是正式规则。</td>
+        </tr>
+        <tr>
+          <td><code>calibration correction</code></td>
+          <td>正式生效的校准修正。只有证据够强的 hypothesis 才能升级成 correction。</td>
+        </tr>
+        <tr>
+          <td><code>RUN_STUDY</code></td>
+          <td>控制是否真的调用 Agent 重新做自主研究。默认是 <code>False</code>，因为 live run 会花 API 和沙盒执行资源。</td>
+        </tr>
+      </table>
+
+      <h2 id="workflow">4. 整体流程</h2>
+      <p>
+        Notebook 5 的代码可以按下面这条线理解：
+      </p>
+      <ol>
+        <li>导入项目代码，并定义 seed strategy 和 trained strategy 两个目录。</li>
+        <li>决定是否把 trained strategy 重置为 seed strategy。</li>
+        <li>构造一个 adaptive agent，让它拥有搜索、代码执行、WTI 分析 skill 和策略修改工具。</li>
+        <li>把一段学习任务 prompt 发给 Agent，让它研究 2025 年 WTI 数据。</li>
+        <li>如果不 live run，就读取已经缓存的 <code>study_response.txt</code>。</li>
+        <li>读取训练后的 <code>skill_state.yaml</code>，展示 Agent 记录了哪些 observations 和 hypotheses。</li>
+        <li>可选：继续跑 follow-up robustness tests，进一步验证 hypothesis。</li>
+        <li>最后提示你可以用 <code>adk web</code> 进入交互式界面继续问它。</li>
+      </ol>
+
+      <h2 id="setup">5. 设置区</h2>
+      <p>
+        开头的 setup cell 做几件事：
+      </p>
+      <ul>
+        <li>把 repo 根目录加入 Python path，这样 notebook 可以 import 本项目代码。</li>
+        <li>加载 <code>.env</code>，读取模型 API key 等环境变量。</li>
+        <li>设置模型：<code>AGENT_MODEL = "gemini-3.5-flash"</code>。</li>
+        <li>设置两个重要开关：<code>RUN_STUDY = False</code> 和 <code>RESEED = False</code>。</li>
+      </ul>
+
+      <div class="box warn">
+        <strong>为什么默认不重新跑？</strong>
+        因为这类 Agent 会调用 LLM、Google Search 和 Python sandbox，成本和时间都比普通 notebook cell 高。项目把训练结果提交在 repo 里，所以你可以先读缓存结果，不需要每次重新训练。
+      </div>
+
+      <h2 id="before">6. 训练前状态</h2>
+      <p>
+        Notebook 有两个策略目录：
+      </p>
+      <table>
+        <tr>
+          <th>目录</th>
+          <th>含义</th>
+        </tr>
+        <tr>
+          <td><code>adaptive_agent/skills/wti-strategy/</code></td>
+          <td>seed strategy，初始策略。里面没有 observations、hypotheses、calibration corrections。</td>
+        </tr>
+        <tr>
+          <td><code>adaptive_agent/skills/wti-strategy-trained/</code></td>
+          <td>trained strategy，训练后的策略。Notebook 5 的学习结果会写到这里。</td>
+        </tr>
+      </table>
+      <p>
+        如果把 <code>RESEED = True</code>，Notebook 会把 trained strategy 删除并复制 seed strategy，相当于“从零重新开始训练”。默认不这样做，避免不小心覆盖已经提交的训练结果。
+      </p>
+
+      <h2 id="study">7. 自主学习</h2>
+      <p>
+        核心 cell 里有一个很长的 <code>_STUDY_PROMPT</code>。它给 Agent 的任务大概是：
+      </p>
+      <ol>
+        <li>用 <code>yfinance</code> 下载 <code>CL=F</code> 的 2025 年 WTI 价格数据。</li>
+        <li>计算 21 日 realized volatility，并按 <code>vol-regime</code> skill 分成 low / normal / elevated / extreme。</li>
+        <li>模拟 trend projection 在 5、10、21 business days horizon 上的预测误差。</li>
+        <li>总结哪些 regime 和 horizon 出错最大，是否有方向性 bias。</li>
+        <li>如果证据足够，就用 mutation tools 更新策略状态。</li>
+      </ol>
+
+      <div class="box">
+        <strong>实际缓存结果的核心发现：</strong>
+        2025 年研究发现，线性 trend projection 在多个 regime 和 horizon 上都输给 simple flat forecast。尤其在 elevated volatility、21 business days horizon，trend MAE 明显更差，并且出现 under-prediction bias。
+      </div>
+
+      <p>
+        这里的重点不是“2025 这一次误差是多少”，而是 Agent 能否把这种 pattern 变成可追踪的学习记录。它最后打开了一个 hypothesis：在 elevated/extreme volatility 下，线性趋势外推可能不如 flat/no-change 预测，尤其是 10bd 和 21bd。
+      </p>
+
+      <h2 id="learning-state">8. “学会了”保存在哪里</h2>
+      <p>
+        Adaptive Agent 的学习不是藏在 LLM 内部参数里，也不是偷偷改变模型权重。它写入 repo 中的策略状态文件：
+      </p>
+      <pre><code>adaptive_agent/skills/wti-strategy-trained/
+├── skill_state.yaml   # 结构化状态，真正的学习记录
+└── SKILL.md           # 从 YAML 生成的人类可读/Agent 可读策略文件</code></pre>
+
+      <p>
+        当前训练后的状态包含：
+      </p>
+      <ul>
+        <li><strong>3 条 observations</strong>：记录 2025 回测中 trend projection 相比 flat forecast 的弱点。</li>
+        <li><strong>1 个 open hypothesis</strong>：<code>hyp-001</code>，关于 elevated/extreme volatility 下应弱化线性趋势外推。</li>
+        <li><strong>0 个 calibration corrections</strong>：还没有正式生效的修正规则，因为证据还没有达到升级门槛。</li>
+      </ul>
+
+      <div class="box good">
+        <strong>这个设计很重要：</strong>
+        Agent 可以记录“我怀疑某条规则更好”，但不会马上把它当成正式规则。正式 correction 需要更多确认，避免一次回测就过度拟合。
+      </div>
+
+      <h2 id="tools">9. 修改策略的工具</h2>
+      <p>
+        <code>adaptive_agent/skill_tools.py</code> 给 Agent 提供了几个非常窄的写入工具。它不能随便改文件，只能通过这些工具改 strategy state。
+      </p>
+      <table>
+        <tr>
+          <th>工具</th>
+          <th>作用</th>
+        </tr>
+        <tr>
+          <td><code>record_observation</code></td>
+          <td>记录一个复盘观察，例如某个 regime 下误差系统性偏大。</td>
+        </tr>
+        <tr>
+          <td><code>open_hypothesis</code></td>
+          <td>把观察提升成“待验证假设”。</td>
+        </tr>
+        <tr>
+          <td><code>record_hypothesis_outcome</code></td>
+          <td>记录 hypothesis 被确认或被反驳。</td>
+        </tr>
+        <tr>
+          <td><code>graduate_hypothesis</code></td>
+          <td>当确认次数达到门槛后，把 hypothesis 升级成正式 calibration correction。</td>
+        </tr>
+        <tr>
+          <td><code>update_approach_narrative</code></td>
+          <td>更新整体策略叙述。这个门槛更高，因为它改变的是 Agent 的大方向。</td>
+        </tr>
+      </table>
+
+      <p>
+        在 <code>build_wti_adaptive_config()</code> 里，Notebook 使用的 confirmation threshold 是 2。意思是：一个 hypothesis 至少要有足够的后续确认，才能从“猜想”升级成“正式校准规则”。
+      </p>
+
+      <h2 id="after">10. 训练后检查</h2>
+      <p>
+        Notebook 的 After 部分会读取 seed 和 trained 两份 <code>skill_state.yaml</code>，然后打印数量对比：
+      </p>
+      <ul>
+        <li>observations 数量有没有增加？</li>
+        <li>hypotheses 数量有没有增加？</li>
+        <li>calibration corrections 有没有出现？</li>
+        <li>approach narrative 有没有被改写？</li>
+      </ul>
+      <p>
+        然后它会打印训练后的 <code>SKILL.md</code>。你看到的不是“模型参数”，而是 Agent 以后做 WTI 预测时会读取的工作手册。
+      </p>
+
+      <h2 id="followups">11. 可选鲁棒性测试</h2>
+      <p>
+        Notebook 后半部分有 <code>RUN_FOLLOWUP = False</code>。这是可选的进一步测试，默认不运行。
+      </p>
+      <div class="cards">
+        <div class="card">
+          <strong>Task A: Cross-period robustness</strong>
+          <p>让 Agent 用 2023-2024 年数据检查已打开的 hypothesis。目的不是只看 2025，避免把单一年份的偶然现象误当成长期规律。</p>
+        </div>
+        <div class="card">
+          <strong>Task B: Scope check and graduation attempt</strong>
+          <p>检查 hypothesis 的适用范围。如果证据够强，尝试把 hypothesis 升级为 calibration correction；如果证据不够，就继续保持 open。</p>
+        </div>
+      </div>
+      <p>
+        当前 repo 里有主 study 的缓存输出 <code>study_response.txt</code>，但没有 follow-up A/B 的缓存文本。也就是说，follow-up 代码是给你继续实验用的，不是当前已完成训练结果的一部分。
+      </p>
+
+      <h2 id="interactive">12. 交互式继续训练</h2>
+      <p>
+        最后一段告诉你可以用 ADK web 打开 Agent 的交互界面：
+      </p>
+      <pre><code>uv run adk web adaptive_agent/</code></pre>
+      <p>
+        如果你想明确使用训练后的 strategy，可以指定环境变量：
+      </p>
+      <pre><code>WTI_STRATEGY_DIR=adaptive_agent/skills/wti-strategy-trained uv run adk web adaptive_agent/</code></pre>
+      <p>
+        在 Windows PowerShell 里通常写成：
+      </p>
+      <pre><code>$env:WTI_STRATEGY_DIR = "adaptive_agent/skills/wti-strategy-trained"
+uv run adk web adaptive_agent/</code></pre>
+
+      <div class="box warn">
+        <strong>小提醒：</strong>
+        交互式运行会真的调用模型和工具。它可能产生新的策略变更，所以在改动前最好确认你是否想保留这些训练痕迹。
+      </div>
+
+      <h2 id="next">13. 和下一章的关系</h2>
+      <p>
+        Notebook 5 是“学习阶段”，Notebook 6 是“考试阶段”。
+      </p>
+      <table>
+        <tr>
+          <th>Notebook</th>
+          <th>角色</th>
+          <th>关键点</th>
+        </tr>
+        <tr>
+          <td><code>04_systematic_backtest_eval.ipynb</code></td>
+          <td>固定模型和 stateless Agent 的系统回测</td>
+          <td>建立 baseline 和 scoreboard。</td>
+        </tr>
+        <tr>
+          <td><code>05_adaptive_agent_training.ipynb</code></td>
+          <td>让 adaptive Agent 做自我研究</td>
+          <td>写入 trained strategy，但不在这里证明最终效果。</td>
+        </tr>
+        <tr>
+          <td><code>06_protected_eval.ipynb</code></td>
+          <td>冻结 before/after 策略进行保护集评估</td>
+          <td>检查训练后的策略是否真的提高预测表现。</td>
+        </tr>
+      </table>
+      <p>
+        为什么要分开？因为如果 Agent 一边看考试题一边改策略，就不公平。Notebook 5 先训练，Notebook 6 再冻结后评估，这样更像真实实验。
+      </p>
+
+      <h2 id="pitfalls">14. 常见误解</h2>
+      <div class="mini">
+        <strong>误解 1：Adaptive Agent 等于微调 LLM。</strong>
+        <p>不是。这里没有改变 Gemini/OpenAI 模型权重。学习内容是写进项目文件里的 strategy state。</p>
+      </div>
+      <div class="mini">
+        <strong>误解 2：有 hypothesis 就代表预测规则已经生效。</strong>
+        <p>不是。hypothesis 只是候选规则。只有 graduate 成 calibration correction 后，才是正式修正。</p>
+      </div>
+      <div class="mini">
+        <strong>误解 3：RUN_STUDY=False 表示 notebook 没用。</strong>
+        <p>不是。默认读取缓存结果是为了可复现和省成本。你仍然可以看到训练后的策略状态。</p>
+      </div>
+      <div class="mini">
+        <strong>误解 4：可以手动改 <code>SKILL.md</code>。</strong>
+        <p>不建议。<code>SKILL.md</code> 是从 <code>skill_state.yaml</code> 生成的，策略变更应通过 mutation tools 或 state 管理代码完成。</p>
+      </div>
+
+      <h2 id="summary">15. 一句话总结</h2>
+      <p>
+        Notebook 5 展示的是一个可审计的学习循环：Agent 先用 2025 年 WTI 历史数据做自我研究，再把发现保存成 observations 和 hypotheses，形成 <code>wti-strategy-trained</code>，最后交给 Notebook 6 做冻结评估。
+      </p>
+      <p class="small">
+        读完这章，你最该记住的是：这里的“训练”不是神秘的模型参数更新，而是把分析师的复盘结论结构化地写进预测工作手册。
+      </p>
+    </article>
+  </main>
+</body>
+</html>

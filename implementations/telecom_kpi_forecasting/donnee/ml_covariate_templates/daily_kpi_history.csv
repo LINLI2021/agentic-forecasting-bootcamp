@@ -1,0 +1,1 @@
+change_id,siteid,sector,kpi,timestamp_day,kpi_value,t0,relative_day_to_t0,is_pre_change,is_post_change,day_of_week,is_weekend,kpi_lag_1d,kpi_lag_2d,kpi_lag_3d,kpi_lag_7d,kpi_rolling_mean_3d,kpi_rolling_mean_7d,kpi_rolling_std_7d,kpi_rolling_min_7d,kpi_rolling_max_7d,target_kpi_value_t_plus_1d,target_kpi_value_t_plus_3d,target_kpi_value_t_plus_7d

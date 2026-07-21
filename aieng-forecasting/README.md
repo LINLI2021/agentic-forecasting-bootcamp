@@ -8,10 +8,12 @@ This package provides the stable infrastructure used across all reference implem
 - Forecasting task and prediction payload models.
 - Backtesting, evaluation, scoring, and artifact helpers.
 - Reusable reference predictors under `aieng.forecasting.methods`.
+- Notebook-friendly helper plots, including recent-origin continuous forecast
+  trajectory fans under `aieng.forecasting.helpers`.
 - Langfuse / OpenTelemetry tracing bootstrap in `aieng.forecasting.langfuse_tracing`.
 
-Current data adapters cover StatCan tables, FRED series, and daily yfinance
-market series.
+Current data adapters cover StatCan tables, FRED series, local KPI CSV files,
+and daily yfinance market series.
 
 ## Install
 

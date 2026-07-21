@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>99_starter_agent.ipynb 小白中文讲解</title>
+  <style>
+    :root {
+      --ink:#18212f;
+      --muted:#5b6676;
+      --blue:#155eef;
+      --pale:#eef4ff;
+      --line:#d8e0ea;
+      --green:#087a55;
+      --amber:#9a6700;
+      --red:#b42318;
+      --panel:#ffffff;
+      --code:#eef1f5;
+    }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body {
+      margin:0;
+      color:var(--ink);
+      background:#f6f8fb;
+      font:16px/1.72 system-ui,-apple-system,"Segoe UI","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    }
+    nav {
+      position:fixed;
+      inset:0 auto 0 0;
+      width:306px;
+      overflow:auto;
+      padding:24px 18px;
+      background:#111827;
+      color:#dbe4f0;
+    }
+    nav strong { display:block; color:white; font-size:18px; margin-bottom:14px; }
+    nav a {
+      display:block;
+      color:#cbd5e1;
+      text-decoration:none;
+      padding:5px 8px;
+      border-radius:6px;
+      font-size:14px;
+    }
+    nav a:hover { color:white; background:#25324a; }
+    main { max-width:1180px; margin-left:306px; padding:42px 48px 90px; }
+    article {
+      background:var(--panel);
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:38px 46px;
+      box-shadow:0 8px 24px #1018280b;
+    }
+    h1 { font-size:36px; line-height:1.25; margin:0 0 10px; }
+    h2 { margin-top:54px; padding-top:8px; border-top:2px solid #e8edf4; font-size:27px; }
+    h3 { margin-top:30px; font-size:21px; }
+    p, li { max-width:90ch; }
+    code { background:var(--code); padding:.12em .35em; border-radius:4px; font-size:.92em; overflow-wrap:anywhere; }
+    pre { background:#111827; color:#e5e7eb; border-radius:10px; padding:16px; overflow:auto; }
+    table { width:100%; border-collapse:collapse; margin:16px 0 26px; font-size:15px; }
+    th, td { border:1px solid var(--line); padding:10px 12px; text-align:left; vertical-align:top; }
+    th { background:#eef3f8; }
+    .lead { color:var(--muted); font-size:19px; }
+    .box { margin:18px 0; padding:16px 19px; border-left:5px solid var(--blue); background:var(--pale); border-radius:8px; }
+    .good { border-color:var(--green); background:#ecfdf3; }
+    .warn { border-color:#f0a000; background:#fff8e6; }
+    .danger { border-color:var(--red); background:#fff1f0; }
+    .small { color:var(--muted); font-size:14px; }
+    .flow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:22px 0; }
+    .flow span { padding:10px 14px; background:#eef4ff; border:1px solid #b9cdfd; border-radius:9px; }
+    .flow b { color:var(--blue); }
+    .cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:20px 0; }
+    .card { border:1px solid var(--line); border-radius:10px; padding:14px 16px; background:#fbfdff; }
+    .card strong { display:block; color:#174ea6; margin-bottom:6px; }
+    .mini { background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:14px 0; }
+    @media (max-width:1000px) { .cards { grid-template-columns:1fr; } }
+    @media (max-width:900px) {
+      nav { position:static; width:auto; max-height:none; }
+      main { margin-left:0; padding:24px 14px 60px; }
+      article { padding:26px 20px; border-radius:12px; }
+      h1 { font-size:29px; }
+      h2 { font-size:23px; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <strong>Starter Agent 导航</strong>
+    <a href="#what">1. 这个 Notebook 在讲什么</a>
+    <a href="#position">2. 它和 01-06 的关系</a>
+    <a href="#terms">3. 关键概念</a>
+    <a href="#workflow">4. 整体流程</a>
+    <a href="#setup">5. Setup 和 RUN_AGENT</a>
+    <a href="#config">6. Meet Your Agent</a>
+    <a href="#skills">7. 三个 Starter Skills</a>
+    <a href="#track2">8. Track 2: 直接聊天</a>
+    <a href="#track1">9. Track 1: 评分预测</a>
+    <a href="#code">10. starter_agent/agent.py</a>
+    <a href="#make">11. Make It Yours</a>
+    <a href="#adk">12. ADK Web 入口</a>
+    <a href="#pitfalls">13. 常见误解</a>
+    <a href="#summary">14. 一句话总结</a>
+  </nav>
+
+  <main>
+    <article>
+      <h1>99_starter_agent.ipynb 小白中文讲解</h1>
+      <p class="lead">
+        这个 Notebook 是给你动手改 Agent 用的起点。它不是主线课程的一章，而是一份干净、可编辑、可扩展的 WTI starter agent 模板。
+      </p>
+
+      <div class="box">
+        <strong>最简单的理解：</strong>
+        前面的 notebook 更多是在展示项目已经搭好的 forecasting 方法；<code>99_starter_agent.ipynb</code> 是把常用积木放到你手里，让你开关 search、code execution、skills，然后改成自己的 Agent。
+      </div>
+
+      <h2 id="what">1. 这个 Notebook 在讲什么</h2>
+      <p>
+        标题是 <strong>Your Starter Agent</strong>。它提供一个最小但可成长的 WTI crude oil Agent。它有三个主要能力：
+      </p>
+      <ul>
+        <li><strong>optional news search</strong>：可选新闻搜索，带 cutoff date，避免看未来信息。</li>
+        <li><strong>optional code execution</strong>：可选 Python sandbox，打开后 Agent 可以算一些诊断指标。</li>
+        <li><strong>lightweight skills</strong>：短小的工具使用说明，教 Agent 什么时候搜索、什么时候写代码、如何输出概率预测。</li>
+      </ul>
+      <p>
+        Notebook 做两件事：第一，让你和 Agent 直接聊天；第二，让 Agent 做一次真实 forecast，并和已知结果做简单对比。
+      </p>
+
+      <h2 id="position">2. 它和 01-06 的关系</h2>
+      <p>
+        这个文件名以 <code>99</code> 开头，意思是“额外练习/起步模板”，不是 01-06 主线课程的一部分。
+      </p>
+      <table>
+        <tr>
+          <th>文件</th>
+          <th>角色</th>
+        </tr>
+        <tr>
+          <td><code>01-04</code></td>
+          <td>展示从统计模型到 stateless agent 的能力阶梯和系统评估。</td>
+        </tr>
+        <tr>
+          <td><code>05-06</code></td>
+          <td>展示 adaptive agent 如何学习 strategy，再用 protected eval 考试。</td>
+        </tr>
+        <tr>
+          <td><code>99_starter_agent.ipynb</code></td>
+          <td>给你一个可以自己改的 Agent 模板，不强制接入主线评估。</td>
+        </tr>
+      </table>
+
+      <h2 id="terms">3. 关键概念</h2>
+      <table>
+        <tr>
+          <th>词</th>
+          <th>小白解释</th>
+        </tr>
+        <tr>
+          <td><code>AgentConfig</code></td>
+          <td>Agent 的配置单：模型、system instruction、搜索、代码执行、skills 都在这里决定。</td>
+        </tr>
+        <tr>
+          <td><code>RUN_AGENT</code></td>
+          <td>是否真的调用模型。默认 <code>False</code>，所以直接 Run All 不会花 token。</td>
+        </tr>
+        <tr>
+          <td><code>enable_search</code></td>
+          <td>是否打开 cutoff-aware Google Search。默认 <code>True</code>。</td>
+        </tr>
+        <tr>
+          <td><code>enable_code_exec</code></td>
+          <td>是否打开 E2B Python sandbox。默认 <code>False</code>，因为更慢且需要 <code>E2B_API_KEY</code>。</td>
+        </tr>
+        <tr>
+          <td><code>Track 2</code></td>
+          <td>开放式分析或聊天，不按固定 forecast schema 评分。</td>
+        </tr>
+        <tr>
+          <td><code>Track 1</code></td>
+          <td>结构化预测任务，会返回标准 <code>Prediction</code> 对象，可以评分。</td>
+        </tr>
+        <tr>
+          <td><code>Skill</code></td>
+          <td>给 Agent 读的操作手册，不是模型权重。starter skills 很短，故意方便你修改。</td>
+        </tr>
+      </table>
+
+      <h2 id="workflow">4. 整体流程</h2>
+      <div class="flow">
+        <span><b>Setup</b><br>加载 .env 和模型名</span>
+        <span>-></span>
+        <span><b>Build Config</b><br>开关 search/code</span>
+        <span>-></span>
+        <span><b>Inspect Agent</b><br>看 instruction 和 skills</span>
+        <span>-></span>
+        <span><b>Track 2</b><br>直接问一个市场问题</span>
+        <span>-></span>
+        <span><b>Track 1</b><br>做一次可评分 forecast</span>
+        <span>-></span>
+        <span><b>Customize</b><br>改 persona、skills、工具</span>
+      </div>
+
+      <h2 id="setup">5. Setup 和 RUN_AGENT</h2>
+      <p>
+        第一段代码加载环境变量和模型设置：
+      </p>
+      <pre><code>ROOT = Path.cwd().resolve().parents[1]
+load_dotenv(ROOT / ".env")
+
+AGENT_MODEL = "gemini-3.1-flash-lite-preview"
+RUN_AGENT = False</code></pre>
+      <p>
+        这里有两个重点：
+      </p>
+      <ul>
+        <li><code>AGENT_MODEL</code> 默认用 lite model，也就是较轻、较便宜、较快的模型。</li>
+        <li><code>RUN_AGENT = False</code> 是安全开关。这样你第一次 Run All 不会真的调用模型。</li>
+      </ul>
+      <div class="box warn">
+        <strong>什么时候改成 True？</strong>
+        当你确认 repo-root <code>.env</code> 里有需要的 proxy credentials，并且你愿意花一次 live agent call 的成本时，再把 <code>RUN_AGENT</code> 改成 <code>True</code>。
+      </div>
+
+      <h2 id="config">6. Meet Your Agent</h2>
+      <p>
+        Notebook 调用：
+      </p>
+      <pre><code>config = build_starter_agent_config(
+    model=AGENT_MODEL,
+    enable_search=True,
+    enable_code_exec=False,
+)</code></pre>
+      <p>
+        这会创建一个 <code>wti_starter_agent</code>。默认输出显示：
+      </p>
+      <ul>
+        <li><code>Search enabled: True</code></li>
+        <li><code>Code-exec enabled: False</code></li>
+        <li><code>Skills loaded: ['forecasting', 'research-playbook']</code></li>
+      </ul>
+      <p>
+        也就是说：它默认会搜索新闻，但不会写代码。这样更轻、更安全，适合 starter notebook。
+      </p>
+
+      <h2 id="skills">7. 三个 Starter Skills</h2>
+      <p>
+        <code>starter_agent/skills/</code> 里有三个 skill。它们都是给 Agent 读的操作手册。
+      </p>
+      <table>
+        <tr>
+          <th>Skill</th>
+          <th>什么时候加载</th>
+          <th>作用</th>
+        </tr>
+        <tr>
+          <td><code>forecasting</code></td>
+          <td>永远挂载，但只在结构化 forecast task 时使用。</td>
+          <td>说明输出 schema、quantile 规则、point forecast 必须等于 0.50 quantile。</td>
+        </tr>
+        <tr>
+          <td><code>research-playbook</code></td>
+          <td><code>enable_search=True</code> 时加载。</td>
+          <td>教 Agent 如何做 cutoff-aware search：一个 query 一个主题，先搜索再预测，不看 <code>as_of</code> 之后的信息。</td>
+        </tr>
+        <tr>
+          <td><code>code-analysis-playbook</code></td>
+          <td><code>enable_code_exec=True</code> 时加载。</td>
+          <td>教 Agent 如何解析 payload 里的 CSV 字符串，计算趋势、波动率、sanity check。</td>
+        </tr>
+      </table>
+      <div class="box good">
+        <strong>为什么 skills 很短？</strong>
+        因为这是 starter agent。它们不是最终答案，而是让你容易改：加更好的 search query、加自己的诊断代码、加领域规则。
+      </div>
+
+      <h2 id="track2">8. Track 2: 直接聊天</h2>
+      <p>
+        Notebook 的 Track 2 cell 使用：
+      </p>
+      <pre><code>chat_agent = build_adk_agent(config)
+runner = AdkTextRunner(chat_agent, config=AdkTextRunnerConfig(app_name="wti_starter_chat"))
+reply = await runner.run_text_async(QUESTION)</code></pre>
+      <p>
+        这不是评分预测，而是直接问 Agent 一个市场问题。默认问题是：
+      </p>
+      <pre><code>What are the two or three forces most likely to move WTI crude over the next month?</code></pre>
+      <p>
+        因为 <code>enable_search=True</code>，Agent 可以先搜索，再给开放式回答。这个模式适合练习提问、场景分析、市场总结。
+      </p>
+
+      <h2 id="track1">9. Track 1: 评分预测</h2>
+      <p>
+        Track 1 cell 把同一个 config 包装成 Predictor：
+      </p>
+      <pre><code>preds = build_starter_agent_predictor(config).predict(task, ctx)</code></pre>
+      <p>
+        它做的事情是：
+      </p>
+      <ol>
+        <li>加载 WTI 数据。</li>
+        <li>找一个最近但已经有真实结果的 <code>AS_OF</code>。</li>
+        <li>让 Agent 预测 5、10、21 business days 后的 WTI price。</li>
+        <li>取真实价格，看是否落在 Agent 的 80% prediction interval 里。</li>
+      </ol>
+      <p>
+        Notebook 自己也提醒：一个 origin 不能证明 Agent 是否 calibrated。真正系统评估要看 Notebook 4 那种 backtest。
+      </p>
+
+      <h2 id="code">10. starter_agent/agent.py</h2>
+      <p>
+        这个 Python 文件是 starter agent 的核心。最值得理解的函数是：
+      </p>
+      <table>
+        <tr>
+          <th>函数/类</th>
+          <th>作用</th>
+        </tr>
+        <tr>
+          <td><code>_build_starter_instruction()</code></td>
+          <td>定义 Agent persona。你可以改这里，让 Agent 更保守、更激进、更关注 OPEC+ 或地缘政治。</td>
+        </tr>
+        <tr>
+          <td><code>build_starter_agent_config()</code></td>
+          <td>根据 <code>enable_search</code> 和 <code>enable_code_exec</code> 拼出 <code>AgentConfig</code>。</td>
+        </tr>
+        <tr>
+          <td><code>_StarterForecastPromptBuilder</code></td>
+          <td>在 forecast task payload 里加入 output schema 和提交指令。</td>
+        </tr>
+        <tr>
+          <td><code>build_starter_agent_predictor()</code></td>
+          <td>把 config 包装成可以调用 <code>predict(task, ctx)</code> 的 <code>AgentPredictor</code>。</td>
+        </tr>
+        <tr>
+          <td><code>__getattr__("root_agent")</code></td>
+          <td>让 <code>adk web</code> 可以懒加载一个 schema-free starter agent。</td>
+        </tr>
+      </table>
+
+      <h2 id="make">11. Make It Yours</h2>
+      <p>
+        Notebook 最后一节给了几个非常实际的改法：
+      </p>
+      <div class="cards">
+        <div class="card">
+          <strong>打开 code execution</strong>
+          <p>把 <code>enable_code_exec=True</code>。Agent 会加载 <code>code-analysis-playbook</code>，可以自己计算趋势和波动率。</p>
+        </div>
+        <div class="card">
+          <strong>改 Agent 性格</strong>
+          <p>编辑 <code>starter_agent/agent.py</code> 里的 <code>_build_starter_instruction()</code>。</p>
+        </div>
+        <div class="card">
+          <strong>强化 skills</strong>
+          <p>给 <code>research-playbook</code> 增加高质量搜索方式，或给 <code>code-analysis-playbook</code> 增加诊断模式。</p>
+        </div>
+        <div class="card">
+          <strong>加 ForecastTool</strong>
+          <p>参考 <code>analyst_agent.build_wti_tool_config</code>，给 Agent 一个传统统计模型 anchor。</p>
+        </div>
+      </div>
+      <p>
+        这些改法都很适合小步实验：改一处，重新跑 Meet Your Agent，看 config 和 loaded skills 有没有按预期变化。
+      </p>
+
+      <h2 id="adk">12. ADK Web 入口</h2>
+      <p>
+        <code>starter_agent/agent.py</code> 里有：
+      </p>
+      <pre><code>def __getattr__(name: str) -> Any:
+    if name == "root_agent":
+        return build_adk_agent(build_starter_agent_config())</code></pre>
+      <p>
+        这表示当 ADK web 需要 <code>root_agent</code> 时，模块会临时创建一个默认 starter agent。你可以在 use-case 目录下尝试：
+      </p>
+      <pre><code>uv run adk web starter_agent/</code></pre>
+      <p>
+        这适合做 schema-free interactive exploration，也就是像聊天一样问它问题。
+      </p>
+
+      <h2 id="pitfalls">13. 常见误解</h2>
+      <div class="mini">
+        <strong>误解 1：99 notebook 是必须按顺序跑的课程章节。</strong>
+        <p>不是。它是 build-your-own 模板，不属于 01-06 主线。</p>
+      </div>
+      <div class="mini">
+        <strong>误解 2：RUN_AGENT=False 表示 notebook 没作用。</strong>
+        <p>不是。默认 False 是为了安全省钱。你仍然可以查看 config、instruction 和 loaded skills。</p>
+      </div>
+      <div class="mini">
+        <strong>误解 3：打开 code execution 就一定更好。</strong>
+        <p>不一定。它更强但更慢，也需要更好的 code-analysis skill 和 E2B 配置。</p>
+      </div>
+      <div class="mini">
+        <strong>误解 4：一次预测结果好就说明 Agent calibrated。</strong>
+        <p>不是。一次只能帮助你理解运行方式；calibration 要靠多个 origins 的 backtest。</p>
+      </div>
+
+      <h2 id="summary">14. 一句话总结</h2>
+      <p>
+        <code>99_starter_agent.ipynb</code> 是一个可编辑的 WTI Agent 起步模板：你可以打开/关闭 search 和 code execution，修改 skills 和 persona，先聊天探索，再做一次结构化 forecast，最后逐步把它变成自己的 forecasting agent。
+      </p>
+      <p class="small">
+        读完这章，你最该记住的是：这个 notebook 的目标不是展示最好成绩，而是给你一个安全、清楚、可修改的起点。
+      </p>
+    </article>
+  </main>
+</body>
+</html>

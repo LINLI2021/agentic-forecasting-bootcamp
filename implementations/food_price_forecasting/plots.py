@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 from aieng.forecasting.data.service import DataService
 from aieng.forecasting.evaluation.backtest import BacktestResult
+from aieng.forecasting.helpers import plot_recent_forecast_trajectories
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.patches import Patch
@@ -93,79 +94,21 @@ def plot_trajectory_fan(
     (Figure, list[Axes])
         The created figure and its axes list.
     """
-    predictor_ids = list(results_by_predictor.keys())
-    color_map = _resolve_colors(predictor_ids, colors)
-    label_map = _resolve_labels(predictor_ids, labels)
-
-    sample_result = next(iter(results_by_predictor.values()))[task_id]
-    origins = sorted({p.as_of for p in sample_result.predictions})
-    recent_origins = origins[-n_recent:]
-
-    fig, axes_obj = plt.subplots(len(recent_origins), 1, figsize=(13, 3.8 * len(recent_origins)), sharex=False)
-    axes: list[Axes] = [axes_obj] if len(recent_origins) == 1 else list(axes_obj)
-
-    as_of = pd.Timestamp.utcnow().tz_localize(None).to_pydatetime()
-    actual_df = data_service.get_series(category_id, as_of=as_of)
-    actual_df["timestamp"] = pd.to_datetime(actual_df["timestamp"])
-
-    for ax, origin in zip(axes, recent_origins):
-        origin_ts = pd.Timestamp(origin)
-        hist_start = origin_ts - pd.DateOffset(months=24)
-        hist = actual_df[(actual_df["timestamp"] >= hist_start) & (actual_df["timestamp"] <= origin_ts)]
-        ax.plot(hist["timestamp"], hist["value"], color="k", linewidth=1.8, label="Observed", zorder=5)
-
-        max_horizon = 0
-        for result in (r[task_id] for r in results_by_predictor.values()):
-            for p in result.predictions:
-                if p.as_of == origin:
-                    fd = pd.Timestamp(p.forecast_date)
-                    max_horizon = max(max_horizon, (fd.year - origin_ts.year) * 12 + (fd.month - origin_ts.month))
-
-        traj_end = origin_ts + pd.DateOffset(months=max_horizon + 1)
-        fut_actual = actual_df[(actual_df["timestamp"] > origin_ts) & (actual_df["timestamp"] <= traj_end)]
-        ax.plot(
-            fut_actual["timestamp"],
-            fut_actual["value"],
-            color="k",
-            linewidth=1.8,
-            linestyle="--",
-            alpha=0.6,
-            zorder=4,
-        )
-
-        for pid, task_results in results_by_predictor.items():
-            result = task_results[task_id]
-            color = color_map[pid]
-            preds = sorted(
-                (p for p in result.predictions if p.as_of == origin),
-                key=lambda p: p.forecast_date,
-            )
-            if not preds:
-                continue
-            dates = np.array([pd.Timestamp(p.forecast_date) for p in preds])
-            medians = np.array([p.payload.point_forecast for p in preds], dtype=float)
-            q05 = np.array([p.payload.quantiles[0.05] for p in preds], dtype=float)
-            q25 = np.array([p.payload.quantiles[0.20] for p in preds], dtype=float)
-            q75 = np.array([p.payload.quantiles[0.80] for p in preds], dtype=float)
-            q95 = np.array([p.payload.quantiles[0.95] for p in preds], dtype=float)
-            ax.fill_between(dates, q05, q95, alpha=0.12, color=color)
-            ax.fill_between(dates, q25, q75, alpha=0.22, color=color)
-            ax.plot(dates, medians, color=color, linewidth=1.6, label=label_map[pid])
-
-        ax.axvline(origin_ts, color="navy", linewidth=1.2, linestyle=":", alpha=0.7)
-        ax.set_title(f"Origin: {origin_ts.date()}  (-> forecast Y+1 = {origin_ts.year + 1})", fontsize=10)
-        ax.set_ylabel("CPI (2002=100)", fontsize=9)
-        ax.grid(axis="y", alpha=0.3)
-        ax.legend(fontsize=8, loc="upper left")
-
     label = CATEGORY_LABELS.get(category_id, category_id)
-    fig.suptitle(
-        f"{label} ({category_id}) — forecast trajectories, {len(recent_origins)} most recent origins",
-        fontsize=11,
-        y=1.01,
+    return plot_recent_forecast_trajectories(
+        results_by_predictor,
+        task_id=task_id,
+        series_id=category_id,
+        data_service=data_service,
+        n_recent=n_recent,
+        history_months=24,
+        title=f"{label} ({category_id}) - forecast trajectories, {n_recent} most recent origins",
+        series_label=label,
+        y_label="CPI (2002=100)",
+        colors=colors,
+        labels=labels,
+        forecast_year_label="forecast Y+1",
     )
-    fig.tight_layout()
-    return fig, axes
 
 
 # ---------------------------------------------------------------------------

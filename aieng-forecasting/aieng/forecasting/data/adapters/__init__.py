@@ -2,8 +2,9 @@
 
 from aieng.forecasting.data.adapters.base import BaseAdapter
 from aieng.forecasting.data.adapters.fred import FREDAdapter
+from aieng.forecasting.data.adapters.kpi import KPIAdapter
 from aieng.forecasting.data.adapters.statcan import StatCanAdapter
 from aieng.forecasting.data.adapters.yfinance import YFinanceDailyAdapter
 
 
-__all__ = ["BaseAdapter", "FREDAdapter", "StatCanAdapter", "YFinanceDailyAdapter"]
+__all__ = ["BaseAdapter", "FREDAdapter", "KPIAdapter", "StatCanAdapter", "YFinanceDailyAdapter"]

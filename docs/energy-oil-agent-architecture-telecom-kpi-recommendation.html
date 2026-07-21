@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Energy/Oil Agent Architectures and Telecom KPI Recommendation</title>
+  <style>
+    :root {
+      --text: #1f2933;
+      --muted: #596879;
+      --line: #d8e0e8;
+      --nav: #f6f9fb;
+      --soft: #e8f4f2;
+      --accent: #0f766e;
+      --good: #166534;
+      --good-soft: #edf7ed;
+      --warn: #8a5a00;
+      --warn-soft: #fff6df;
+      --bad: #9f1239;
+      --bad-soft: #fff1f2;
+      --code-bg: #111827;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: "Segoe UI", Arial, sans-serif;
+      line-height: 1.58;
+      background: #fff;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    nav {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: auto;
+      padding: 24px 20px;
+      border-right: 1px solid var(--line);
+      background: var(--nav);
+    }
+
+    nav h2 {
+      margin: 0 0 18px;
+      color: var(--accent);
+      font-size: 16px;
+      letter-spacing: 0;
+    }
+
+    nav a {
+      display: block;
+      padding: 7px 0;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 14px;
+      border-bottom: 1px solid transparent;
+    }
+
+    nav a:hover {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    main {
+      max-width: 1120px;
+      padding: 36px 44px 72px;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: 34px;
+      line-height: 1.12;
+      letter-spacing: 0;
+    }
+
+    h2 {
+      margin: 42px 0 14px;
+      padding-top: 6px;
+      font-size: 24px;
+      letter-spacing: 0;
+    }
+
+    h3 {
+      margin: 26px 0 8px;
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    p {
+      margin: 10px 0;
+    }
+
+    ul,
+    ol {
+      padding-left: 22px;
+    }
+
+    li {
+      margin: 6px 0;
+    }
+
+    .lede {
+      max-width: 920px;
+      color: var(--muted);
+      font-size: 17px;
+    }
+
+    .callout {
+      margin: 18px 0;
+      padding: 14px 16px;
+      border-left: 4px solid var(--accent);
+      background: var(--soft);
+    }
+
+    .callout.good {
+      border-color: var(--good);
+      background: var(--good-soft);
+    }
+
+    .callout.warn {
+      border-color: var(--warn);
+      background: var(--warn-soft);
+    }
+
+    .callout.bad {
+      border-color: var(--bad);
+      background: var(--bad-soft);
+    }
+
+    table {
+      width: 100%;
+      margin: 16px 0 24px;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th,
+    td {
+      vertical-align: top;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+    }
+
+    th {
+      background: #eef4f7;
+      text-align: left;
+    }
+
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.95em;
+      color: #0b4f4a;
+    }
+
+    pre {
+      overflow: auto;
+      margin: 16px 0 22px;
+      padding: 16px;
+      border-radius: 8px;
+      background: var(--code-bg);
+      color: #e5e7eb;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    pre code {
+      color: inherit;
+    }
+
+    .tag {
+      display: inline-block;
+      margin: 2px 4px 2px 0;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #eef4f7;
+      color: #244152;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .small {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    a {
+      color: var(--accent);
+    }
+
+    @media (max-width: 860px) {
+      .layout {
+        display: block;
+      }
+
+      nav {
+        position: relative;
+        height: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      main {
+        padding: 28px 20px 56px;
+      }
+
+      h1 {
+        font-size: 28px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <nav aria-label="Table of contents">
+      <h2>Contents</h2>
+      <a href="#summary">1. Recommendation</a>
+      <a href="#energy-architectures">2. Energy/Oil Architectures</a>
+      <a href="#agent-tool-flow">3. Agent Tool Flow</a>
+      <a href="#telecom-target">4. Telecom Forecast Contract</a>
+      <a href="#recommended-architecture">5. Recommended Architecture</a>
+      <a href="#data-design">6. Data and Feature Design</a>
+      <a href="#agent-design">7. Telecom Agent Design</a>
+      <a href="#evaluation">8. Evaluation Plan</a>
+      <a href="#implementation-plan">9. Implementation Plan</a>
+      <a href="#source-map">10. Source Map</a>
+    </nav>
+
+    <main>
+      <h1>Energy/Oil Agent Architectures and Telecom KPI Recommendation</h1>
+      <p class="lede">
+        This note analyzes the agent architectures used in
+        <code>implementations/energy_oil_forecasting/</code> and recommends a
+        reuse-first architecture for telecom KPI forecasting with LightGBM,
+        historical KPI data, many structured covariates, and contextual text
+        such as alarms, change descriptions, and engineering notes.
+      </p>
+
+      <section id="summary">
+        <h2>1. Recommendation</h2>
+        <div class="callout good">
+          <strong>Recommended architecture:</strong> use LightGBM as the
+          primary numeric forecaster and use the agent as a controlled
+          orchestration, context-reading, and explanation layer around it. The
+          agent should call a deterministic forecast tool, read cutoff-safe text
+          context, and output a structured forecast with rationale and risk
+          notes. It should not directly invent KPI values from raw text.
+        </div>
+
+        <p>
+          The best reference mix is:
+        </p>
+        <ul>
+          <li><strong>S&amp;P 500 pattern:</strong> closest structured-data pattern for continuous targets plus leak-safe covariates.</li>
+          <li><strong>Energy/Oil ForecastTool pattern:</strong> best agent pattern for exposing a numeric forecasting model through a fixed function tool.</li>
+          <li><strong>Energy/Oil news and code-agent pattern:</strong> useful later for richer investigation, but too flexible for the first production-style KPI forecaster.</li>
+          <li><strong>BoC/Food document pattern:</strong> useful for cutoff-aware retrieval of change notes, alarm summaries, and engineering documents.</li>
+          <li><strong>Energy/Oil adaptive agent:</strong> promising only after you have enough scored telecom forecast history to justify learning from prior errors.</li>
+        </ul>
+      </section>
+
+      <section id="energy-architectures">
+        <h2>2. Energy/Oil Architectures</h2>
+        <p>
+          The energy/oil implementation is not one agent. It is a ladder of
+          agent capabilities. That ladder is useful because telecom can borrow
+          different pieces at different maturity levels.
+        </p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Architecture</th>
+              <th>Where it lives</th>
+              <th>How it works</th>
+              <th>Telecom reuse value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Basic WTI analyst</strong></td>
+              <td><code>build_wti_basic_config()</code></td>
+              <td>The LLM receives compressed WTI price history and emits the required forecast JSON. No external tools.</td>
+              <td>Useful as a minimal starter agent, but weak for telecom because your value is in covariates and operational context.</td>
+            </tr>
+            <tr>
+              <td><strong>News-grounded analyst</strong></td>
+              <td><code>build_wti_news_config()</code></td>
+              <td>Adds <code>search_web</code> with an <code>as_of</code> cutoff. The agent uses market news before finalizing a forecast.</td>
+              <td>Map this to cutoff-safe retrieval over alarms, change tickets, incident notes, and engineering text.</td>
+            </tr>
+            <tr>
+              <td><strong>Code-executing analyst</strong></td>
+              <td><code>build_wti_code_exec_config()</code></td>
+              <td>Adds sandboxed code execution and skills for statistical analysis and trend projection.</td>
+              <td>Powerful for exploratory analysis, but too open-ended as the first KPI production path. Consider it for diagnostics, not official forecasts.</td>
+            </tr>
+            <tr>
+              <td><strong>Forecast-tool analyst</strong></td>
+              <td><code>build_wti_tool_config()</code></td>
+              <td>Attaches <code>ForecastTool</code>, which exposes <code>run_forecast()</code>. In WTI, the tool runs AutoARIMA and returns structured JSON.</td>
+              <td>Best pattern for telecom: replace AutoARIMA with a trained LightGBM forecast service and keep the interface fixed and auditable.</td>
+            </tr>
+            <tr>
+              <td><strong>One agent, three tasks</strong></td>
+              <td><code>tasks.py</code></td>
+              <td>One agent identity is reused with different prompt builders and output schemas for trajectory, binary shock, and scenario outputs.</td>
+              <td>Useful if telecom has several tasks: KPI trajectory, degradation probability, and scenario/risk summary.</td>
+            </tr>
+            <tr>
+              <td><strong>Adaptive WTI analyst</strong></td>
+              <td><code>adaptive_agent/agent.py</code></td>
+              <td>A persistent agent reads and mutates a strategy skill after study, resolutions, and self-review.</td>
+              <td>Defer. It needs enough historical forecast errors and governance rules before it is safe to let the agent update strategy.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="agent-tool-flow">
+        <h2>3. Agent Tool Flow</h2>
+        <p>
+          The most important energy/oil architecture for your use case is the
+          fixed function-tool flow. In WTI, the agent is instructed to call
+          <code>run_forecast()</code> once, using the WTI series id, the
+          <code>as_of</code> date, task horizons, and business-day frequency.
+          The tool creates a cutoff-scoped <code>ForecastContext</code>, calls a
+          numeric predictor, and returns point forecasts plus uncertainty
+          intervals.
+        </p>
+
+        <pre><code>ForecastingTask + ForecastContext
+  -> WtiPriceForecastPromptBuilder
+  -> AgentPredictor
+  -> ADK agent
+  -> agent calls run_forecast(...)
+  -> ForecastTool calls numeric Predictor
+  -> tool returns JSON forecast anchor
+  -> agent combines tool result with context
+  -> ContinuousAgentForecastOutput JSON
+  -> Prediction objects
+  -> backtest/eval scoring</code></pre>
+
+        <div class="callout">
+          <strong>Telecom translation:</strong> keep this same separation. The
+          LightGBM service computes the KPI forecast distribution. The agent
+          reads contextual text and explains why the forecast is risky,
+          reliable, or affected by a known operational condition.
+        </div>
+      </section>
+
+      <section id="telecom-target">
+        <h2>4. Telecom Forecast Contract</h2>
+        <p>
+          For your use case, the cleanest contract is event-conditioned hourly
+          forecasting:
+        </p>
+
+        <pre><code>Given:
+  change_id
+  site_id / sector / cell identity
+  KPI name
+  forecast origin T0
+  pre-T0 KPI history
+  structured covariates known at T0
+  contextual text known at T0
+
+Predict:
+  KPI values for horizons 1..24 hours after T0
+
+Output:
+  p05, p20, p50, p80, p95 for each horizon
+  point forecast = p50
+  rationale and risk notes</code></pre>
+
+        <p>
+          If you forecast three KPIs over 24 hourly horizons, one network change
+          produces 72 forecast records: <code>3 KPIs x 24 horizons</code>.
+        </p>
+      </section>
+
+      <section id="recommended-architecture">
+        <h2>5. Recommended Architecture</h2>
+        <p>
+          The best architecture is a hybrid, but with clear ownership:
+          LightGBM owns the numeric distribution; the agent owns context
+          interpretation, tool orchestration, and explanation.
+        </p>
+
+        <pre><code>Telecom source data
+  -> ingestion and schema validation
+  -> cutoff-safe feature builder
+  -> LightGBM training table
+  -> persisted LightGBM model artifact
+  -> TelecomForecastTool
+  -> TelecomKpiAgent
+  -> structured forecast output
+  -> backtest/eval + rationale review</code></pre>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Layer</th>
+              <th>Recommended component</th>
+              <th>Reason</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Target and covariate storage</td>
+              <td><code>DataService</code>, adapters, and a telecom feature store/table</td>
+              <td>Maintains one cutoff-safe data contract for targets and covariates.</td>
+            </tr>
+            <tr>
+              <td>Forecast engine</td>
+              <td>Train-once/load-later LightGBM pipeline</td>
+              <td>Your use case has many covariates and repeated hourly examples. LightGBM is the right primary model.</td>
+            </tr>
+            <tr>
+              <td>Forecast tool</td>
+              <td><code>TelecomKpiForecastTool.run_kpi_forecast()</code></td>
+              <td>Copies the WTI <code>ForecastTool</code> control pattern while replacing AutoARIMA with LightGBM.</td>
+            </tr>
+            <tr>
+              <td>Text context</td>
+              <td>Cutoff-aware context bundle</td>
+              <td>Alarms, change descriptions, and engineering notes are valuable, but only if they were available by <code>T0</code>.</td>
+            </tr>
+            <tr>
+              <td>Agent</td>
+              <td><code>AgentPredictor</code> with telecom prompt builder and continuous output schema</td>
+              <td>Reuses the existing structured-output path and keeps forecasts comparable in the evaluation harness.</td>
+            </tr>
+            <tr>
+              <td>Evaluation</td>
+              <td>Backtest/eval by change event, KPI, and horizon</td>
+              <td>Separates numeric accuracy from rationale quality and prevents optimistic one-off demos.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="data-design">
+        <h2>6. Data and Feature Design</h2>
+        <p>
+          For LightGBM, every training row should represent one forecast target:
+          a specific change, entity, KPI, and horizon.
+        </p>
+
+        <pre><code>row key:
+  change_id
+  site_id
+  sector_id or cell_id
+  kpi_name
+  T0
+  horizon_hour
+
+label:
+  kpi_value_at_T0_plus_horizon</code></pre>
+
+        <h3>Recommended structured features</h3>
+        <ul>
+          <li>KPI lags: last 1, 2, 3, 6, 12, 24, 48, and 168 hours where available.</li>
+          <li>Rolling summaries: mean, standard deviation, min, max, slope, and missingness over recent windows.</li>
+          <li>Daily and weekly seasonality: hour of day, day of week, weekend/holiday flags, same-hour-yesterday value.</li>
+          <li>Traffic and load: PRB utilization, RRC users, throughput/load indicators, congestion flags.</li>
+          <li>Change metadata: change type, planned start/end, actual start/end, duration, rollback flag, vendor, technology, band.</li>
+          <li>Antenna before/after: electrical tilt, mechanical tilt, azimuth, height, transmit power, delta features.</li>
+          <li>Topology: neighbor counts, handover relationship counts, distance/rank to important neighbors, cluster identifiers.</li>
+          <li>Alarm features: count by severity/category in the last 1, 6, 24, and 72 hours before <code>T0</code>.</li>
+        </ul>
+
+        <h3>Text features</h3>
+        <p>
+          Raw text is valuable, but LightGBM needs encoded numeric or categorical
+          features. The agent can read the original text for explanation, while
+          LightGBM receives derived features.
+        </p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Text source</th>
+              <th>Feature form for LightGBM</th>
+              <th>Use by agent</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Alarm text</td>
+              <td>Alarm category, severity, affected equipment, recent counts, embedding dimensions.</td>
+              <td>Explain whether active faults make the forecast less reliable.</td>
+            </tr>
+            <tr>
+              <td>Change description</td>
+              <td>Change type, parameter changed, magnitude, intent category, risk tags, embedding dimensions.</td>
+              <td>Explain whether the planned work is capacity, coverage, optimization, repair, or rollback-related.</td>
+            </tr>
+            <tr>
+              <td>Engineering note</td>
+              <td>Expected impact direction, affected layer/band, risk level, known dependency flags, embedding dimensions.</td>
+              <td>Provide human-readable rationale and caveats for the forecast.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout bad">
+          <strong>Leakage rule:</strong> do not use post-change KPI values,
+          post-change alarms, post-change ticket updates, or after-the-fact root
+          cause notes as inference-time covariates. Those are labels or
+          resolution context, not forecast inputs.
+        </div>
+      </section>
+
+      <section id="agent-design">
+        <h2>7. Telecom Agent Design</h2>
+        <p>
+          The telecom agent should look like the WTI forecast-tool analyst, but
+          with telecom-specific prompt construction and tools.
+        </p>
+
+        <pre><code>TelecomKpiAgentConfig
+  instruction:
+    You are a telecom KPI forecasting analyst.
+    Always call run_kpi_forecast before finalizing.
+    Use context_bundle only if available by T0.
+    Do not override the LightGBM numeric forecast unless the experiment
+    explicitly enables an adjusted-agent variant.
+
+  tools:
+    run_kpi_forecast(change_id, entity_id, kpi_name, T0, horizons)
+    get_context_bundle(change_id, entity_id, T0)
+    get_feature_summary(forecast_id)
+
+  output_schema:
+    TelecomContinuousForecastOutput</code></pre>
+
+        <h3>Recommended tool outputs</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Tool</th>
+              <th>Returns</th>
+              <th>Why fixed tool is better than free-form code</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>run_kpi_forecast</code></td>
+              <td>One row per horizon with p05, p20, p50, p80, p95, feature version, model version, and warnings.</td>
+              <td>Auditable and reproducible; the model sees the exact same feature contract every time.</td>
+            </tr>
+            <tr>
+              <td><code>get_context_bundle</code></td>
+              <td>Cutoff-filtered alarms, change text, engineering notes, and compact structured summary.</td>
+              <td>Keeps temporal filtering outside the LLM's memory and prompt guesswork.</td>
+            </tr>
+            <tr>
+              <td><code>get_feature_summary</code></td>
+              <td>Top model features, recent KPI statistics, missing covariate flags, and comparable historical events.</td>
+              <td>Lets the agent explain the forecast without reimplementing feature engineering.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout warn">
+          <strong>Numeric adjustment policy:</strong> in version 1, the agent
+          should not change LightGBM's numeric p50 or quantiles. It should add
+          risk notes and confidence explanations. If you later test "agent
+          adjusted forecast", treat it as a separate predictor in the
+          leaderboard.
+        </div>
+      </section>
+
+      <section id="evaluation">
+        <h2>8. Evaluation Plan</h2>
+        <p>
+          Keep the comparison ladder explicit. "Agentic" should earn its place
+          by improving either accuracy, uncertainty calibration, rationale
+          usefulness, or triage value.
+        </p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Purpose</th>
+              <th>Expected role</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Last value</td>
+              <td>Simple baseline</td>
+              <td>Minimum floor.</td>
+            </tr>
+            <tr>
+              <td>Seasonal naive, <code>K=24</code></td>
+              <td>Hourly daily-cycle baseline</td>
+              <td>Strong first baseline for hourly KPI data.</td>
+            </tr>
+            <tr>
+              <td>AutoARIMA or ETS</td>
+              <td>Classical time-series baseline</td>
+              <td>Target-history-only comparison.</td>
+            </tr>
+            <tr>
+              <td>LightGBM target-only</td>
+              <td>Lagged KPI model</td>
+              <td>Shows value of nonlinear lag features.</td>
+            </tr>
+            <tr>
+              <td>LightGBM plus covariates</td>
+              <td>Main structured ML model</td>
+              <td>Primary production contender.</td>
+            </tr>
+            <tr>
+              <td>Agent plus LightGBM tool and text context</td>
+              <td>Context-aware explanation and risk overlay</td>
+              <td>Measures whether agentic context improves decision support beyond numeric accuracy.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p>
+          Score numeric forecasts with CRPS for probabilistic output and
+          report MAE/RMSE/MAPE-style metrics for operational readability.
+          Slice the leaderboard by KPI, horizon hour, change type, site class,
+          alarm regime, and traffic regime.
+        </p>
+      </section>
+
+      <section id="implementation-plan">
+        <h2>9. Implementation Plan</h2>
+        <ol>
+          <li><strong>Lock the forecast contract:</strong> define <code>T0</code>, entity granularity, KPI list, and horizons <code>1..24</code>.</li>
+          <li><strong>Build the supervised training table:</strong> one row per <code>change_id/entity/KPI/horizon</code>, with post-<code>T0</code> KPI as the label.</li>
+          <li><strong>Add leak checks:</strong> every feature column must declare whether it is available before or at <code>T0</code>.</li>
+          <li><strong>Train LightGBM variants:</strong> target-only, structured covariates, structured plus text-derived features.</li>
+          <li><strong>Persist model artifacts:</strong> save model, feature list, training window, KPI, frequency, horizon strategy, library versions, and text-feature version.</li>
+          <li><strong>Create <code>TelecomKpiForecastTool</code>:</strong> load the model artifact, compute features for one change, and return forecast quantiles.</li>
+          <li><strong>Create telecom agent config:</strong> reuse the energy/oil <code>AgentPredictor</code> pattern with a telecom prompt builder and function tools.</li>
+          <li><strong>Evaluate in layers:</strong> compare numerical models first, then add text-derived features, then add the agent explanation layer.</li>
+          <li><strong>Defer adaptive learning:</strong> only introduce strategy mutation after you have enough scored forecast history and clear governance.</li>
+        </ol>
+      </section>
+
+      <section id="source-map">
+        <h2>10. Source Map</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Source</th>
+              <th>Why it matters</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><a href="../implementations/energy_oil_forecasting/analyst_agent/agent.py"><code>energy_oil_forecasting/analyst_agent/agent.py</code></a></td>
+              <td>WTI basic, news, code-execution, forecast-tool configs, and prompt builder.</td>
+            </tr>
+            <tr>
+              <td><a href="../aieng-forecasting/aieng/forecasting/methods/agentic/forecast_tool.py"><code>agentic/forecast_tool.py</code></a></td>
+              <td>Fixed function-tool pattern that runs a numeric predictor and returns JSON.</td>
+            </tr>
+            <tr>
+              <td><a href="../aieng-forecasting/aieng/forecasting/methods/agentic/predictor.py"><code>agentic/predictor.py</code></a></td>
+              <td><code>AgentPredictor</code> flow from prompt to ADK run to structured <code>Prediction</code> objects.</td>
+            </tr>
+            <tr>
+              <td><a href="../aieng-forecasting/aieng/forecasting/methods/agentic/outputs.py"><code>agentic/outputs.py</code></a></td>
+              <td>Continuous output schema: one forecast per horizon, standard quantile grid, and conversion to predictions.</td>
+            </tr>
+            <tr>
+              <td><a href="../implementations/energy_oil_forecasting/adaptive_agent/agent.py"><code>energy_oil_forecasting/adaptive_agent/agent.py</code></a></td>
+              <td>Persistent strategy-learning agent pattern. Useful as a later-stage reference, not the first telecom build.</td>
+            </tr>
+            <tr>
+              <td><a href="../aieng-forecasting/aieng/forecasting/methods/numerical/darts_regression.py"><code>numerical/darts_regression.py</code></a></td>
+              <td>Existing Darts LightGBM wrapper with past covariates and probabilistic output.</td>
+            </tr>
+            <tr>
+              <td><a href="../implementations/telecom_kpi_forecasting/docs/data_schema.csv"><code>telecom_kpi_forecasting/docs/data_schema.csv</code></a></td>
+              <td>Telecom schema source for change events, antenna configuration, KPI history, topology, and alarms/incidents.</td>
+            </tr>
+            <tr>
+              <td><a href="../implementations/telecom_kpi_forecasting/docs/telecom-forecasting-reference-analysis.html"><code>telecom-forecasting-reference-analysis.html</code></a></td>
+              <td>Existing broader comparison of reference implementations for the telecom KPI use case.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p class="small">
+          Prepared as a repo-grounded architecture recommendation. The proposal
+          intentionally separates the numeric LightGBM forecast from the agent's
+          context interpretation so the forecast can be validated and reproduced.
+        </p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

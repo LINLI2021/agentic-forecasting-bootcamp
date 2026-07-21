@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>05_forecast_tool_demo.ipynb 小白中文讲解</title>
+  <style>
+    :root {
+      --ink:#18212f;
+      --muted:#5b6676;
+      --blue:#155eef;
+      --pale:#eef4ff;
+      --line:#d8e0ea;
+      --green:#087a55;
+      --amber:#9a6700;
+      --red:#b42318;
+      --panel:#ffffff;
+      --code:#eef1f5;
+    }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body {
+      margin:0;
+      color:var(--ink);
+      background:#f6f8fb;
+      font:16px/1.72 system-ui,-apple-system,"Segoe UI","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    }
+    nav {
+      position:fixed;
+      inset:0 auto 0 0;
+      width:306px;
+      overflow:auto;
+      padding:24px 18px;
+      background:#111827;
+      color:#dbe4f0;
+    }
+    nav strong { display:block; color:white; font-size:18px; margin-bottom:14px; }
+    nav a {
+      display:block;
+      color:#cbd5e1;
+      text-decoration:none;
+      padding:5px 8px;
+      border-radius:6px;
+      font-size:14px;
+    }
+    nav a:hover { color:white; background:#25324a; }
+    main { max-width:1180px; margin-left:306px; padding:42px 48px 90px; }
+    article {
+      background:var(--panel);
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:38px 46px;
+      box-shadow:0 8px 24px #1018280b;
+    }
+    h1 { font-size:36px; line-height:1.25; margin:0 0 10px; }
+    h2 { margin-top:54px; padding-top:8px; border-top:2px solid #e8edf4; font-size:27px; }
+    h3 { margin-top:30px; font-size:21px; }
+    p, li { max-width:90ch; }
+    code { background:var(--code); padding:.12em .35em; border-radius:4px; font-size:.92em; overflow-wrap:anywhere; }
+    pre { background:#111827; color:#e5e7eb; border-radius:10px; padding:16px; overflow:auto; }
+    table { width:100%; border-collapse:collapse; margin:16px 0 26px; font-size:15px; }
+    th, td { border:1px solid var(--line); padding:10px 12px; text-align:left; vertical-align:top; }
+    th { background:#eef3f8; }
+    .lead { color:var(--muted); font-size:19px; }
+    .box { margin:18px 0; padding:16px 19px; border-left:5px solid var(--blue); background:var(--pale); border-radius:8px; }
+    .good { border-color:var(--green); background:#ecfdf3; }
+    .warn { border-color:#f0a000; background:#fff8e6; }
+    .danger { border-color:var(--red); background:#fff1f0; }
+    .tag { white-space:nowrap; display:inline-block; margin:2px; padding:2px 8px; border-radius:99px; color:#174ea6; background:#e8f0fe; font-size:13px; }
+    .small { color:var(--muted); font-size:14px; }
+    .flow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:22px 0; }
+    .flow span { padding:10px 14px; background:#eef4ff; border:1px solid #b9cdfd; border-radius:9px; }
+    .flow b { color:var(--blue); }
+    .cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:20px 0; }
+    .card { border:1px solid var(--line); border-radius:10px; padding:14px 16px; background:#fbfdff; }
+    .card strong { display:block; color:#174ea6; margin-bottom:6px; }
+    .mini { background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:14px 0; }
+    @media (max-width:1000px) { .cards { grid-template-columns:1fr; } }
+    @media (max-width:900px) {
+      nav { position:static; width:auto; max-height:none; }
+      main { margin-left:0; padding:24px 14px 60px; }
+      article { padding:26px 20px; border-radius:12px; }
+      h1 { font-size:29px; }
+      h2 { font-size:23px; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <strong>Forecast Tool 导航</strong>
+    <a href="#what">1. 这个 Notebook 在讲什么</a>
+    <a href="#why">2. 为什么需要 ForecastTool</a>
+    <a href="#terms">3. 关键概念</a>
+    <a href="#workflow">4. 整体流程</a>
+    <a href="#setup">5. 数据和任务设置</a>
+    <a href="#standalone">6. 单独调用工具</a>
+    <a href="#json">7. 工具返回的 JSON</a>
+    <a href="#agent">8. 把工具接进 Agent</a>
+    <a href="#call">9. 一次 Agent 调用</a>
+    <a href="#compare">10. 和 code execution 的区别</a>
+    <a href="#reuse">11. 为什么它可复用</a>
+    <a href="#pitfalls">12. 常见误解</a>
+    <a href="#summary">13. 一句话总结</a>
+  </nav>
+
+  <main>
+    <article>
+      <h1>05_forecast_tool_demo.ipynb 小白中文讲解</h1>
+      <p class="lead">
+        这个 Notebook 是一个 side demo：它不是主线里的 adaptive agent training，而是演示怎样把传统预测模型 AutoARIMA 包装成一个 Agent 可以调用的固定工具。
+      </p>
+
+      <div class="box">
+        <strong>最简单的理解：</strong>
+        ForecastTool 就像给 Agent 配了一个“统计模型计算器”。Agent 不需要自己写 Python 去拟合模型，只要调用 <code>run_forecast</code>，工具就会用 cutoff date 之前的数据跑 AutoARIMA，并把结果以 JSON 返回给 Agent。
+      </div>
+
+      <h2 id="what">1. 这个 Notebook 在讲什么</h2>
+      <p>
+        Notebook 2 介绍了 agent capability staircase：从没有工具，到有新闻搜索，再到有 open-ended code execution。这个 Notebook 加了第四种能力：<strong>fixed function tool</strong>。
+      </p>
+      <p>
+        它的核心不是“让 Agent 更自由”，而是“让 Agent 在可控范围内调用一个确定的预测函数”。这里的函数叫 <code>run_forecast</code>，底层用的是 <code>DartsAutoARIMAPredictor</code>。
+      </p>
+
+      <table>
+        <tr>
+          <th>能力路径</th>
+          <th>Agent 能做什么</th>
+          <th>取舍</th>
+        </tr>
+        <tr>
+          <td><code>build_wti_code_exec_config</code></td>
+          <td>Agent 可以写并执行 Python。</td>
+          <td>灵活性最高，但更难完全控制。</td>
+        </tr>
+        <tr>
+          <td><code>build_wti_tool_config</code></td>
+          <td>Agent 只能调用预先定义好的 <code>run_forecast</code>。</td>
+          <td>灵活性较低，但更可审计、更可复现。</td>
+        </tr>
+      </table>
+
+      <h2 id="why">2. 为什么需要 ForecastTool</h2>
+      <p>
+        如果让 Agent 自己写代码，它也许能做很多事情，但也可能写错、遗漏 cutoff、使用不该看的数据，或者每次实现方式不同。ForecastTool 的设计目标是把某些关键能力固定下来：
+      </p>
+      <ul>
+        <li>固定输入参数：<code>series_id</code>、<code>cutoff_date</code>、<code>horizons</code>、<code>frequency</code>。</li>
+        <li>固定底层模型：这个 demo 用 AutoARIMA。</li>
+        <li>固定信息边界：只使用 <code>cutoff_date</code> 当天及之前的数据。</li>
+        <li>固定输出格式：JSON，包含 point forecast、intervals、quantiles。</li>
+      </ul>
+      <p>
+        所以它很适合给 Agent 一个“统计基准锚点”：Agent 先看 AutoARIMA 怎么预测，再结合新闻和市场背景判断是否需要上调、下调或扩大区间。
+      </p>
+
+      <h2 id="terms">3. 关键概念</h2>
+      <table>
+        <tr>
+          <th>词</th>
+          <th>小白解释</th>
+        </tr>
+        <tr>
+          <td><code>FunctionTool</code></td>
+          <td>ADK 里的函数工具。把一个 Python 方法包装成 Agent 可以调用的工具。</td>
+        </tr>
+        <tr>
+          <td><code>ForecastTool</code></td>
+          <td>本项目实现的预测函数工具，核心方法是 <code>run_forecast</code>。</td>
+        </tr>
+        <tr>
+          <td><code>AutoARIMA</code></td>
+          <td>传统时间序列模型，会根据历史价格自动选择 ARIMA 结构，输出未来价格分布。</td>
+        </tr>
+        <tr>
+          <td><code>DataService</code></td>
+          <td>项目里的数据仓库接口。ForecastTool 从这里读 WTI 历史数据。</td>
+        </tr>
+        <tr>
+          <td><code>cutoff_date</code></td>
+          <td>信息截止日期。工具只能看这个日期及之前的数据，不能偷看未来。</td>
+        </tr>
+        <tr>
+          <td><code>horizon</code></td>
+          <td>预测多远的未来。这个 notebook 用 5、10、21 个 business days。</td>
+        </tr>
+        <tr>
+          <td><code>quantiles</code></td>
+          <td>预测分布的分位数。比如 0.5 是中位数，0.1 到 0.9 可以组成 80% 区间。</td>
+        </tr>
+      </table>
+
+      <h2 id="workflow">4. 整体流程</h2>
+      <div class="flow">
+        <span><b>注册 WTI 数据</b><br><code>build_wti_service()</code></span>
+        <span>-></span>
+        <span><b>定义预测任务</b><br>5/10/21 business days</span>
+        <span>-></span>
+        <span><b>单独调用工具</b><br><code>ForecastTool.run_forecast()</code></span>
+        <span>-></span>
+        <span><b>接入 Agent</b><br><code>build_wti_tool_config()</code></span>
+        <span>-></span>
+        <span><b>Agent 输出预测</b><br>新闻 + AutoARIMA anchor</span>
+      </div>
+
+      <h2 id="setup">5. 数据和任务设置</h2>
+      <p>
+        Notebook 先运行：
+      </p>
+      <pre><code>data_service = build_wti_service()
+AS_OF = pd.Timestamp("2026-03-01")
+ORIGIN = pd.Timestamp("2026-03-02")
+ctx = data_service.context(as_of=AS_OF)</code></pre>
+      <p>
+        这里有两个日期容易混：
+      </p>
+      <table>
+        <tr>
+          <th>日期</th>
+          <th>意思</th>
+        </tr>
+        <tr>
+          <td><code>AS_OF = 2026-03-01</code></td>
+          <td>信息截止日。构造 context 时，只拿这一天及以前的数据。</td>
+        </tr>
+        <tr>
+          <td><code>ORIGIN = 2026-03-02</code></td>
+          <td>预测从哪一天开始看未来。因为 2026-03-01 是周日，实际最后一个交易日输出里是 2026-02-26。</td>
+        </tr>
+      </table>
+      <p>
+        Notebook 的缓存输出显示：到 <code>2026-03-01</code> 为止，WTI 缓存里有 5569 个交易日，最后一个 WTI close 是约 <code>$65.21/bbl</code>，日期是 <code>2026-02-26</code>。
+      </p>
+
+      <p>
+        接着定义一个 <code>ForecastingTask</code>：
+      </p>
+      <pre><code>ForecastingTask(
+    task_id="wti_oil_price_forecast",
+    target_series_id=WTI_SERIES_ID,
+    horizons=[5, 10, 21],
+    frequency="B",
+)</code></pre>
+      <p>
+        <code>frequency="B"</code> 表示 business days，也就是交易日/工作日频率。
+      </p>
+
+      <h2 id="standalone">6. 单独调用工具</h2>
+      <p>
+        Notebook 第 2 部分先不调用 LLM，只直接调用工具：
+      </p>
+      <pre><code>tool = ForecastTool(
+    data_service,
+    predictor=DartsAutoARIMAPredictor(num_samples=200),
+)
+
+result_json = tool.run_forecast(
+    series_id=WTI_SERIES_ID,
+    cutoff_date=str(AS_OF.date()),
+    horizons=task.horizons,
+    frequency="B",
+)</code></pre>
+      <p>
+        这一步的目的很清楚：先让你看到 Agent 以后会收到什么。ForecastTool 本身不需要 LLM，它只是一个普通 Python 工具。
+      </p>
+
+      <div class="box warn">
+        <strong>为什么 num_samples=200？</strong>
+        AutoARIMA 的 probabilistic forecast 会用 Monte Carlo samples 生成分布。samples 越多可能越稳定，但也越慢。Notebook 用 200 是为了控制演示耗时。
+      </div>
+
+      <h2 id="json">7. 工具返回的 JSON</h2>
+      <p>
+        <code>run_forecast</code> 返回一个 JSON 字符串。里面最重要的字段包括：
+      </p>
+      <table>
+        <tr>
+          <th>字段</th>
+          <th>含义</th>
+        </tr>
+        <tr>
+          <td><code>status</code></td>
+          <td><code>ok</code> 表示成功；如果参数错或模型失败，会返回 <code>error</code>。</td>
+        </tr>
+        <tr>
+          <td><code>series_id</code></td>
+          <td>预测的是哪条时间序列，这里是 <code>wti_crude_oil_price</code>。</td>
+        </tr>
+        <tr>
+          <td><code>cutoff_date</code></td>
+          <td>工具实际使用的信息截止日期。</td>
+        </tr>
+        <tr>
+          <td><code>last_observed</code></td>
+          <td>截止日期前最后一条可用观测值。</td>
+        </tr>
+        <tr>
+          <td><code>forecasts</code></td>
+          <td>每个 horizon 的预测结果。</td>
+        </tr>
+        <tr>
+          <td><code>point_forecast</code></td>
+          <td>点预测。代码里把它解释为 predictive median，也就是 0.50 quantile。</td>
+        </tr>
+        <tr>
+          <td><code>intervals</code></td>
+          <td>预测区间。工具报告 80% 和 90% interval。</td>
+        </tr>
+        <tr>
+          <td><code>quantiles</code></td>
+          <td>完整标准分位数网格，例如 0.05、0.10、0.50、0.90、0.95。</td>
+        </tr>
+      </table>
+
+      <div class="box good">
+        <strong>为什么没有 95% interval？</strong>
+        因为标准 quantile grid 最宽只到 p05 和 p95。p05 到 p95 之间覆盖的是 90%，不是 95%。工具不虚构模型没有输出的覆盖范围，所以只报告 80% 和 90% interval。
+      </div>
+
+      <h2 id="agent">8. 把工具接进 Agent</h2>
+      <p>
+        Notebook 第 3 部分调用：
+      </p>
+      <pre><code>tool_config = build_wti_tool_config(
+    model="gemini-3.1-flash-lite-preview",
+    data_service=data_service,
+    num_samples=200,
+)</code></pre>
+      <p>
+        这个函数在 <code>implementations/energy_oil_forecasting/analyst_agent/agent.py</code> 里。它做了三件关键事：
+      </p>
+      <ol>
+        <li>创建 <code>ForecastTool(service, predictor=DartsAutoARIMAPredictor(...))</code>。</li>
+        <li>把工具注册到 <code>AgentConfig.function_tools</code>，所以 Agent 可以调用 <code>run_forecast</code>。</li>
+        <li>同时打开 bounded Google Search，让 Agent 可以查新闻上下文，而且搜索也要遵守 cutoff。</li>
+      </ol>
+
+      <p>
+        Notebook 打印的配置摘要显示：
+      </p>
+      <ul>
+        <li><code>name = wti_analyst_tool</code></li>
+        <li><code>function_tools = 1</code></li>
+        <li><code>context_retrieval = True</code></li>
+        <li><code>search_model = gemini-3.1-flash-lite-preview</code></li>
+      </ul>
+
+      <h2 id="call">9. 一次 Agent 调用</h2>
+      <p>
+        最后一段把 config 包装成 <code>AgentPredictor</code>：
+      </p>
+      <pre><code>tool_predictor = build_wti_agent_predictor(tool_config)
+tool_preds = tool_predictor.predict(task, ctx)</code></pre>
+      <p>
+        这一次调用里，Agent 理论上会做两类事情：
+      </p>
+      <ul>
+        <li>调用 Google Search sub-agent，获取 <code>as_of</code> 之前的市场新闻背景。</li>
+        <li>调用 <code>run_forecast</code>，拿到 AutoARIMA 的统计预测 anchor。</li>
+      </ul>
+      <p>
+        Notebook 的缓存输出里，AutoARIMA 工具单独给出的点预测在 65 美元附近，但 tool-equipped agent 最后输出了更高的点预测，例如 5d 约 <code>$82.50</code>、10d 约 <code>$88.00</code>、21d 约 <code>$85.00</code>。它的 rationale 解释说，这是因为 2026-02-28 附近的 Persian Gulf / Strait of Hormuz 相关冲击造成结构性变化，单纯统计模型已经不足以反映 tail-risk event。
+      </p>
+
+      <div class="box">
+        <strong>这就是“统计 anchor + 新闻判断”的意思：</strong>
+        AutoARIMA 给一个纪律化的基准；Agent 可以因为重大市场事件偏离这个基准，但必须在 rationale 里解释为什么偏离。
+      </div>
+
+      <h2 id="compare">10. 和 code execution 的区别</h2>
+      <table>
+        <tr>
+          <th>比较点</th>
+          <th>Open-ended code execution</th>
+          <th>ForecastTool</th>
+        </tr>
+        <tr>
+          <td>自由度</td>
+          <td>很高，Agent 可以写任意分析代码。</td>
+          <td>较低，只能按固定接口调用预测工具。</td>
+        </tr>
+        <tr>
+          <td>可审计性</td>
+          <td>每次代码可能不同，需要看具体生成代码。</td>
+          <td>接口固定，底层 predictor 固定，更容易审计。</td>
+        </tr>
+        <tr>
+          <td>可复现性</td>
+          <td>受 Agent 写法影响较大。</td>
+          <td>更强，同样参数调用同一个工具。</td>
+        </tr>
+        <tr>
+          <td>适合场景</td>
+          <td>探索式分析、临时诊断、复杂新问题。</td>
+          <td>生产式能力、固定统计基准、受控工具调用。</td>
+        </tr>
+      </table>
+
+      <h2 id="reuse">11. 为什么它可复用</h2>
+      <p>
+        <code>ForecastTool</code> 并不只服务 WTI，也不只能用 AutoARIMA。它的构造方式是：
+      </p>
+      <pre><code>ForecastTool(data_service, predictor=some_predictor)</code></pre>
+      <p>
+        也就是说，只要某个 series 已经注册在 <code>DataService</code> 里，并且 predictor 输出连续数值预测，这个工具就可以复用。Notebook wrap-up 也强调：可以把 AutoARIMA 换成 Prophet、ETS、ensemble 等，不需要改变工具签名。
+      </p>
+
+      <h2 id="pitfalls">12. 常见误解</h2>
+      <div class="mini">
+        <strong>误解 1：ForecastTool 会把全部历史数据发给 LLM。</strong>
+        <p>不是。数据在 Python 工具侧读取并建模，LLM 只看到工具返回的结构化预测 JSON。</p>
+      </div>
+      <div class="mini">
+        <strong>误解 2：ForecastTool 等于 Agent 自己写代码。</strong>
+        <p>不是。Agent 只是调用固定函数；真正的建模代码在项目实现里，接口受控。</p>
+      </div>
+      <div class="mini">
+        <strong>误解 3：AutoARIMA 输出就是最终答案。</strong>
+        <p>不是。它是 statistical anchor。Agent 可以结合新闻和基本面调整，但要说明理由。</p>
+      </div>
+      <div class="mini">
+        <strong>误解 4：p05-p95 是 95% interval。</strong>
+        <p>不是。p05 到 p95 覆盖中间 90% 的概率质量，所以工具称它为 90% interval。</p>
+      </div>
+
+      <h2 id="summary">13. 一句话总结</h2>
+      <p>
+        <code>05_forecast_tool_demo.ipynb</code> 展示的是一种更受控的 Agent 能力扩展方式：把传统预测模型 AutoARIMA 包成固定的 <code>run_forecast</code> 工具，让 Agent 先拿到可审计的统计预测，再结合 cutoff-safe 新闻上下文做最终判断。
+      </p>
+      <p class="small">
+        读完这章，你最该记住的是：ForecastTool 不是让 Agent 更“随便”，而是给它一个更可靠、更可复现的统计模型按钮。
+      </p>
+    </article>
+  </main>
+</body>
+</html>

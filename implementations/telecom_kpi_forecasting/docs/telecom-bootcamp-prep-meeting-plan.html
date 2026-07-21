@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Telecom Bootcamp Preparation Meeting Plan</title>
+  <style>
+    :root {
+      --ink: #172233;
+      --muted: #5f6b7a;
+      --paper: #ffffff;
+      --wash: #f5f7fa;
+      --line: #d9e1e8;
+      --navy: #102a43;
+      --blue: #1769a8;
+      --teal: #0d7b83;
+      --green: #20724e;
+      --amber: #9a640b;
+      --red: #9c3535;
+      --shadow: 0 10px 28px rgba(16, 42, 67, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--wash);
+      font: 15px/1.58 "Segoe UI", Arial, sans-serif;
+    }
+    a { color: var(--blue); }
+    nav {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: 276px;
+      overflow: auto;
+      padding: 24px 18px;
+      color: #ffffff;
+      background: linear-gradient(165deg, #102a43, #15516d 65%, #0d737a);
+    }
+    nav strong {
+      display: block;
+      margin-bottom: 16px;
+      font-size: 17px;
+    }
+    nav a {
+      display: block;
+      padding: 7px 9px;
+      color: #d9eef7;
+      text-decoration: none;
+      border-left: 2px solid transparent;
+    }
+    nav a:hover {
+      color: #ffffff;
+      border-left-color: #73e2d5;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    main { max-width: 1240px; margin-left: 276px; }
+    header {
+      padding: 54px 56px 44px;
+      color: #ffffff;
+      background: linear-gradient(135deg, #102a43, #1769a8 62%, #0d7b83);
+    }
+    header h1 {
+      max-width: 930px;
+      margin: 0 0 12px;
+      font-size: 40px;
+      line-height: 1.14;
+      letter-spacing: 0;
+    }
+    header p {
+      max-width: 930px;
+      margin: 8px 0;
+      color: #e7f2f7;
+      font-size: 17px;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 22px;
+    }
+    .chip {
+      padding: 5px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      font-size: 13px;
+    }
+    section {
+      margin: 24px 32px;
+      padding: 28px 32px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 18px;
+    }
+    h2 {
+      margin: 0 0 16px;
+      color: var(--navy);
+      font-size: 26px;
+    }
+    h3 {
+      margin: 23px 0 9px;
+      color: #174a63;
+      font-size: 19px;
+    }
+    p { margin: 9px 0; }
+    ul, ol { padding-left: 22px; }
+    li { margin: 5px 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0;
+      font-size: 14px;
+    }
+    th, td {
+      padding: 10px 11px;
+      border: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      color: #ffffff;
+      background: #174a63;
+    }
+    tbody tr:nth-child(even) { background: #f7fafc; }
+    code {
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: #edf2f7;
+      color: #703b16;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+    }
+    .card {
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fbfdff;
+    }
+    .card h3 { margin-top: 0; }
+    .callout {
+      margin: 15px 0;
+      padding: 15px 18px;
+      border-left: 5px solid var(--blue);
+      background: #edf7fb;
+    }
+    .good { border-left-color: var(--green); background: #edf9f2; }
+    .warn { border-left-color: var(--amber); background: #fff8e8; }
+    .risk { border-left-color: var(--red); background: #fff0f0; }
+    .status {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .owner { color: #155d37; background: #dff5e8; }
+    .decision { color: #174a63; background: #dceef7; }
+    .deadline { color: #805000; background: #fff0c7; }
+    .small { color: var(--muted); font-size: 13px; }
+    .slide {
+      margin: 18px 0;
+      padding: 24px;
+      border: 1px solid #c7d8e5;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #ffffff, #f7fbfd);
+      box-shadow: 0 8px 22px rgba(16, 42, 67, 0.07);
+    }
+    .slide h3 {
+      margin-top: 0;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+    }
+    .slide-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    .slide-note {
+      padding: 12px 14px;
+      border-left: 4px solid var(--teal);
+      background: #eef8f8;
+    }
+    footer {
+      margin-left: 276px;
+      padding: 18px 32px 34px;
+      color: var(--muted);
+      text-align: center;
+    }
+    @media (max-width: 900px) {
+      nav { position: static; width: auto; }
+      main, footer { margin-left: 0; }
+      header { padding: 38px 25px; }
+      header h1 { font-size: 31px; }
+      section { margin: 18px 12px; padding: 23px 18px; }
+      .grid { grid-template-columns: 1fr; }
+      .slide-grid { grid-template-columns: 1fr; }
+    }
+    @media print {
+      nav { display: none; }
+      main, footer { margin-left: 0; }
+      section { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+<nav aria-label="Document navigation">
+  <strong>Prep Meeting Plan</strong>
+  <a href="#view">1. PM view</a>
+  <a href="#outcomes">2. Meeting outcomes</a>
+  <a href="#timeline">3. Three-week timeline</a>
+  <a href="#agenda">4. Meeting agenda</a>
+  <a href="#touchpoint1">5. Touch Point #1 slides</a>
+  <a href="#touchpoint2">6. Touch Point #2 slides</a>
+  <a href="#workstreams">7. Workstreams</a>
+  <a href="#tasking">8. Task assignment model</a>
+  <a href="#risks">9. Risks to manage</a>
+  <a href="#readiness">10. Readiness checklist</a>
+  <a href="#message">11. Suggested meeting message</a>
+</nav>
+
+<main>
+<header>
+  <h1>Telecom Bootcamp Preparation Meeting Plan</h1>
+  <p>Project-management view for the team meeting before the Aug 3-5, 2026 bootcamp build dates.</p>
+  <p>The two touch point meetings should turn the telecom KPI forecasting idea into a committed work plan: scope, owners, deliverables, decision points, and readiness checks.</p>
+  <div class="chips">
+    <span class="chip">Current date: July 13, 2026</span>
+    <span class="chip">Touch Point #1: July 20</span>
+    <span class="chip">Touch Point #2: July 27</span>
+    <span class="chip">Build dates: Aug 3, 4, 5</span>
+    <span class="chip">Time remaining: 3 weeks</span>
+    <span class="chip">Use case: antenna configuration KPI forecasting</span>
+  </div>
+</header>
+
+<section id="view">
+  <h2>1. PM view</h2>
+  <div class="callout good">
+    <strong>My recommendation:</strong> your plan is strong. This week should be a preparation week: ask the team to read the bootcamp reference code while you prepare the foundation repo and the dataset. Then use July 20 as the scope-and-owner checkpoint and July 27 as the readiness-and-dry-run checkpoint.
+  </div>
+  <p>From a project-management perspective, the team should not wait until July 20 to start learning the repo. Reading the reference implementations this week is the right move because it creates shared vocabulary before tasks are assigned. The July 20 meeting can then focus on decisions and owners instead of basic orientation.</p>
+  <p>The bootcamp is short, so the preparation phase should reduce decision-making load during Aug 3-5. The build days should be used for implementation, coaching, experiment iteration, and final synthesis, not for debating the basic task definition.</p>
+  <p>The current telecom work already has a useful Phase 1 foundation: a KPI-history-only forecasting slice, a baseline comparison against <code>donnee/kpi.csv</code>, and documents that describe the broader event-conditioned antenna-change direction. The preparation meeting should align those pieces into a realistic bootcamp plan.</p>
+  <h3>Recommended management posture</h3>
+  <ul>
+    <li><strong>Be narrow on scope:</strong> one telecom forecasting contract, one data path, one success definition.</li>
+    <li><strong>Be explicit on ownership:</strong> each workstream needs a primary owner and a backup.</li>
+    <li><strong>Be honest on maturity:</strong> separate what is ready now from what is a stretch goal for the bootcamp.</li>
+    <li><strong>Be comparison-focused:</strong> keep classic, ML, LLMP, and agentic methods comparable under the same evaluation setup.</li>
+    <li><strong>Be demo-driven:</strong> decide what evidence the team wants to show by the end of Aug 5.</li>
+  </ul>
+</section>
+
+<section id="outcomes">
+  <h2>2. Meeting outcomes</h2>
+  <p>The meeting should produce written answers to these items. If any answer is missing, treat it as an action item with an owner and deadline.</p>
+  <table>
+    <thead>
+      <tr><th>Outcome</th><th>Decision to make</th><th>Why it matters</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="status decision">Scope</span></td>
+        <td>Confirm whether the bootcamp build focuses on KPI-history baselines first, then antenna-change context as an extension.</td>
+        <td>Prevents the team from trying to build every table, every method, and every narrative at once.</td>
+      </tr>
+      <tr>
+        <td><span class="status decision">Forecast contract</span></td>
+        <td>Confirm the target: next 7 daily KPI values after a forecast origin, with no future KPI leakage.</td>
+        <td>Gives every method the same input-output contract and makes evaluation fair.</td>
+      </tr>
+      <tr>
+        <td><span class="status owner">Owners</span></td>
+        <td>Assign owners for data, baselines, ML/LLMP/agentic methods, evaluation, demo, and documentation.</td>
+        <td>Turns the meeting from discussion into delivery.</td>
+      </tr>
+      <tr>
+        <td><span class="status deadline">Freeze dates</span></td>
+        <td>Set a scope freeze by July 24 and a demo dry-run by July 31.</td>
+        <td>Creates time to fix problems before Aug 3 instead of discovering them during the build.</td>
+      </tr>
+      <tr>
+        <td><span class="status decision">Success criteria</span></td>
+        <td>Agree what "good" means: reproducible run, leaderboard, plots, explanation, and documented limitations.</td>
+        <td>Keeps the final output credible even if advanced methods do not beat the simple baseline.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="timeline">
+  <h2>3. Three-week timeline</h2>
+  <p>Because Aug 3 is exactly three weeks from July 13, the schedule should be simple and controlled.</p>
+  <table>
+    <thead>
+      <tr><th>Window</th><th>Project objective</th><th>Recommended outputs</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Week 1: Jul 13-19</strong></td>
+        <td>Prepare the foundation repo and dataset while the team reads bootcamp reference code.</td>
+        <td>Reference-code reading list, proposed telecom scope, foundation repo path, dataset readiness note, baseline status, draft owner list, open questions.</td>
+      </tr>
+      <tr>
+        <td><strong>Week 2: Jul 20-26</strong></td>
+        <td>Run Touch Point #1 on July 20 and close the core design.</td>
+        <td>Confirmed scope, owner matrix, data readiness decision, method comparison plan, risk log, first task assignments.</td>
+      </tr>
+      <tr>
+        <td><strong>Week 3: Jul 27-Aug 2</strong></td>
+        <td>Run Touch Point #2 on July 27, stabilize materials, and dry-run the workflow.</td>
+        <td>Clean notebook path, reproducible commands, plots, evaluation table, fallback demo, final pre-bootcamp notes.</td>
+      </tr>
+      <tr>
+        <td><strong>Build: Aug 3-5</strong></td>
+        <td>Implement, compare, improve, and package the story.</td>
+        <td>Working comparison, method leaderboard, interpretation of results, limitations, next-step backlog.</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="callout warn">
+    <strong>PM note:</strong> July 20 should not end with "we will decide later" on scope, data source, or ownership. July 27 should not end with "we still need to figure out how to run it." Those are the two gates to protect.
+  </div>
+</section>
+
+<section id="agenda">
+  <h2>4. Meeting agenda</h2>
+  <p>A 75-minute meeting is enough if the pre-read is sent first. The agenda should be decision-oriented.</p>
+  <table>
+    <thead>
+      <tr><th>Time</th><th>Topic</th><th>Output</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>0-10 min</td>
+        <td>Restate bootcamp goal and Aug 3-5 build constraints.</td>
+        <td>Shared understanding of urgency and success target.</td>
+      </tr>
+      <tr>
+        <td>10-25 min</td>
+        <td>Confirm telecom forecast contract and current implementation status.</td>
+        <td>Agreement on the 7-day KPI forecast task and what is already built.</td>
+      </tr>
+      <tr>
+        <td>25-40 min</td>
+        <td>Review data readiness and decide minimum viable data path.</td>
+        <td>Decision on whether the bootcamp uses KPI history only, event context, or a staged plan.</td>
+      </tr>
+      <tr>
+        <td>40-55 min</td>
+        <td>Assign workstreams and backups.</td>
+        <td>Named owners, deliverables, and deadlines.</td>
+      </tr>
+      <tr>
+        <td>55-68 min</td>
+        <td>Review risks and fallback paths.</td>
+        <td>Risk register with mitigation owners.</td>
+      </tr>
+      <tr>
+        <td>68-75 min</td>
+        <td>Confirm next checkpoints.</td>
+        <td>Meeting notes, action list, dry-run date, and build-day operating model.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="touchpoint1">
+  <h2>5. Touch Point #1 slides: July 20</h2>
+  <p><strong>Purpose:</strong> align the team on the foundation repo, confirm the dataset path, and assign workstreams. This meeting should feel like a project kickoff for execution, not a general orientation.</p>
+
+  <div class="slide">
+    <h3>Slide 1: Why we are meeting</h3>
+    <div class="slide-grid">
+      <div>
+        <p><strong>Meeting goal</strong></p>
+        <ul>
+          <li>Move from preparation into assigned execution.</li>
+          <li>Confirm the telecom forecasting scope for Aug 3-5.</li>
+          <li>Make sure everyone knows what to read, run, and build.</li>
+        </ul>
+      </div>
+      <div class="slide-note">
+        <p><strong>Speaker note:</strong> "This is the first control point before the bootcamp. We are not trying to solve everything today. We are deciding the minimum viable build path and who owns each part."</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide">
+    <h3>Slide 2: What happened this week</h3>
+    <ul>
+      <li>The team reviewed bootcamp reference code to understand the repo patterns.</li>
+      <li>The foundation telecom repo/package was prepared for team onboarding.</li>
+      <li>The dataset was prepared or moved into final readiness review.</li>
+      <li>The current telecom direction remains a 7-day KPI forecast comparison for antenna configuration changes.</li>
+    </ul>
+    <div class="callout">
+      <strong>Decision needed:</strong> confirm whether the July 20 work starts from the foundation repo exactly as prepared, or whether any structure must change before task assignment.
+    </div>
+  </div>
+
+  <div class="slide">
+    <h3>Slide 3: Reference code reading focus</h3>
+    <table>
+      <thead>
+        <tr><th>Reference area</th><th>What the team should learn</th><th>Why it matters for telecom</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Getting Started / core evaluation</td>
+          <td>Forecast tasks, predictors, forecast context, scoring pattern.</td>
+          <td>Gives the telecom work a common structure and fair comparison logic.</td>
+        </tr>
+        <tr>
+          <td>Food Price / S&amp;P 500</td>
+          <td>Data services, notebook flow, baseline-to-advanced comparison style.</td>
+          <td>Shows how to make a readable use-case workflow from local data.</td>
+        </tr>
+        <tr>
+          <td>Energy/Oil / adaptive agent</td>
+          <td>Agentic forecaster framing, evaluation discipline, final story structure.</td>
+          <td>Helps the team avoid treating the agentic method as a black box.</td>
+        </tr>
+        <tr>
+          <td>Telecom foundation package</td>
+          <td>KPI schema, cutoff-safe history, baseline comparison, docs.</td>
+          <td>Becomes the team working base for Aug 3-5.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="slide">
+    <h3>Slide 4: Confirm the minimum viable scope</h3>
+    <div class="slide-grid">
+      <div>
+        <p><strong>Recommended core scope</strong></p>
+        <ul>
+          <li>Forecast next 7 daily KPI values.</li>
+          <li>Use only information available at the forecast origin.</li>
+          <li>Compare simple baseline, classic/ML method, LLMP or agentic extension when ready.</li>
+          <li>Report results per KPI, not as one blended score.</li>
+        </ul>
+      </div>
+      <div>
+        <p><strong>Stretch scope</strong></p>
+        <ul>
+          <li>Add event-context features from <code>change_event</code>.</li>
+          <li>Add antenna before/after fields as covariates.</li>
+          <li>Use alarms/incidents or implementation notes as LLMP/agentic context.</li>
+          <li>Run with/without-context comparison.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide">
+    <h3>Slide 5: Assign workstreams</h3>
+    <table>
+      <thead>
+        <tr><th>Workstream</th><th>Owner to assign</th><th>July 27 deliverable</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Data readiness</td><td>Primary + backup</td><td>Approved dataset path, schema notes, known gaps.</td></tr>
+        <tr><td>Baseline and notebook</td><td>Primary + backup</td><td>Reproducible baseline run and plots.</td></tr>
+        <tr><td>Advanced methods</td><td>Primary + backup</td><td>One method integration plan with fallback.</td></tr>
+        <tr><td>Evaluation</td><td>Primary + backup</td><td>Metric and leaderboard design.</td></tr>
+        <tr><td>Demo story and docs</td><td>Primary + backup</td><td>Draft Aug 5 story and documentation checklist.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="slide">
+    <h3>Slide 6: Decisions and action items</h3>
+    <ul>
+      <li>Confirm the repo path and setup instructions the team will use.</li>
+      <li>Confirm the dataset files that are ready this week.</li>
+      <li>Confirm which method comparison is required for Aug 3-5 and which method is stretch.</li>
+      <li>Assign owners and backups for each workstream.</li>
+      <li>Schedule July 27 as a readiness review, not a status-only meeting.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="touchpoint2">
+  <h2>6. Touch Point #2 slides: July 27</h2>
+  <p><strong>Purpose:</strong> confirm that the team is ready to build on Aug 3. This meeting should be a dry-run and risk-burn-down checkpoint.</p>
+
+  <div class="slide">
+    <h3>Slide 1: Readiness gate</h3>
+    <div class="slide-grid">
+      <div>
+        <p><strong>Meeting goal</strong></p>
+        <ul>
+          <li>Verify the repo runs for the team.</li>
+          <li>Verify the dataset path is stable.</li>
+          <li>Verify baseline results can be regenerated.</li>
+          <li>Confirm the build-day plan for Aug 3, 4, and 5.</li>
+        </ul>
+      </div>
+      <div class="slide-note">
+        <p><strong>Speaker note:</strong> "Today is not about adding more scope. Today is about proving we can run the foundation and enter the bootcamp with a reliable build path."</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide">
+    <h3>Slide 2: Workstream status review</h3>
+    <table>
+      <thead>
+        <tr><th>Workstream</th><th>Question to answer on July 27</th><th>Required evidence</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Data readiness</td><td>Is the dataset final enough for bootcamp build work?</td><td>Schema check, row counts, known gaps, approved file location.</td></tr>
+        <tr><td>Baseline</td><td>Can we regenerate the baseline comparison?</td><td>Notebook/script run, score table, plot output.</td></tr>
+        <tr><td>Advanced method</td><td>What is realistic for Aug 3-5?</td><td>Implementation path, dependencies, fallback method.</td></tr>
+        <tr><td>Evaluation</td><td>Are methods compared under the same rules?</td><td>Origins, horizon, leakage rule, MAE/RMSE or agreed metrics.</td></tr>
+        <tr><td>Demo/docs</td><td>Can we explain the result even if the simple baseline wins?</td><td>Draft story, limitations, screenshot or fallback artifact.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="slide">
+    <h3>Slide 3: Dry-run checklist</h3>
+    <ul>
+      <li>Fresh environment or teammate machine can open the repo and run the core notebook/script.</li>
+      <li>Dataset file paths are relative, documented, and not dependent on one person's local machine.</li>
+      <li>Forecast outputs use the agreed columns: site, sector, KPI, forecast origin, target timestamp, lead day, method, prediction.</li>
+      <li>Evaluation uses the same origins and horizons for each method.</li>
+      <li>Demo has a frozen fallback output in case a live method breaks during bootcamp.</li>
+    </ul>
+  </div>
+
+  <div class="slide">
+    <h3>Slide 4: Build-day operating model</h3>
+    <table>
+      <thead>
+        <tr><th>Date</th><th>Main objective</th><th>End-of-day output</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Aug 3</td>
+          <td>Set up, confirm data, run baseline, choose the build path.</td>
+          <td>Working baseline and confirmed task split.</td>
+        </tr>
+        <tr>
+          <td>Aug 4</td>
+          <td>Implement or integrate advanced method and evaluate against baseline.</td>
+          <td>First comparison table and error analysis.</td>
+        </tr>
+        <tr>
+          <td>Aug 5</td>
+          <td>Polish comparison, document limitations, prepare final story.</td>
+          <td>Final demo, leaderboard, and next-step recommendations.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="slide">
+    <h3>Slide 5: Scope freeze and trade-off decisions</h3>
+    <ul>
+      <li>If dataset issues remain, keep KPI-history forecasting as the official build path.</li>
+      <li>If event-context fields are ready, add them as a controlled with/without-covariate comparison.</li>
+      <li>If LLMP or agentic integration is delayed, preserve the comparison design and document the extension path.</li>
+      <li>If the simple baseline wins, present that honestly and explain what additional context or data would be needed to beat it.</li>
+    </ul>
+    <div class="callout warn">
+      <strong>Decision needed:</strong> after July 27, avoid adding new mandatory scope. Any new idea should be labeled as stretch or post-bootcamp.
+    </div>
+  </div>
+
+  <div class="slide">
+    <h3>Slide 6: Final actions before Aug 3</h3>
+    <ul>
+      <li>Publish final setup instructions and data locations.</li>
+      <li>Confirm each owner knows their first Aug 3 task.</li>
+      <li>Freeze one fallback run with plots and score table.</li>
+      <li>Update docs so the README, meeting plan, and implementation notebook describe the same reality.</li>
+      <li>Prepare a short opening message for the Aug 3 build kickoff.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="workstreams">
+  <h2>7. Workstreams</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Data readiness</h3>
+      <p>Validate <code>daily_kpi_history</code>, confirm timestamp handling, identify missing event-context fields, and decide what is usable for the build.</p>
+      <p class="small">Primary output: data readiness note and approved source files.</p>
+    </div>
+    <div class="card">
+      <h3>Baseline comparison</h3>
+      <p>Keep the last-value and daily seasonal naive comparison reproducible, per KPI, and easy to explain.</p>
+      <p class="small">Primary output: baseline notebook, score table, and plots.</p>
+    </div>
+    <div class="card">
+      <h3>Advanced methods</h3>
+      <p>Prepare the next method ladder: classic/statistical, ML, LLMP, and agentic. Each method must use the same forecast contract.</p>
+      <p class="small">Primary output: method plan and integration tasks.</p>
+    </div>
+    <div class="card">
+      <h3>Evaluation</h3>
+      <p>Define comparable origins, leakage rules, metrics, and how results are summarized across KPIs.</p>
+      <p class="small">Primary output: evaluation checklist and leaderboard format.</p>
+    </div>
+    <div class="card">
+      <h3>Demo story</h3>
+      <p>Decide what the team will show on Aug 5: forecast path, method comparison, context usage, lessons, and limitations.</p>
+      <p class="small">Primary output: final narrative outline and fallback demo.</p>
+    </div>
+    <div class="card">
+      <h3>Documentation</h3>
+      <p>Keep README files, implementation notes, and bootcamp artifacts synchronized with what is actually built.</p>
+      <p class="small">Primary output: updated docs and action log.</p>
+    </div>
+  </div>
+</section>
+
+<section id="tasking">
+  <h2>8. Task assignment model</h2>
+  <p>The team should avoid assigning tasks only by component name. Assign each task with a delivery artifact, a due date, and a backup owner.</p>
+  <table>
+    <thead>
+      <tr><th>Role</th><th>Owns</th><th>Definition of done before Aug 3</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Project lead</td>
+        <td>Scope, decisions, checkpoint cadence, risk escalation.</td>
+        <td>Scope and owner matrix published; unresolved decisions are tracked with deadlines.</td>
+      </tr>
+      <tr>
+        <td>Data owner</td>
+        <td>Source files, schema assumptions, timestamp quality, missing fields.</td>
+        <td>One approved data path and a short list of known limitations.</td>
+      </tr>
+      <tr>
+        <td>Baseline owner</td>
+        <td>Naive baseline, seasonal baseline, reproducible notebook run.</td>
+        <td>Per-KPI metrics and plots can be regenerated from the repo.</td>
+      </tr>
+      <tr>
+        <td>Advanced-method owner</td>
+        <td>Classic, ML, LLMP, or agentic method implementation path.</td>
+        <td>At least one stretch method has a clear interface, input contract, and fallback plan.</td>
+      </tr>
+      <tr>
+        <td>Evaluation owner</td>
+        <td>Metric definitions, leakage checks, leaderboard, comparison fairness.</td>
+        <td>Everyone agrees how a method wins under the selected evaluation setup.</td>
+      </tr>
+      <tr>
+        <td>Story and docs owner</td>
+        <td>Meeting notes, final presentation flow, README/doc consistency.</td>
+        <td>The final story distinguishes shipped results, limitations, and next steps.</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="callout">
+    <strong>Simple rule:</strong> every owner should bring something concrete by July 31. A notebook, a checked list, a plot, a table, or a page of decisions is better than a verbal status update.
+  </div>
+</section>
+
+<section id="risks">
+  <h2>9. Risks to manage</h2>
+  <table>
+    <thead>
+      <tr><th>Risk</th><th>Why it could hurt the bootcamp</th><th>Mitigation</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Scope is too broad</td>
+        <td>The team tries to build data ingestion, event context, ML, LLMP, agentic reasoning, charts, and final story in three build days.</td>
+        <td>Freeze a minimum viable path and label everything else as stretch.</td>
+      </tr>
+      <tr>
+        <td>Data readiness is overestimated</td>
+        <td>Event tables may not be clean enough for a fair post-change experiment.</td>
+        <td>Keep KPI-history baseline as the stable floor; introduce event context only when fields pass readiness checks.</td>
+      </tr>
+      <tr>
+        <td>Methods are not comparable</td>
+        <td>Different methods use different origins, horizons, or information availability.</td>
+        <td>Use one forecast contract and one leaderboard schema.</td>
+      </tr>
+      <tr>
+        <td>Advanced method underperforms simple baseline</td>
+        <td>The demo can feel weak if the team expected agentic methods to win automatically.</td>
+        <td>Frame the bootcamp as an evidence exercise. A strong baseline is a success, not a failure.</td>
+      </tr>
+      <tr>
+        <td>No fallback demo</td>
+        <td>Live build work can break close to the presentation.</td>
+        <td>Prepare a frozen baseline run, score table, and screenshots before Aug 3.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="readiness">
+  <h2>10. Readiness checklist</h2>
+  <h3>Before the meeting</h3>
+  <ul>
+    <li>Send a pre-read with the proposed scope, current repo status, reference-code reading list, and open decisions.</li>
+    <li>Prepare the foundation repo instructions the team should use.</li>
+    <li>List available data sources and mark each as ready, partial, or not ready. The target is for the dataset to be ready during the week of July 13.</li>
+    <li>Prepare the current baseline result and explain it in one slide or one page.</li>
+    <li>Draft the owner matrix so the meeting can edit it instead of building it from zero.</li>
+  </ul>
+  <h3>By July 24</h3>
+  <ul>
+    <li>Freeze the bootcamp scope and forecast contract.</li>
+    <li>Confirm the exact files and commands the team will use.</li>
+    <li>Close data-access and environment issues.</li>
+    <li>Decide which advanced method is required and which methods are stretch.</li>
+  </ul>
+  <h3>By July 31</h3>
+  <ul>
+    <li>Dry-run the notebook or script path from a clean checkout or clean environment.</li>
+    <li>Generate the baseline plots and leaderboard.</li>
+    <li>Prepare a fallback demo artifact.</li>
+    <li>Confirm the Aug 3-5 daily operating plan.</li>
+  </ul>
+</section>
+
+<section id="message">
+  <h2>11. Suggested meeting message</h2>
+  <div class="callout good">
+    <p><strong>Suggested framing:</strong></p>
+    <p>We have three weeks before the Aug 3-5 build dates. This week, I would like everyone to read the bootcamp reference code while I prepare the foundation repo and dataset. On July 20, we will confirm the telecom KPI forecasting scope, review the dataset path, assign owners, and agree on the first deliverables. On July 27, we will do a readiness review and dry run so we know exactly what we will build during the bootcamp.</p>
+  </div>
+  <p>That framing keeps the conversation practical. It also leaves room for the team to contribute without turning the meeting into an open-ended design session.</p>
+</section>
+</main>
+
+<footer>
+  Prepared for the telecom KPI forecasting bootcamp workstream. Keep this plan aligned with the current README, implementation notebook, and data-readiness decisions.
+</footer>
+</body>
+</html>

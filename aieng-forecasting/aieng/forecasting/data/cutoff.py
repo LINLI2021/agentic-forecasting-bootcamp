@@ -57,11 +57,6 @@ class CutoffEnforcer:
 
         as_of_ts = pd.Timestamp(as_of)
 
-        if "released_at" in df.columns:
-            # Use released_at when available, fall back to timestamp for null values.
-            effective_release = df["released_at"].fillna(df["timestamp"])
-            mask = pd.to_datetime(effective_release) <= as_of_ts
-        else:
-            mask = pd.to_datetime(df["timestamp"]) <= as_of_ts
+        mask = pd.to_datetime(df["timestamp"]) <= as_of_ts
 
         return df.loc[mask].copy().sort_values("timestamp").reset_index(drop=True)

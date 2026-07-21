@@ -1,0 +1,158 @@
+digraph AgenticAdaptiveForecastingHighLevel {
+  graph [
+    label="Agentic KPI Adaptive Forecasting - High Level Architecture",
+    labelloc="t",
+    labeljust="c",
+    fontname="Arial Bold",
+    fontsize=26,
+    bgcolor="#F7F9FC",
+    pad=0.42,
+    nodesep=0.62,
+    ranksep=0.95,
+    splines=polyline,
+    newrank=true
+  ];
+
+  node [
+    shape=box,
+    style="rounded,filled",
+    fontname="Arial",
+    fontsize=12,
+    fontcolor="#172033",
+    color="#475569",
+    fillcolor="#FFFFFF",
+    penwidth=1.4,
+    margin="0.20,0.14",
+    width=2.35,
+    height=1.05
+  ];
+
+  edge [
+    fontname="Arial",
+    fontsize=10,
+    color="#64748B",
+    fontcolor="#475569",
+    penwidth=1.6,
+    arrowsize=0.82
+  ];
+
+  subgraph cluster_prediction {
+    label="PREDICT";
+    color="#93C5FD";
+    fillcolor="#EFF6FF";
+    style="rounded,filled";
+    fontname="Arial Bold";
+    fontsize=14;
+    margin=22;
+
+    inputs [
+      label="Source Data\nKPI history and covariates\nchange, alarm and engineering context",
+      shape=cylinder,
+      fillcolor="#FFFFFF"
+    ];
+
+    agent [
+      label="Forecast Orchestration Agent\nunderstands the request\nand orchestrates tools",
+      fillcolor="#DBEAFE",
+      color="#2563EB",
+      penwidth=2.2
+    ];
+
+    forecast_tool [
+      label="Forecast Tool\nLightGBM produces the\ncutoff-safe model forecast",
+      fillcolor="#DCFCE7",
+      color="#16A34A",
+      penwidth=2.0
+    ];
+
+    skill_adjustment [
+      label="Adaptive Skill\napplies validated calibration rules\nand operational knowledge",
+      fillcolor="#FEF3C7",
+      color="#D97706",
+      penwidth=2.0
+    ];
+
+    final_forecast [
+      label="Final KPI Forecast\nraw + adjusted values\nuncertainty, rationale and audit trail",
+      shape=note,
+      fillcolor="#F3E8FF",
+      color="#9333EA",
+      penwidth=2.0
+    ];
+
+    { rank=same; inputs; agent; forecast_tool; skill_adjustment; final_forecast; }
+    inputs -> agent [label="request + context"];
+    agent -> forecast_tool [label="calls"];
+    forecast_tool -> skill_adjustment [label="raw model forecast"];
+    skill_adjustment -> final_forecast [label="controlled adjustment"];
+  }
+
+  subgraph cluster_learning {
+    label="LEARN";
+    color="#F9A8D4";
+    fillcolor="#FDF2F8";
+    style="rounded,filled";
+    fontname="Arial Bold";
+    fontsize=14;
+    margin=22;
+
+    actuals [
+      label="Actual KPI Outcomes\nobserved after the\nforecast horizon closes",
+      shape=cylinder,
+      fillcolor="#FFFFFF"
+    ];
+
+    evaluation [
+      label="Evaluate Performance\ncompare raw model, adjusted\nand actual KPI values",
+      fillcolor="#FCE7F3",
+      color="#DB2777"
+    ];
+
+    learning_agent [
+      label="Adaptive Learning Agent\ndetects repeatable errors\nand tests correction hypotheses",
+      fillcolor="#FBCFE8",
+      color="#DB2777",
+      penwidth=2.0
+    ];
+
+    skill_store [
+      label="Versioned Skill Store\nstores draft, candidate,\napproved and production skills",
+      shape=cylinder,
+      fillcolor="#FEF3C7",
+      color="#D97706",
+      penwidth=2.0
+    ];
+
+    human_review [
+      label="Human Review / Approval\npromotes selected skill version\nto production",
+      fillcolor="#FFE4E6",
+      color="#E11D48",
+      penwidth=2.0
+    ];
+
+    { rank=same; actuals; evaluation; learning_agent; skill_store; human_review; }
+    actuals -> evaluation [label="ground truth"];
+    evaluation -> learning_agent [label="errors + evidence"];
+    learning_agent -> skill_store [label="writes candidate skill version"];
+    skill_store -> human_review [label="candidate + evidence"];
+  }
+
+  final_forecast -> actuals [
+    label="resolve after 24 hours",
+    color="#DB2777",
+    penwidth=1.8,
+    constraint=false
+  ];
+
+  inputs -> actuals [style=invis, weight=30];
+
+  human_review -> skill_adjustment [
+    label="human-approved production skill",
+    style=dashed,
+    color="#E11D48",
+    fontcolor="#BE123C",
+    penwidth=2.0,
+    constraint=false
+  ];
+
+}

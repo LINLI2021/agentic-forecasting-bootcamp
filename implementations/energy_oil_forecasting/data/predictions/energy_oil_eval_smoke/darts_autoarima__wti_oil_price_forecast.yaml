@@ -1,0 +1,113 @@
+spec:
+  task:
+    task_id: wti_oil_price_forecast
+    target_series_id: wti_crude_oil_price
+    horizons:
+    - 5
+    - 10
+    - 21
+    frequency: B
+    description: 'WTI Crude Oil continuous front-month futures Close price (yfinance
+      symbol: CL=F), projected 5, 10, and 21 trading days ahead.'
+    payload_type: continuous
+    categories: null
+    resolution_fn: observed_value_at_resolution_timestamp
+  start: '2026-02-02T00:00:00'
+  end: '2026-02-09T00:00:00'
+  stride: 5
+  origin_dates: null
+  warmup: 250
+  description: Two-origin smoke evaluation for local and CI testing of the NB04 pipeline.
+    Uses the same tasks, horizons, warmup, and geopolitical period as energy_oil_eval
+    but with only 2 origins to keep cost negligible.
+predictor_id: darts_autoarima
+predictions:
+- predictor_id: darts_autoarima
+  task_id: wti_oil_price_forecast
+  issued_at: '2026-07-08T01:30:58.944872'
+  as_of: '2026-02-02T00:00:00'
+  forecast_date: '2026-02-09T00:00:00'
+  payload:
+    point_forecast: 65.39119184692179
+    quantiles:
+      '0.05': 58.36498520331117
+      '0.1': 59.83363506790907
+      '0.2': 61.625640407522646
+      '0.3': 62.95247897628379
+      '0.4': 64.162673596819
+      '0.5': 65.39119184692179
+      '0.6': 66.29165276756365
+      '0.7': 67.52345148899168
+      '0.8': 68.77423104614863
+      '0.9': 70.88424676358896
+      '0.95': 72.32481240684695
+  metadata: {}
+- predictor_id: darts_autoarima
+  task_id: wti_oil_price_forecast
+  issued_at: '2026-07-08T01:30:58.944872'
+  as_of: '2026-02-02T00:00:00'
+  forecast_date: '2026-03-03T00:00:00'
+  payload:
+    point_forecast: 65.74580735293819
+    quantiles:
+      '0.05': 51.225312080050344
+      '0.1': 54.90871668532535
+      '0.2': 57.90063860490942
+      '0.3': 60.7440400897201
+      '0.4': 62.94669014055682
+      '0.5': 65.74580735293819
+      '0.6': 67.9679947578952
+      '0.7': 70.30569441996549
+      '0.8': 73.66501384058219
+      '0.9': 76.81253380547169
+      '0.95': 81.33956836540847
+  metadata: {}
+- predictor_id: darts_autoarima
+  task_id: wti_oil_price_forecast
+  issued_at: '2026-07-08T01:30:59.065878'
+  as_of: '2026-02-09T00:00:00'
+  forecast_date: '2026-02-23T00:00:00'
+  payload:
+    point_forecast: 63.57927366320756
+    quantiles:
+      '0.05': 54.22853391432647
+      '0.1': 56.38595788161401
+      '0.2': 58.56322878042426
+      '0.3': 60.51141447494921
+      '0.4': 62.05622107739385
+      '0.5': 63.57927366320756
+      '0.6': 65.36348855126646
+      '0.7': 66.75447997925919
+      '0.8': 68.43263834535679
+      '0.9': 70.82766615115129
+      '0.95': 72.87814508051626
+  metadata: {}
+- predictor_id: darts_autoarima
+  task_id: wti_oil_price_forecast
+  issued_at: '2026-07-08T01:30:59.065878'
+  as_of: '2026-02-09T00:00:00'
+  forecast_date: '2026-03-10T00:00:00'
+  payload:
+    point_forecast: 62.93551267391388
+    quantiles:
+      '0.05': 49.60639201100754
+      '0.1': 53.06292888746728
+      '0.2': 56.042402922966275
+      '0.3': 58.930787603020306
+      '0.4': 61.100263411464766
+      '0.5': 62.93551267391388
+      '0.6': 65.2782349437118
+      '0.7': 67.49620908599913
+      '0.8': 70.32924811427831
+      '0.9': 74.10257627129498
+      '0.95': 77.43017940484785
+  metadata: {}
+scores:
+- 1.2012837951374775
+- 5.3060774414510705
+- 1.9475190959085629
+- 15.397469330200874
+metric: crps
+mean_score: 5.963087415674496
+ran_at: '2026-07-08T01:30:59.089871'
+skipped_origins: 0

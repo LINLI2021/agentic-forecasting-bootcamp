@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Telecom KPI Forecasting - Implementation Plan</title>
+  <style>
+    :root { --ink:#17263a; --muted:#5d6b7c; --navy:#102a43; --blue:#146c94; --green:#227a4b; --amber:#a15c00; --red:#a33a3a; --paper:#fff; --wash:#f4f7fa; --line:#d7e0e8; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:var(--wash); font:15px/1.58 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    nav { position:fixed; inset:0 auto 0 0; width:270px; overflow:auto; padding:24px 18px; color:#fff; background:linear-gradient(165deg,#102a43,#164e63); }
+    nav strong, nav a { display:block; }
+    nav strong { margin-bottom:16px; font-size:17px; }
+    nav a { padding:7px 9px; color:#d9eef7; text-decoration:none; border-left:2px solid transparent; }
+    nav a:hover { color:#fff; border-left-color:#6ee7d8; background:rgba(255,255,255,.07); }
+    main, footer { margin-left:270px; }
+    header { padding:55px 56px 45px; color:#fff; background:linear-gradient(135deg,#102a43,#146c94 65%,#0f766e); }
+    header h1 { max-width:920px; margin:0 0 12px; font-size:39px; line-height:1.16; }
+    header p { max-width:920px; margin:8px 0; color:#e6f5fa; font-size:17px; }
+    .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:22px; }
+    .chip { padding:5px 10px; border:1px solid rgba(255,255,255,.35); border-radius:99px; background:rgba(255,255,255,.1); font-size:13px; }
+    section { margin:24px 32px; padding:28px 32px; background:var(--paper); border:1px solid var(--line); border-radius:12px; box-shadow:0 8px 25px rgba(16,42,67,.09); scroll-margin-top:18px; }
+    h2 { margin:0 0 16px; color:var(--navy); font-size:26px; }
+    h3 { margin:23px 0 9px; color:#174a63; font-size:19px; }
+    table { width:100%; border-collapse:collapse; margin:14px 0; font-size:14px; }
+    th, td { padding:10px 11px; border:1px solid var(--line); text-align:left; vertical-align:top; }
+    th { color:#fff; background:#174a63; }
+    tbody tr:nth-child(even) { background:#f7fafc; }
+    code { padding:1px 4px; border-radius:4px; background:#edf2f7; color:#703b16; }
+    ul, ol { padding-left:22px; }
+    .callout { margin:15px 0; padding:15px 18px; border-left:5px solid var(--blue); background:#edf7fb; }
+    .good { border-left-color:var(--green); background:#edf9f2; }
+    .warn { border-left-color:var(--amber); background:#fff8e8; }
+    .stop { border-left-color:var(--red); background:#fff0f0; }
+    .small { color:var(--muted); font-size:13px; }
+    footer { padding:18px 32px 34px; color:var(--muted); text-align:center; }
+    @media (max-width:900px) { nav { position:static; width:auto; } main, footer { margin-left:0; } header { padding:38px 25px; } header h1 { font-size:31px; } section { margin:18px 12px; padding:23px 18px; } }
+  </style>
+</head>
+<body>
+<nav aria-label="Document navigation">
+  <strong>Implementation Plan</strong>
+  <a href="#decision">1. Executive Decision</a>
+  <a href="#contract">2. Forecast Contract</a>
+  <a href="#inventory">3. Dataset Inventory</a>
+  <a href="#design">4. Experiment Design</a>
+  <a href="#architecture">5. Architecture</a>
+  <a href="#team">6. Team Plan</a>
+  <a href="#workplan">7. Work Plan</a>
+  <a href="#evaluation">8. Evaluation</a>
+  <a href="#risks">9. Risks</a>
+  <a href="#done">10. Definition of Done</a>
+</nav>
+
+<main>
+<header>
+  <h1>Telecom KPI Forecasting Implementation Plan</h1>
+  <p>Accuracy-first comparison of naive, classical, ML, LLM Process, and agentic forecasts for the 7 days following an antenna configuration change.</p>
+  <div class="chips">
+    <span class="chip">Source workbook: Bootcamp_Initial_Dataset.xlsx</span>
+    <span class="chip">Forecast origin: effective change time T0</span>
+    <span class="chip">Horizon: 7 daily leads</span>
+    <span class="chip">Prepared: 10 July 2026</span>
+  </div>
+</header>
+
+<section id="decision">
+  <h2>1. Executive Decision</h2>
+  <div class="callout good"><strong>Start building the vertical slice now.</strong> The current workbook is enough to prove ingestion, cutoff handling, feature construction, forecasts, scoring, and reporting for a seven-day daily target.</div>
+  <div class="callout stop"><strong>Do not overclaim method superiority from one antenna change.</strong> The workbook provides one completed change event, so Phase 1 should be presented as an engineering prototype and case study. Phase 2 needs many historical change events for a fair method comparison.</div>
+  <table>
+    <thead><tr><th>Phase</th><th>Purpose</th><th>Valid Conclusion</th><th>Invalid Conclusion</th></tr></thead>
+    <tbody>
+      <tr><td>Phase 1</td><td>Build the complete pipeline on the available workbook and KPI CSV.</td><td>The workflow can produce reproducible 7-day daily forecasts.</td><td>This method is best for future antenna changes.</td></tr>
+      <tr><td>Phase 2</td><td>Evaluate on multiple historical antenna-change events split chronologically.</td><td>Which method forecasts held-out post-change KPI paths best.</td><td>Causal proof that the antenna change caused every KPI movement.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="contract">
+  <h2>2. Forecast Contract</h2>
+  <p>The task is event-conditioned forecasting: at T0, predict selected daily aggregated KPI values for the affected cell, sector, carrier, or NR cell during the next 7 days.</p>
+  <table>
+    <thead><tr><th>Contract Item</th><th>Decision</th></tr></thead>
+    <tbody>
+      <tr><td>Prediction unit</td><td><code>change_id x siteid x sector x technology/band x KPI x lead_day</code></td></tr>
+      <tr><td>Forecast origin</td><td><code>T0</code>, the effective completion or activation time. Lead day 1 is the first complete daily KPI bucket after T0.</td></tr>
+      <tr><td>Inputs</td><td>Only pre-T0 information: KPI history, approved configuration data, topology, change text, and alarms/incidents available by the cutoff.</td></tr>
+      <tr><td>Targets</td><td>Absolute daily KPI values for lead days 1-7. Post-T0 observations are labels only.</td></tr>
+      <tr><td>Outputs</td><td>Point forecasts, optional quantiles or intervals, method metadata, evidence references, and explicit failure reasons.</td></tr>
+      <tr><td>Claim boundary</td><td>Forecast post-change KPI outcomes; do not claim causal impact without a matched-control design.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="inventory">
+  <h2>3. Dataset Inventory</h2>
+  <p>The workbook should be normalized into canonical tables before any model comparison.</p>
+  <table>
+    <thead><tr><th>Sheet / Table</th><th>Role</th><th>Readiness Check</th></tr></thead>
+    <tbody>
+      <tr><td><code>change_event</code></td><td>Defines change identity, affected entity, and T0.</td><td>T0 must be confirmed and stored explicitly.</td></tr>
+      <tr><td><code>antenna_config_before_after</code></td><td>Provides planned antenna deltas and known configuration covariates.</td><td>Validate units, affected band/cell mapping, and before/after semantics.</td></tr>
+      <tr><td><code>daily_kpi_history</code></td><td>Provides historical inputs and 7-day post-change labels.</td><td>Resolve duplicate local timestamps and preserve KPI units.</td></tr>
+      <tr><td><code>topology_neighbors</code></td><td>Adds neighbor and mobility context.</td><td>Trim blank rows and validate join keys.</td></tr>
+      <tr><td><code>alarms_incidents</code></td><td>Adds cutoff-filtered operational context.</td><td>Confirm event times, availability times, and entity mapping.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="design">
+  <h2>4. Experiment Design</h2>
+  <ol>
+    <li>Freeze the KPI shortlist and directionality before scoring.</li>
+    <li>Create cutoff-safe snapshots for each eligible origin.</li>
+    <li>Create 7 lead-day labels for each selected KPI and event.</li>
+    <li>Run simple baselines first: last value and seasonal naive.</li>
+    <li>Add AutoARIMA/ETS and eligible structured ML methods after the data contract is stable.</li>
+    <li>Add LLMP and agentic methods only with the same inputs and the same target records as numerical methods.</li>
+  </ol>
+  <div class="callout warn">Pre-change rolling-origin backtests answer whether the method forecasts normal KPI behavior. They do not fully answer whether the method forecasts behavior after a network change; that requires multiple completed change events.</div>
+</section>
+
+<section id="architecture">
+  <h2>5. Architecture</h2>
+  <p>Reuse the repository's forecasting abstractions where practical, and keep telecom-specific logic limited to ingestion, entity mapping, feature snapshots, and telecom reporting.</p>
+  <table>
+    <thead><tr><th>Component</th><th>Recommended Owner</th><th>Output</th></tr></thead>
+    <tbody>
+      <tr><td>Ingestion and validation</td><td>Data engineering</td><td>Canonical tables, provenance, and data-quality report.</td></tr>
+      <tr><td>Snapshot and label builder</td><td>Forecast dataset owner</td><td>Leakage-safe examples with 7 lead-day targets.</td></tr>
+      <tr><td>Predictors</td><td>Method owners</td><td>Common point/quantile forecast records.</td></tr>
+      <tr><td>Evaluation</td><td>MLOps/evaluation owner</td><td>Per-KPI, per-lead, and event-level score tables.</td></tr>
+      <tr><td>Reports</td><td>Integration owner</td><td>HTML report and documented limitations.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="team">
+  <h2>6. Team Plan</h2>
+  <p>Do not assign one forecaster per person at the start. The critical path is shared data and evaluation infrastructure.</p>
+  <table>
+    <thead><tr><th>Member</th><th>Primary Ownership</th><th>Main Handoff</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Integration, protocol, task board, and documentation reconciliation.</td><td>Stable interfaces and final release.</td></tr>
+      <tr><td>2</td><td>Workbook ingestion, schemas, keys, timestamp cleanup.</td><td>Validated canonical tables.</td></tr>
+      <tr><td>3</td><td>Snapshots, 7-day labels, features, split logic.</td><td>Frozen training/evaluation examples.</td></tr>
+      <tr><td>4</td><td>Numerical baselines and structured ML methods.</td><td>Benchmark predictions.</td></tr>
+      <tr><td>5</td><td>LLMP prompts, retrieval, bounded agent tools.</td><td>Context/no-context predictions and traces.</td></tr>
+      <tr><td>6</td><td>Metrics, calibration, reproducibility, report generation.</td><td>Leaderboard and release evidence.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="workplan">
+  <h2>7. Work Plan</h2>
+  <table>
+    <thead><tr><th>Phase</th><th>Work</th><th>Exit Gate</th></tr></thead>
+    <tbody>
+      <tr><td>0. Freeze protocol</td><td>Confirm T0, affected entity, KPI shortlist, horizon, metrics, and split policy.</td><td>Network SME approval.</td></tr>
+      <tr><td>1. Ingest and validate</td><td>Load sheets, trim blanks, normalize timestamps, reconcile IDs, quarantine uncertain fields.</td><td>No unresolved errors in key fields.</td></tr>
+      <tr><td>2. Build forecast examples</td><td>Create as-of snapshots and lead-day labels 1-7.</td><td>Tests prove no post-origin leakage.</td></tr>
+      <tr><td>3. Baselines and methods</td><td>Run M0-M2 first, then ML, LLMP, and agentic extensions as data permits.</td><td>Every method emits the same schema.</td></tr>
+      <tr><td>4. Evaluate</td><td>Score identical records, compute slices, and report uncertainty.</td><td>Reproducible locked run.</td></tr>
+      <tr><td>5. Reconcile docs</td><td>Update README files, planning docs, specs, and reports.</td><td>No stale previous-horizon or deferred wording remains for shipped behavior.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="evaluation">
+  <h2>8. Evaluation</h2>
+  <p>Report scores per KPI and lead day 1-7. Summarize operational windows as day 1, days 2-3, and days 4-7.</p>
+  <ul>
+    <li>Point accuracy: MAE and RMSE per KPI.</li>
+    <li>Probabilistic accuracy: pinball loss, CRPS, or coverage when intervals are available.</li>
+    <li>Operational risk: breach probability and Brier score if thresholds are approved.</li>
+    <li>Agent reliability: parse failures, tool failures, latency, cost, and evidence grounding.</li>
+  </ul>
+</section>
+
+<section id="risks">
+  <h2>9. Risks</h2>
+  <table>
+    <thead><tr><th>Risk</th><th>Control</th></tr></thead>
+    <tbody>
+      <tr><td>Post-change leakage from telemetry, alarms, notes, or retrieval examples.</td><td>Store event time and availability time separately; enforce as-of joins in tests.</td></tr>
+      <tr><td>Treating 7 daily labels from one event as independent examples.</td><td>Report event-level counts and paired comparisons.</td></tr>
+      <tr><td>Overfitting prompts or hyperparameters to the single workbook event.</td><td>Use the current event as a case study only until Phase 2 data is available.</td></tr>
+      <tr><td>Sensitive operational text in prompts or traces.</td><td>Use approved de-identification, retrieval scope, and trace redaction.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="done">
+  <h2>10. Definition of Done</h2>
+  <ul>
+    <li>Every prediction can be reproduced from data version, code revision, spec, method version, seed, and origin timestamp.</li>
+    <li>Inputs contain no information with availability time after the forecast origin.</li>
+    <li>All methods emit the same 7-day point/probabilistic record schema or fail with an explicit recorded reason.</li>
+    <li>Scores are computed on identical eligible records and reported per KPI, lead day, and event.</li>
+    <li>Claims distinguish Phase 1 prototype evidence from Phase 2 held-out-event evidence.</li>
+    <li>All affected docs describe the 7-day daily horizon accurately.</li>
+  </ul>
+  <p class="small"><strong>Sources used:</strong> <a href="bootcamp_goal.jpg">bootcamp_goal.jpg</a>, <a href="../donnee/Bootcamp_Initial_Dataset.xlsx">Bootcamp_Initial_Dataset.xlsx</a>, <a href="data_schema.csv">data_schema.csv</a>, <a href="telecom-forecasting-reference-analysis.html">telecom forecasting reference analysis</a>, and <a href="telecom-antenna-change-forecasting-use-case.html">telecom antenna-change use case</a>.</p>
+</section>
+</main>
+
+<footer>Telecom KPI Forecasting - implementation plan grounded in the supplied bootcamp goal and initial dataset.</footer>
+</body>
+</html>

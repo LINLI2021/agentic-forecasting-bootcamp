@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>aieng Forecasting Design Idea</title>
+  <style>
+    :root {
+      --text: #1f2933;
+      --muted: #5d6978;
+      --line: #d7dde5;
+      --nav: #f5f8fb;
+      --soft: #e8f4f2;
+      --accent: #0f766e;
+      --warn: #8a5a00;
+      --warn-soft: #fff6df;
+      --code-bg: #111827;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: "Segoe UI", Arial, sans-serif;
+      line-height: 1.58;
+      background: #fff;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    nav {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: auto;
+      padding: 24px 20px;
+      border-right: 1px solid var(--line);
+      background: var(--nav);
+    }
+
+    nav h2 {
+      margin: 0 0 18px;
+      color: var(--accent);
+      font-size: 16px;
+    }
+
+    nav a {
+      display: block;
+      padding: 7px 0;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 14px;
+    }
+
+    nav a:hover {
+      color: var(--accent);
+    }
+
+    main {
+      max-width: 1080px;
+      padding: 36px 44px 72px;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: 34px;
+      line-height: 1.12;
+    }
+
+    h2 {
+      margin: 42px 0 14px;
+      padding-top: 6px;
+      font-size: 24px;
+    }
+
+    h3 {
+      margin: 26px 0 8px;
+      font-size: 18px;
+    }
+
+    p {
+      margin: 10px 0;
+    }
+
+    .lede {
+      max-width: 860px;
+      color: var(--muted);
+      font-size: 17px;
+    }
+
+    .callout {
+      margin: 18px 0;
+      padding: 14px 16px;
+      border-left: 4px solid var(--accent);
+      background: var(--soft);
+    }
+
+    .callout.warn {
+      border-color: var(--warn);
+      background: var(--warn-soft);
+    }
+
+    table {
+      width: 100%;
+      margin: 16px 0 24px;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th,
+    td {
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #edf3f7;
+      font-weight: 650;
+    }
+
+    code {
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: #eef2f7;
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 0.94em;
+    }
+
+    pre {
+      overflow: auto;
+      padding: 14px 16px;
+      border-radius: 8px;
+      background: var(--code-bg);
+      color: #eef2ff;
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    pre code {
+      padding: 0;
+      background: transparent;
+      color: inherit;
+    }
+
+    ul,
+    ol {
+      padding-left: 23px;
+    }
+
+    li {
+      margin: 7px 0;
+    }
+
+    .small {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        display: block;
+      }
+
+      nav {
+        position: relative;
+        height: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      main {
+        padding: 26px 20px 56px;
+      }
+
+      h1 {
+        font-size: 28px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <nav aria-label="Report navigation">
+      <h2>Sections</h2>
+      <a href="#overview">Overview</a>
+      <a href="#big-idea">The Big Idea</a>
+      <a href="#layers">Main Layers</a>
+      <a href="#context">Why ForecastContext Exists</a>
+      <a href="#store">Why SeriesStore Exists</a>
+      <a href="#service">Why DataService Exists</a>
+      <a href="#register">What register() Means</a>
+      <a href="#models">What models.py Does</a>
+      <a href="#task">Why ForecastingTask Exists</a>
+      <a href="#kpi">KPI Forecasting Example</a>
+      <a href="#simplify">Can We Simplify It?</a>
+      <a href="#summary">Short Summary</a>
+    </nav>
+
+    <main>
+      <h1>aieng Forecasting Design Idea</h1>
+      <p class="lede">
+        This document explains the design idea in
+        <code>aieng-forecasting/aieng/</code> for a KPI forecasting use case.
+        The goal is to explain why the codebase defines normalized source data,
+        predictors, <code>SeriesStore</code>, <code>DataService</code>, and
+        <code>ForecastContext</code>.
+      </p>
+
+      <section id="overview">
+        <h2>Overview</h2>
+        <p>
+          Your starting understanding is correct: for forecasting, we need
+          standardized time-series data and different predictors such as naive,
+          classical, machine learning, LLM, or agentic predictors.
+        </p>
+        <p>
+          The extra design in <code>aieng</code> exists because forecasting is
+          not only about fitting a model. It is also about making sure every
+          model sees the same data, sees only the data available at forecast
+          time, and returns results in a comparable format.
+        </p>
+        <div class="callout">
+          <p>
+            The main design principle is:
+            <strong>separate what data exists, what data is visible at forecast
+            time, what question is being asked, and how the predictor answers
+            that question.</strong>
+          </p>
+        </div>
+      </section>
+
+      <section id="big-idea">
+        <h2>The Big Idea</h2>
+        <p>
+          The runtime flow in <code>aieng</code> looks like this:
+        </p>
+        <pre><code>Raw source data
+  -> Adapter
+  -> standardized DataFrame: timestamp, value, optional released_at
+  -> DataService
+  -> SeriesStore
+  -> ForecastContext(as_of=forecast_origin)
+  -> Predictor
+  -> Prediction
+  -> Backtest scoring</code></pre>
+
+        <p>
+          For a KPI use case, the raw source might contain columns like
+          <code>siteid</code>, <code>sector</code>, <code>kpi</code>,
+          <code>timestamp_hour</code>, and <code>kpi_value</code>. Inside the
+          reusable forecasting framework, one selected KPI series should be
+          normalized into:
+        </p>
+        <pre><code>timestamp
+value
+released_at optional</code></pre>
+
+        <p>
+          The domain identity, such as site, sector, and KPI name, becomes the
+          <code>series_id</code> and metadata.
+        </p>
+      </section>
+
+      <section id="layers">
+        <h2>Main Layers</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Layer</th>
+              <th>Plain Meaning</th>
+              <th>Why It Exists</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>BaseAdapter</code></td>
+              <td>Knows how to read one source.</td>
+              <td>Converts messy source data into the standard <code>timestamp/value</code> shape.</td>
+            </tr>
+            <tr>
+              <td><code>SeriesStore</code></td>
+              <td>In-memory dictionary of clean time series.</td>
+              <td>Keeps all standardized series in one place.</td>
+            </tr>
+            <tr>
+              <td><code>DataService</code></td>
+              <td>Public API for registering and querying data.</td>
+              <td>Hides the store and gives notebooks, scripts, and backtests a clean interface.</td>
+            </tr>
+            <tr>
+              <td><code>ForecastContext</code></td>
+              <td>The data view visible at one forecast time.</td>
+              <td>Prevents future leakage by filtering data to the forecast origin.</td>
+            </tr>
+            <tr>
+              <td><code>ForecastingTask</code></td>
+              <td>Defines what to forecast.</td>
+              <td>Keeps the prediction question separate from the model.</td>
+            </tr>
+            <tr>
+              <td><code>Predictor</code></td>
+              <td>Defines how to forecast.</td>
+              <td>Lets naive, ARIMA, LightGBM, LLM, and agentic models use the same interface.</td>
+            </tr>
+            <tr>
+              <td><code>Prediction</code></td>
+              <td>Standard forecast output.</td>
+              <td>Makes scoring and comparison consistent across models.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="context">
+        <h2>Why ForecastContext Exists</h2>
+        <p>
+          This is the most important idea in the design.
+        </p>
+        <p>
+          In a simple script, you might pass a full DataFrame directly into a
+          model:
+        </p>
+        <pre><code>predictor.predict(history_df)</code></pre>
+        <p>
+          That is simple, but it is risky in backtesting. Suppose your KPI data
+          has rows through December 31, and you are testing a forecast as of
+          November 1. If the predictor receives the full DataFrame, it might
+          accidentally use November and December values. The score would look
+          good, but it would not be honest.
+        </p>
+        <p>
+          So <code>aieng</code> uses this pattern instead:
+        </p>
+        <pre><code>context = data_service.context(as_of=origin)
+predictions = predictor.predict(task, context)</code></pre>
+        <p>
+          Inside the predictor:
+        </p>
+        <pre><code>series = context.get_series(task.target_series_id)</code></pre>
+        <p>
+          The predictor does not receive all data. It receives a
+          <code>ForecastContext</code>, and that context only returns rows
+          available at <code>context.as_of</code>.
+        </p>
+        <div class="callout">
+          <p>
+            In plain English: <code>ForecastContext</code> is the guardrail that
+            stops a model from seeing the future during backtesting.
+          </p>
+        </div>
+      </section>
+
+      <section id="store">
+        <h2>Why SeriesStore Exists</h2>
+        <p>
+          <code>SeriesStore</code> is the internal storage layer. It is not a
+          database server. It is an in-memory registry of clean time series.
+          Yes: it stores the registered time-series DataFrames in Python memory.
+        </p>
+        <p>
+          For example, it can store:
+        </p>
+        <pre><code>series_id: "site=SAAS0001|sector=3|kpi=LTE_DL_THPT"
+
+DataFrame:
+timestamp              value
+2025-10-01 00:00       53.2
+2025-10-01 01:00       49.8
+2025-10-01 02:00       61.4</code></pre>
+        <p>
+          It also stores metadata such as source, units, frequency, and table
+          identifiers. Most user code should not call <code>SeriesStore</code>
+          directly. It is the storage mechanism behind <code>DataService</code>.
+        </p>
+        <p>
+          Conceptually, after several series are registered,
+          <code>SeriesStore</code> behaves like this:
+        </p>
+        <pre><code>{
+  "lte_dl_thpt_site_1": dataframe_1,
+  "lte_prb_util_site_1": dataframe_2,
+  "rrc_users_site_1": dataframe_3,
+}</code></pre>
+        <p>
+          This storage is temporary. If the Python process stops, the in-memory
+          store is gone. On the next run, the data must be registered again.
+        </p>
+      </section>
+
+      <section id="service">
+        <h2>Why DataService Exists</h2>
+        <p>
+          <code>DataService</code> is the public data manager. It owns the
+          <code>SeriesStore</code> and gives the rest of the framework a clean
+          API.
+        </p>
+        <p>
+          It has two main jobs.
+        </p>
+        <h3>1. Register Data</h3>
+        <pre><code>svc.register(series_id, adapter, metadata)</code></pre>
+        <p>
+          The adapter fetches source data and returns a normalized DataFrame.
+          <code>DataService</code> puts that DataFrame into
+          <code>SeriesStore</code>.
+        </p>
+
+        <h3>2. Create Forecast-Time Context</h3>
+        <pre><code>ctx = svc.context(as_of=origin)</code></pre>
+        <p>
+          This creates the <code>ForecastContext</code> passed to predictors.
+          The context bakes in the forecast origin, so every data query is
+          cutoff-safe.
+        </p>
+      </section>
+
+      <section id="register">
+        <h2>What register() Means</h2>
+        <p>
+          In this codebase, <code>register</code> means: load one time series
+          through an adapter, then put it into the in-memory store with a name
+          and metadata.
+        </p>
+        <p>
+          The actual idea is very small:
+        </p>
+        <pre><code>df = adapter.fetch()
+self._store.put(series_id, df, metadata)</code></pre>
+        <p>
+          So when you see code like this:
+        </p>
+        <pre><code>svc.register("lte_dl_thpt_site_1", adapter, metadata)</code></pre>
+        <p>
+          It means:
+        </p>
+        <ol>
+          <li><code>adapter.fetch()</code> reads or prepares the source data.</li>
+          <li>The adapter returns a standardized DataFrame with <code>timestamp</code>, <code>value</code>, and optional <code>released_at</code>.</li>
+          <li><code>DataService</code> stores that DataFrame in <code>SeriesStore</code> under the key <code>lte_dl_thpt_site_1</code>.</li>
+          <li><code>DataService</code> also stores metadata such as description, source, units, and frequency.</li>
+        </ol>
+        <p>
+          After registration, predictors do not need to know where the data came
+          from. They do not read the CSV directly. They ask the forecast context
+          for the registered series:
+        </p>
+        <pre><code>series = context.get_series("lte_dl_thpt_site_1")</code></pre>
+        <p>
+          That call returns a cutoff-safe view of the series, meaning only rows
+          available at the forecast time are returned.
+        </p>
+      </section>
+
+      <section id="models">
+        <h2>What models.py Does</h2>
+        <p>
+          <code>aieng/forecasting/data/models.py</code> defines the data-layer
+          Pydantic models for the <code>aieng.forecasting.data</code> package.
+          These models describe the standard shape of one time-series record and
+          the metadata for a full registered series.
+        </p>
+
+        <h3>SeriesRecord</h3>
+        <p>
+          <code>SeriesRecord</code> represents one single timestamped
+          observation:
+        </p>
+        <pre><code>timestamp: datetime
+value: float
+released_at: datetime | None</code></pre>
+        <p>
+          For KPI forecasting, one <code>SeriesRecord</code> would mean one KPI
+          value at one hour.
+        </p>
+        <pre><code>timestamp   = 2025-01-01 01:00
+value       = 52.3
+released_at = None</code></pre>
+        <p>
+          In the current framework, most runtime data is handled as pandas
+          DataFrames, not as one <code>SeriesRecord</code> object per row. So
+          <code>SeriesRecord</code> is mostly a formal schema or validation
+          model. You usually do not need it for bulk KPI forecasting unless you
+          want row-by-row validation.
+        </p>
+
+        <h3>SeriesMetadata</h3>
+        <p>
+          <code>SeriesMetadata</code> describes a full time series:
+        </p>
+        <pre><code>series_id: str
+description: str
+source: str
+units: str
+frequency: str
+table_id: str | None</code></pre>
+        <p>
+          For KPI forecasting, this is useful when registering a series with
+          <code>DataService</code>:
+        </p>
+        <pre><code>SeriesMetadata(
+    series_id="site=SAAS0001|sector=3|kpi=LTE_DL_THPT",
+    description="LTE downlink throughput for site SAAS0001 sector 3",
+    source="telecom_kpi_csv",
+    units="Mbps",
+    frequency="h",
+    table_id="kpi.csv",
+)</code></pre>
+        <p>
+          This metadata is stored alongside the clean DataFrame in
+          <code>SeriesStore</code>. It helps the framework know what a series
+          means, where it came from, what units it uses, and what frequency it
+          should be interpreted with.
+        </p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Purpose</th>
+              <th>Need for KPI Forecasting?</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>SeriesRecord</code></td>
+              <td>Schema for one row: <code>timestamp</code>, <code>value</code>, <code>released_at</code>.</td>
+              <td>Usually no, unless you want row-by-row validation.</td>
+            </tr>
+            <tr>
+              <td><code>SeriesMetadata</code></td>
+              <td>Schema for describing one full registered series.</td>
+              <td>Yes, if you use <code>DataService.register()</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="task">
+        <h2>Why ForecastingTask Exists</h2>
+        <p>
+          <code>ForecastingTask</code> defines the prediction question. It says
+          what target to forecast, what horizons to forecast, and what frequency
+          to use. It does not say how to forecast.
+        </p>
+        <pre><code>ForecastingTask(
+    task_id="lte_dl_thpt_24h",
+    target_series_id="site=SAAS0001|sector=3|kpi=LTE_DL_THPT",
+    horizons=list(range(1, 25)),
+    frequency="h",
+    description="Forecast LTE downlink throughput for the next 24 hours.",
+)</code></pre>
+        <p>
+          This separation lets different predictors answer the same question:
+        </p>
+        <pre><code>backtest(LastValuePredictor(), spec, svc)
+backtest(DartsAutoARIMAPredictor(), spec, svc)
+backtest(DartsLightGBMPredictor(...), spec, svc)</code></pre>
+        <p>
+          Same task. Same data. Same scoring. Different model.
+        </p>
+      </section>
+
+      <section id="kpi">
+        <h2>KPI Forecasting Example</h2>
+        <p>
+          For KPI forecasting, the design can be mapped like this:
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>KPI Concept</th>
+              <th>aieng Concept</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>One KPI path for one site/sector/KPI</td>
+              <td>One <code>series_id</code></td>
+            </tr>
+            <tr>
+              <td>KPI history table</td>
+              <td>Adapter output normalized to <code>timestamp/value</code></td>
+            </tr>
+            <tr>
+              <td>Other KPI used as covariate</td>
+              <td>Another registered <code>series_id</code></td>
+            </tr>
+            <tr>
+              <td>Forecast next 24 hours</td>
+              <td><code>ForecastingTask(horizons=list(range(1, 25)), frequency="h")</code></td>
+            </tr>
+            <tr>
+              <td>Forecast issued at one origin time</td>
+              <td><code>ForecastContext(as_of=origin)</code></td>
+            </tr>
+            <tr>
+              <td>Naive, ARIMA, LightGBM, LLM</td>
+              <td>Different <code>Predictor</code> implementations</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p>
+          A LightGBM model with covariates would still use the same
+          <code>ForecastContext</code>. It can fetch the target series and
+          covariate series through the same cutoff-safe interface.
+        </p>
+        <pre><code>target:
+site=SAAS0001|sector=3|kpi=LTE_DL_THPT
+
+covariates:
+site=SAAS0001|sector=3|kpi=LTE_PRB_UTIL
+site=SAAS0001|sector=3|kpi=RRC_CONNECTED_USERS
+site=SAAS0001|sector=3|kpi=CQI_AVG</code></pre>
+      </section>
+
+      <section id="simplify">
+        <h2>Can We Simplify It?</h2>
+        <p>
+          Yes. For a KPI module, you probably do not want users to think about
+          every internal class. You can expose a KPI-friendly API while still
+          using the <code>aieng</code> design internally.
+        </p>
+        <p>
+          The simple user-facing workflow could look like this:
+        </p>
+        <pre><code>svc = build_kpi_data_service("kpi.csv")
+
+tasks = build_kpi_tasks(
+    site_ids=["SAAS0001"],
+    sectors=["3"],
+    kpis=["LTE_DL_THPT", "LTE_PRB_UTIL"],
+    horizons=range(1, 25),
+)
+
+results = run_kpi_backtest(
+    service=svc,
+    tasks=tasks,
+    predictor="lightgbm",
+    covariates=["LTE_PRB_UTIL", "RRC_CONNECTED_USERS"],
+)</code></pre>
+
+        <p>
+          Behind the scenes, that workflow can still use
+          <code>DataService</code>, <code>ForecastContext</code>,
+          <code>ForecastingTask</code>, and <code>Predictor</code>.
+        </p>
+
+        <div class="callout warn">
+          <p>
+            The best simplification is not to remove the core design. It is to
+            hide the framework details behind helper functions that speak the
+            KPI user's language.
+          </p>
+        </div>
+      </section>
+
+      <section id="summary">
+        <h2>Short Summary</h2>
+        <ul>
+          <li><code>Adapter</code> converts messy source data into clean time series.</li>
+          <li><code>SeriesStore</code> stores clean time-series DataFrames by <code>series_id</code> in memory.</li>
+          <li><code>DataService</code> is the public data manager; <code>register()</code> loads a series through an adapter and stores it.</li>
+          <li><code>SeriesMetadata</code> describes a full registered series; <code>SeriesRecord</code> describes one timestamped row.</li>
+          <li><code>ForecastContext</code> gives predictors only the data visible at forecast time.</li>
+          <li><code>ForecastingTask</code> defines what to predict.</li>
+          <li><code>Predictor</code> defines how to predict.</li>
+          <li><code>Prediction</code> standardizes output so models can be compared fairly.</li>
+        </ul>
+
+        <div class="callout">
+          <p>
+            For KPI forecasting, the practical design philosophy is:
+            <strong>make the inside standardized and leak-safe, but make the
+            outside KPI-friendly.</strong>
+          </p>
+        </div>
+
+        <p class="small">
+          Source scope: <code>aieng-forecasting/aieng/</code>. This document
+          explains the reusable framework design, not a specific implementation
+          folder.
+        </p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

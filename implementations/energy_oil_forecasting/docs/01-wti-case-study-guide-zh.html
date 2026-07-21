@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>01_wti_case_study.ipynb 小白中文讲解</title>
+  <style>
+    :root {
+      --ink:#18212f;
+      --muted:#5b6676;
+      --blue:#155eef;
+      --pale:#eef4ff;
+      --line:#d8e0ea;
+      --green:#087a55;
+      --amber:#9a6700;
+      --red:#b42318;
+      --panel:#ffffff;
+      --code:#eef1f5;
+    }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body {
+      margin:0;
+      color:var(--ink);
+      background:#f6f8fb;
+      font:16px/1.72 system-ui,-apple-system,"Segoe UI","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    }
+    nav {
+      position:fixed;
+      inset:0 auto 0 0;
+      width:292px;
+      overflow:auto;
+      padding:24px 18px;
+      background:#111827;
+      color:#dbe4f0;
+    }
+    nav strong { display:block; color:white; font-size:18px; margin-bottom:14px; }
+    nav a {
+      display:block;
+      color:#cbd5e1;
+      text-decoration:none;
+      padding:5px 8px;
+      border-radius:6px;
+      font-size:14px;
+    }
+    nav a:hover { color:white; background:#25324a; }
+    main { max-width:1160px; margin-left:292px; padding:42px 48px 90px; }
+    article {
+      background:var(--panel);
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:38px 46px;
+      box-shadow:0 8px 24px #1018280b;
+    }
+    h1 { font-size:36px; line-height:1.25; margin:0 0 10px; }
+    h2 { margin-top:54px; padding-top:8px; border-top:2px solid #e8edf4; font-size:27px; }
+    h3 { margin-top:30px; font-size:21px; }
+    p, li { max-width:90ch; }
+    code { background:var(--code); padding:.12em .35em; border-radius:4px; font-size:.92em; overflow-wrap:anywhere; }
+    pre { background:#111827; color:#e5e7eb; border-radius:10px; padding:16px; overflow:auto; }
+    table { width:100%; border-collapse:collapse; margin:16px 0 26px; font-size:15px; }
+    th, td { border:1px solid var(--line); padding:10px 12px; text-align:left; vertical-align:top; }
+    th { background:#eef3f8; }
+    .lead { color:var(--muted); font-size:19px; }
+    .box { margin:18px 0; padding:16px 19px; border-left:5px solid var(--blue); background:var(--pale); border-radius:8px; }
+    .good { border-color:var(--green); background:#ecfdf3; }
+    .warn { border-color:#f0a000; background:#fff8e6; }
+    .danger { border-color:var(--red); background:#fff1f0; }
+    .tag { white-space:nowrap; display:inline-block; margin:2px; padding:2px 8px; border-radius:99px; color:#174ea6; background:#e8f0fe; font-size:13px; }
+    .small { color:var(--muted); font-size:14px; }
+    .flow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:22px 0; }
+    .flow span { padding:10px 14px; background:#eef4ff; border:1px solid #b9cdfd; border-radius:9px; }
+    .flow b { color:var(--blue); }
+    .mini { background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:14px 0; }
+    @media (max-width:900px) {
+      nav { position:static; width:auto; max-height:none; }
+      main { margin:0; padding:18px; }
+      article { padding:24px 20px; }
+      h1 { font-size:30px; }
+    }
+    @media print {
+      nav { display:none; }
+      main { margin:0; padding:0; }
+      article { border:0; box-shadow:none; }
+    }
+  </style>
+</head>
+<body>
+<nav aria-label="目录">
+  <strong>01 WTI 案例导读</strong>
+  <a href="#overview">1. 先说人话</a>
+  <a href="#terms">2. 必懂词汇</a>
+  <a href="#big-picture">3. Notebook 总流程</a>
+  <a href="#setup">4. Cell 1: 导入与设置</a>
+  <a href="#data">5. Cell 2-3: 加载油价数据</a>
+  <a href="#rolling">6. Cell 4-5: 滚动 Prophet 预测</a>
+  <a href="#animation">7. Cell 6-8: 动画怎么看</a>
+  <a href="#context">8. Cell 9-10: 世界背景图</a>
+  <a href="#punchline">9. Cell 11-13: 2025 vs 2026</a>
+  <a href="#futures">10. Cell 14-16: 期货曲线</a>
+  <a href="#why-agent">11. 为什么引出 Agent</a>
+  <a href="#run">12. 运行与缓存</a>
+  <a href="#pitfalls">13. 常见误解</a>
+</nav>
+
+<main><article>
+  <header id="overview">
+    <h1>01_wti_case_study.ipynb 小白中文讲解</h1>
+    <p class="lead">这份 notebook 是 energy/oil 例子的第一课。它不直接讲复杂 Agent，而是先让你看到一个很朴素的问题：如果我们只看历史油价，用传统统计模型 Prophet 去预测未来 30 天，遇到突发世界事件时会发生什么？</p>
+    <p class="small">对应文件：<code>implementations/energy_oil_forecasting/01_wti_case_study.ipynb</code>。本文按当前 notebook、<code>data.py</code>、<code>paths.py</code>、<code>prophet_baseline.py</code> 和 <code>viz.py</code> 写成。</p>
+  </header>
+
+  <div class="box good">
+    <strong>一句话总结：</strong>这个 notebook 用 WTI 原油价格做一个故事型实验：每天站在“当时”只看过去数据，用 Prophet 预测 30 天后的油价；然后等真实价格出来，检查预测准不准。它的核心结论是：在平稳时期，传统时间序列模型可以当基线；但当世界局势突然变化时，只看历史价格的模型会严重失灵。
+  </div>
+
+  <h2 id="terms">2. 必懂词汇：先把英文名词翻译成人话</h2>
+  <table>
+    <thead>
+      <tr><th>英文</th><th>中文理解</th><th>在这个 notebook 里是什么意思</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>WTI</code></td><td>美国西德州中质原油</td><td>一种常用原油价格基准。你可以把它当成“油价”的代表之一。</td></tr>
+      <tr><td><code>CL=F</code></td><td>Yahoo Finance 上的 WTI 近月期货代码</td><td>notebook 从 Yahoo Finance 拉这个序列，单位是美元/桶。</td></tr>
+      <tr><td><code>USD/bbl</code></td><td>美元/桶</td><td>油价单位。比如 70 USD/bbl 就是每桶 70 美元。</td></tr>
+      <tr><td><code>time series</code></td><td>时间序列</td><td>按日期排列的一串数字，比如每天的 WTI 收盘价。</td></tr>
+      <tr><td><code>forecast</code></td><td>预测</td><td>站在某一天，预测未来某一天的油价。</td></tr>
+      <tr><td><code>horizon</code></td><td>预测距离</td><td>这里主要是 30 天后，也就是 <code>ROLLING_HORIZON_DAYS = 30</code>。</td></tr>
+      <tr><td><code>Prophet</code></td><td>Meta 开源的统计预测模型</td><td>它看历史趋势和季节性，不会读新闻，也不知道地缘政治。</td></tr>
+      <tr><td><code>confidence interval / CI</code></td><td>置信区间</td><td>模型说：“我不只给一个点，还给一个范围，比如 95% CI。”图里的橙色区间就是它。</td></tr>
+      <tr><td><code>backtest</code></td><td>回测</td><td>用过去的日期模拟当时做预测，再拿后来真实发生的价格评分。</td></tr>
+      <tr><td><code>coverage</code></td><td>覆盖率</td><td>真实价格有多少次落在模型给的预测区间里。</td></tr>
+      <tr><td><code>MAE</code></td><td>平均绝对误差</td><td>平均来说，预测价格离真实价格差多少美元/桶。</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="big-picture">3. Notebook 总流程</h2>
+  <p>这份 notebook 很像一部短片，分成四幕。先让传统模型“蒙着眼睛”预测，再把世界背景拿出来，最后问：有没有更聪明的方法？</p>
+  <div class="flow">
+    <span><b>1</b> 加载 WTI 数据</span>
+    <span><b>2</b> 每天重训 Prophet</span>
+    <span><b>3</b> 生成预测动画</span>
+    <span><b>4</b> 标注外部事件</span>
+    <span><b>5</b> 比较 2025 和 2026 表现</span>
+    <span><b>6</b> 讨论期货曲线与 Agent</span>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>Cell</th><th>做什么</th><th>小白理解</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>0</td><td>标题和故事背景</td><td>说明：假设你的成本受油价影响，你每天都想预测 30 天后的油价。</td></tr>
+      <tr><td>1</td><td>导入 Python 包和项目函数</td><td>准备工具箱。</td></tr>
+      <tr><td>2-3</td><td>加载 WTI 数据</td><td>把 Yahoo Finance 的油价数据变成 notebook 能用的表格。</td></tr>
+      <tr><td>4-5</td><td>计算滚动 Prophet 预测</td><td>从 2025-01-01 开始，每个交易日都重新训练一次模型，并预测 30 天后。</td></tr>
+      <tr><td>6-8</td><td>生成并导出动画</td><td>把每天的预测结果做成可播放的 Plotly 动画。</td></tr>
+      <tr><td>9-10</td><td>画世界背景图</td><td>把模型不知道的外部事件标到油价曲线上。</td></tr>
+      <tr><td>11-13</td><td>分析 2025 vs 2026</td><td>用覆盖率和 MAE 说明：2026 的突发变化让 Prophet 明显失灵。</td></tr>
+      <tr><td>14-16</td><td>期货曲线和方法总结</td><td>解释更强的模型可以看更多信息，比如期货、新闻、专家情景。</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="setup">4. Cell 1: 导入与设置</h2>
+  <p>第一个代码 cell 主要做三件事。</p>
+  <pre><code>import logging
+import warnings
+
+warnings.filterwarnings("ignore")
+logging.getLogger("prophet").setLevel(logging.ERROR)
+logging.getLogger("cmdstanpy").setLevel(logging.ERROR)</code></pre>
+  <p>这几行不是预测逻辑，而是让 notebook 输出更干净。Prophet 背后会调用 Stan/CmdStanPy，运行时可能打印很多技术日志。这里把它们静音，方便读图和读结果。</p>
+
+  <p>后面的 import 从本例子的几个文件拿函数：</p>
+  <table>
+    <thead>
+      <tr><th>来源文件</th><th>拿了什么</th><th>作用</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>data.py</code></td><td><code>build_wti_service()</code>, <code>WTI_SERIES_ID</code></td><td>负责注册和读取 WTI 油价数据。</td></tr>
+      <tr><td><code>paths.py</code></td><td><code>SIMULATION_START</code>, <code>ROLLING_HORIZON_DAYS</code>, 缓存路径等</td><td>统一管理日期、预测跨度、缓存文件位置。</td></tr>
+      <tr><td><code>prophet_baseline.py</code></td><td><code>compute_rolling_forecasts()</code></td><td>真正跑 Prophet 滚动预测。</td></tr>
+      <tr><td><code>viz.py</code></td><td>各种 <code>make_...</code> 图表函数</td><td>把数据变成动画、上下文图、覆盖率图、期货曲线图。</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="data">5. Cell 2-3: 加载油价数据</h2>
+  <pre><code>as_of = naive_utc_now()
+data_service = build_wti_service()
+ctx = data_service.context(as_of=as_of)
+price_df = wti_series_to_price_df(ctx.get_series(WTI_SERIES_ID))</code></pre>
+
+  <p>这段代码可以翻译成：</p>
+  <ol>
+    <li><code>naive_utc_now()</code>：拿到当前 UTC 时间，作为“现在”。</li>
+    <li><code>build_wti_service()</code>：建立一个数据服务，里面注册了 WTI 数据源。</li>
+    <li><code>context(as_of=as_of)</code>：创建一个“截至某个时间点可见的数据上下文”。</li>
+    <li><code>ctx.get_series(WTI_SERIES_ID)</code>：从上下文里取出 WTI 油价序列。</li>
+    <li><code>wti_series_to_price_df(...)</code>：把通用格式转成更适合画图和 Prophet 使用的表格。</li>
+  </ol>
+
+  <div class="box">
+    <strong>小白重点：</strong><code>DataService</code> 就像一个“数据管家”。你告诉它要 WTI，它去 Yahoo Finance 的 <code>CL=F</code> 找数据，并缓存到本地。以后再跑就不用每次都重新下载。
+  </div>
+
+  <p>最后打印两行：</p>
+  <pre><code>Trading days loaded: ...
+Latest WTI close: $.../bbl on ...</code></pre>
+  <p>意思是：一共加载了多少个交易日，以及最新一天的 WTI 收盘价是多少。</p>
+
+  <h2 id="rolling">6. Cell 4-5: 滚动 Prophet 预测</h2>
+  <p>这里是 notebook 的核心实验。</p>
+  <pre><code>forecasts_df = compute_rolling_forecasts(
+    price_df=price_df,
+    simulation_start=SIMULATION_START,
+    simulation_end=SIMULATION_END,
+    horizon_days=ROLLING_HORIZON_DAYS,
+    ci_width=ROLLING_CI_WIDTH,
+    cache_path=ROLLING_FORECAST_CACHE,
+)</code></pre>
+
+  <p><code>paths.py</code> 里定义了这些关键常量：</p>
+  <table>
+    <thead>
+      <tr><th>常量</th><th>值</th><th>意思</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>SIMULATION_START</code></td><td><code>2025-01-01</code></td><td>从 2025 年第一天开始做模拟。</td></tr>
+      <tr><td><code>SIMULATION_END</code></td><td><code>2030-12-31</code></td><td>理论结束日期很远；实际会受已有真实数据限制。</td></tr>
+      <tr><td><code>ROLLING_HORIZON_DAYS</code></td><td><code>30</code></td><td>每次预测 30 天后。</td></tr>
+      <tr><td><code>ROLLING_CI_WIDTH</code></td><td><code>0.95</code></td><td>预测区间宽度为 95%。</td></tr>
+      <tr><td><code>ROLLING_FORECAST_CACHE</code></td><td><code>data/energy_case_study_forecasts_30d_daily_v3.parquet</code></td><td>把跑好的结果存下来。</td></tr>
+    </tbody>
+  </table>
+
+  <h3>什么叫 rolling forecast？</h3>
+  <p><strong>Rolling forecast</strong> 可以理解为“每天站在当天重新预测一次”。比如：</p>
+  <table>
+    <thead>
+      <tr><th>模拟日期</th><th>模型能看到什么</th><th>要预测什么</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>2025-01-02</td><td>2025-01-02 之前的油价</td><td>大约 2025-02-01 的油价</td></tr>
+      <tr><td>2025-01-03</td><td>2025-01-03 之前的油价</td><td>大约 2025-02-02 的油价</td></tr>
+      <tr><td>2025-01-06</td><td>2025-01-06 之前的油价</td><td>大约 2025-02-05 的油价</td></tr>
+    </tbody>
+  </table>
+  <p>它不是一次训练一个模型用到底，而是每天重新训练。这样更接近真实工作：每天晚上拿最新数据重新跑一次预测。</p>
+
+  <h3><code>compute_rolling_forecasts()</code> 返回什么？</h3>
+  <p>它返回一个表 <code>forecasts_df</code>，每一行是一条“某天做出的 30 天后预测”。核心列是：</p>
+  <table>
+    <thead>
+      <tr><th>列名</th><th>意思</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>sim_day</code></td><td>模拟做预测的那一天。</td></tr>
+      <tr><td><code>resolution_date</code></td><td>这条预测最终对应哪一天的真实价格。</td></tr>
+      <tr><td><code>yhat</code></td><td>Prophet 给的点预测，也就是它最中心的预测值。</td></tr>
+      <tr><td><code>yhat_lower</code></td><td>95% 预测区间下界。</td></tr>
+      <tr><td><code>yhat_upper</code></td><td>95% 预测区间上界。</td></tr>
+      <tr><td><code>actual_price</code></td><td>后来真实发生的油价。</td></tr>
+      <tr><td><code>inside_ci</code></td><td>真实价格是否落在预测区间内，True/False。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box warn">
+    <strong>为什么第一次慢？</strong>因为它要对很多个交易日分别训练 Prophet。notebook 说第一次大约 1-2 分钟，跑完后结果会缓存，下次读取缓存就很快。
+  </div>
+
+  <h2 id="animation">7. Cell 6-8: 动画怎么看</h2>
+  <pre><code>anim_fig = build_forecast_animation(price_df, forecasts_df)
+anim_fig.show()</code></pre>
+  <p>这一幕叫 <strong>Forecasting Blind</strong>，意思是“盲预测”。Prophet 只能看历史价格，不能看新闻、战争、政策、航运风险，也不能理解任何外部世界信息。</p>
+
+  <table>
+    <thead>
+      <tr><th>图上元素</th><th>代表什么</th><th>怎么读</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>蓝色线</td><td>真实 WTI 油价</td><td>随着时间播放，真实价格逐步露出来。</td></tr>
+      <tr><td>橙色区间条</td><td>Prophet 的 95% 预测区间</td><td>模型说：“30 天后价格大概会在这个范围内。”</td></tr>
+      <tr><td>深橙色区间</td><td>当前最新预测</td><td>当前模拟日期刚做出的那条预测。</td></tr>
+      <tr><td>浅橙色区间</td><td>过去已经做过的预测</td><td>之前的预测正在陆续等待真实价格验证。</td></tr>
+      <tr><td>绿色点</td><td>命中</td><td>真实价格落在 Prophet 的预测区间内。</td></tr>
+      <tr><td>红色叉</td><td>未命中</td><td>真实价格跑出预测区间。</td></tr>
+      <tr><td>红色虚线</td><td>notebook 标注的关键冲击日期</td><td>用来提醒读者：这里开始，世界状态变化了。</td></tr>
+    </tbody>
+  </table>
+
+  <p>Cell 8 又把动画导出成一个独立 HTML：</p>
+  <pre><code>html_path = Path("oil_forecast_animation.html")
+export_animation_html(anim_fig, html_path)</code></pre>
+  <p>这会在当前目录下生成 <code>oil_forecast_animation.html</code>。它是一个可单独打开的 Plotly 动画页面，不需要重新跑 notebook。</p>
+
+  <h2 id="context">8. Cell 9-10: 世界背景图</h2>
+  <pre><code>make_context_chart(price_df).show()</code></pre>
+  <p>前面的 Prophet 动画只看价格本身。这里的图开始告诉你：油价不是只由过去的油价决定，它会受到地缘政治、供需、航运通道、政策、市场预期等外部因素影响。</p>
+  <p><code>make_context_chart()</code> 在 <code>viz.py</code> 里做了这些事：</p>
+  <ul>
+    <li>画 2024 年末到 2026 年之后的 WTI 价格线。</li>
+    <li>用浅色背景标出模拟窗口从 2025-01-01 开始。</li>
+    <li>用红色虚线标注 notebook 关注的 2026 年冲击点。</li>
+    <li>用编号标注一系列公开可见的 warning signals，也就是风险信号。</li>
+  </ul>
+
+  <div class="box">
+    <strong>这一幕的意义：</strong>不是说 Prophet 算错了数学，而是说 Prophet 没有“眼睛”。它只看到历史价格，没有看到新闻、风险、海峡封锁、市场避险等信息。
+  </div>
+
+  <h2 id="punchline">9. Cell 11-13: 2025 vs 2026，模型到底哪里失败了？</h2>
+  <pre><code>err_fig, cov_fig, summary = make_punchline_charts(forecasts_df)
+err_fig.show()
+cov_fig.show()
+print(summary.to_string())</code></pre>
+  <p>这里生成两张图和一个表。</p>
+
+  <h3>图 1: Forecast Error Timeline</h3>
+  <p><strong>Forecast error</strong> 是真实价格减去预测价格：</p>
+  <pre><code>error = actual_price - yhat</code></pre>
+  <ul>
+    <li>如果 error 接近 0，说明预测很准。</li>
+    <li>如果 error 是正数，说明真实价格比模型预测高。</li>
+    <li>如果 error 是负数，说明真实价格比模型预测低。</li>
+  </ul>
+  <p>notebook 的解释是：2025 年误差还算分散；进入 2026 年冲击后，模型持续低估油价，误差变得很大。</p>
+
+  <h3>图 2: Coverage Chart</h3>
+  <p><strong>Coverage</strong> 问的是：真实价格有多少次落在模型给出的 95% 区间里？</p>
+  <p>理论上，如果一个 95% 区间校准很好，长期看应该大约 95% 的真实值落在里面。但 notebook 的文字说明了两个阶段：</p>
+  <table>
+    <thead>
+      <tr><th>阶段</th><th>notebook 给出的解释</th><th>直觉</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>2025 Backtest</td><td>约 77% 的结果落在 95% CI 内，MAE 大约 5-6 美元/桶。</td><td>不完美，但可以作为传统基线。</td></tr>
+      <tr><td>2026 Reality</td><td>约 29% 的结果落在 95% CI 内，MAE 膨胀到约 24 美元/桶。</td><td>模型在 regime change 下明显失灵。</td></tr>
+    </tbody>
+  </table>
+
+  <h3>什么是 regime change？</h3>
+  <p><strong>Regime change</strong> 可以理解为“世界换了玩法”。模型过去学到的规律还在，但外部环境已经变了。比如平时油价在 60-80 美元附近波动，模型就会相信未来也大概在这个范围；如果突然出现重大地缘政治冲击，价格跳到 100 美元以上，只看历史价格的模型很难提前意识到。</p>
+
+  <div class="box danger">
+    <strong>核心 punchline：</strong>一个模型在历史回测里表现还可以，不代表它遇到突发结构性变化时仍然可靠。回测好不等于抗冲击强。
+  </div>
+
+  <h2 id="futures">10. Cell 14-16: 期货曲线是什么，为什么有帮助？</h2>
+  <pre><code>futures_fig = make_futures_curve_chart(price_df)
+if futures_fig is not None:
+    futures_fig.show()</code></pre>
+  <p><strong>Futures curve</strong> 叫期货曲线。它不是只看“今天现货价格是多少”，而是看不同到期月份的期货合约价格。</p>
+
+  <table>
+    <thead>
+      <tr><th>术语</th><th>中文理解</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>backwardation</code></td><td>近月贵，远月便宜</td><td>市场认为短期供应紧张，但未来可能缓解。</td></tr>
+      <tr><td><code>contango</code></td><td>近月便宜，远月贵</td><td>市场认为近期供应宽松或需求弱，未来价格可能更高。</td></tr>
+      <tr><td><code>term structure</code></td><td>期限结构</td><td>不同到期月份价格连起来形成的曲线。</td></tr>
+    </tbody>
+  </table>
+
+  <p>Prophet 看不到期货曲线，它只看过去已经发生的价格。更强的模型可以把期货曲线、价差、新闻、预测市场、专家情景等信息作为额外输入。</p>
+
+  <h2 id="why-agent">11. 为什么这个 notebook 最后引出 Agent？</h2>
+  <p>最后一节把方法分成四类：</p>
+  <table>
+    <thead>
+      <tr><th>方法家族</th><th>会什么</th><th>不会什么</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Statistical models<br><span class="tag">Prophet</span><span class="tag">ARIMA</span><span class="tag">ETS</span></td><td>快、透明、适合稳定时期。</td><td>不会读新闻，不理解外部世界。</td></tr>
+      <tr><td>ML / multivariate<br><span class="tag">XGBoost</span><span class="tag">LightGBM</span><span class="tag">Ridge</span></td><td>可以加入期货价差、宏观指标等结构化特征。</td><td>需要人设计特征，本身不会推理。</td></tr>
+      <tr><td>Time-series foundation models<br><span class="tag">Chronos</span><span class="tag">TimesFM</span></td><td>在很多时间序列上预训练，可能有泛化能力。</td><td>对新冲击的校准和可靠性仍要评估。</td></tr>
+      <tr><td>LLM Processes + Agentic forecasters</td><td>可以检索新闻、读上下文、调用工具、解释假设、表达不确定性。</td><td>有黑箱风险、提示敏感，需要严格评估。</td></tr>
+    </tbody>
+  </table>
+
+  <p>所以 notebook 的逻辑不是“Prophet 很差”，而是：</p>
+  <ol>
+    <li>Prophet 是一个合理的传统基线。</li>
+    <li>它在稳定时期有用。</li>
+    <li>但它看不到世界事件。</li>
+    <li>油价恰恰非常受世界事件影响。</li>
+    <li>因此下一步要测试能读新闻、能推理、能表达不确定性的 agentic forecaster。</li>
+  </ol>
+
+  <h2 id="run">12. 运行与缓存：你实际打开 notebook 时会看到什么？</h2>
+  <table>
+    <thead>
+      <tr><th>你运行的东西</th><th>可能发生什么</th><th>不用慌</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>加载 WTI 数据</td><td>第一次可能从 Yahoo Finance 下载并缓存。</td><td>以后会快很多。</td></tr>
+      <tr><td>滚动 Prophet 预测</td><td>如果缓存不存在，会训练很多次 Prophet。</td><td>这是正常的；结果会存到 <code>data/energy_case_study_forecasts_30d_daily_v3.parquet</code>。</td></tr>
+      <tr><td>动画显示</td><td>Plotly 图可能比较大。</td><td>也会导出到 <code>oil_forecast_animation.html</code>。</td></tr>
+      <tr><td>期货曲线</td><td>如果 yfinance 没拿到期货合约数据，会显示跳过。</td><td>notebook 已经处理了这种情况。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="mini">
+    <strong>推荐阅读顺序：</strong>先跑到动画，看懂蓝线、橙色区间、绿色点、红叉；再看上下文图；最后看 2025/2026 的覆盖率和 MAE。不要一开始就纠结 Prophet 内部公式。
+  </div>
+
+  <h2 id="pitfalls">13. 常见误解</h2>
+  <h3>误解 1：95% CI 就是保证 95% 一定对？</h3>
+  <p>不是。95% CI 是模型基于它看到的信息给出的不确定性范围。如果世界突然变了，而模型不知道这个变化，区间可能严重低估风险。</p>
+
+  <h3>误解 2：2025 回测不错，所以 2026 一定也不错？</h3>
+  <p>不是。2025 和 2026 可能属于不同市场状态。回测只能说明模型在类似过去的环境里表现如何，不保证它能处理突发新环境。</p>
+
+  <h3>误解 3：Agent 一定比 Prophet 好？</h3>
+  <p>也不是。这个 notebook 只是提出动机：因为 Prophet 看不到上下文，所以值得测试能读新闻和推理的 Agent。真正是否更好，需要后续 notebook 做公平评估。</p>
+
+  <h3>误解 4：期货曲线能提前知道一切？</h3>
+  <p>不能。期货曲线反映市场当时的集体预期，但市场也可能被突发事件打脸。它是有价值的信息源，不是水晶球。</p>
+
+  <div class="box good">
+    <strong>最后记住这句话：</strong>这份 notebook 的重点不是教你“如何精确预测油价”，而是教你认识 forecasting 的一个核心问题：模型看到的信息边界，决定了它能预测什么，也决定了它会在哪里失败。
+  </div>
+
+  <p class="small">下一步对应 notebook：<code>02_intro_agentic_predictor.ipynb</code>，开始测试 Agentic Predictor 是否能利用新闻和上下文改进预测。</p>
+</article></main>
+</body>
+</html>

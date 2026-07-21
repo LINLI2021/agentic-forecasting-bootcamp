@@ -31,11 +31,11 @@ antenna_config_before_after,tx_power_before,Transmit power before the change (dB
 antenna_config_before_after,tx_power_after,Transmit power after the change (dBm or W)
 antenna_config_before_after,band,Frequency band of the configured cell
 antenna_config_before_after,bandwidth,Configured channel bandwidth (MHz)
-hourly_kpi_history,siteid,Site associated with the KPI measurement
-hourly_kpi_history,sector,Sector associated with the KPI measurement
-hourly_kpi_history,kpi,"Name of the KPI (e.g., PRB Utilization, RRC Success Rate, SINR)"
-hourly_kpi_history,timestamp_hour,Beginning of the hourly measurement interval
-hourly_kpi_history,kpi_value,Measured KPI value for the corresponding hour
+daily_kpi_history,siteid,Site associated with the KPI measurement
+daily_kpi_history,sector,Sector associated with the KPI measurement
+daily_kpi_history,kpi,"Name of the KPI (e.g., PRB Utilization, RRC Success Rate, SINR)"
+daily_kpi_history,timestamp_day,Daily aggregation date
+daily_kpi_history,kpi_value,Measured KPI value aggregated for the corresponding day
 topology_neighbors,serving_siteid,Identifier of the serving site
 topology_neighbors,serving_latitude,Latitude of the serving site
 topology_neighbors,serving_longitude,Longitude of the serving site

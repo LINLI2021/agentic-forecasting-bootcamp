@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>04_systematic_backtest_eval.ipynb 小白中文讲解</title>
+  <style>
+    :root {
+      --ink:#18212f;
+      --muted:#5b6676;
+      --blue:#155eef;
+      --pale:#eef4ff;
+      --line:#d8e0ea;
+      --green:#087a55;
+      --amber:#9a6700;
+      --red:#b42318;
+      --panel:#ffffff;
+      --code:#eef1f5;
+    }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body {
+      margin:0;
+      color:var(--ink);
+      background:#f6f8fb;
+      font:16px/1.72 system-ui,-apple-system,"Segoe UI","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    }
+    nav {
+      position:fixed;
+      inset:0 auto 0 0;
+      width:306px;
+      overflow:auto;
+      padding:24px 18px;
+      background:#111827;
+      color:#dbe4f0;
+    }
+    nav strong { display:block; color:white; font-size:18px; margin-bottom:14px; }
+    nav a {
+      display:block;
+      color:#cbd5e1;
+      text-decoration:none;
+      padding:5px 8px;
+      border-radius:6px;
+      font-size:14px;
+    }
+    nav a:hover { color:white; background:#25324a; }
+    main { max-width:1180px; margin-left:306px; padding:42px 48px 90px; }
+    article {
+      background:var(--panel);
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:38px 46px;
+      box-shadow:0 8px 24px #1018280b;
+    }
+    h1 { font-size:36px; line-height:1.25; margin:0 0 10px; }
+    h2 { margin-top:54px; padding-top:8px; border-top:2px solid #e8edf4; font-size:27px; }
+    h3 { margin-top:30px; font-size:21px; }
+    p, li { max-width:90ch; }
+    code { background:var(--code); padding:.12em .35em; border-radius:4px; font-size:.92em; overflow-wrap:anywhere; }
+    pre { background:#111827; color:#e5e7eb; border-radius:10px; padding:16px; overflow:auto; }
+    table { width:100%; border-collapse:collapse; margin:16px 0 26px; font-size:15px; }
+    th, td { border:1px solid var(--line); padding:10px 12px; text-align:left; vertical-align:top; }
+    th { background:#eef3f8; }
+    .lead { color:var(--muted); font-size:19px; }
+    .box { margin:18px 0; padding:16px 19px; border-left:5px solid var(--blue); background:var(--pale); border-radius:8px; }
+    .good { border-color:var(--green); background:#ecfdf3; }
+    .warn { border-color:#f0a000; background:#fff8e6; }
+    .danger { border-color:var(--red); background:#fff1f0; }
+    .tag { white-space:nowrap; display:inline-block; margin:2px; padding:2px 8px; border-radius:99px; color:#174ea6; background:#e8f0fe; font-size:13px; }
+    .small { color:var(--muted); font-size:14px; }
+    .flow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:22px 0; }
+    .flow span { padding:10px 14px; background:#eef4ff; border:1px solid #b9cdfd; border-radius:9px; }
+    .flow b { color:var(--blue); }
+    .cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:20px 0; }
+    .card { border:1px solid var(--line); border-radius:10px; padding:14px 16px; background:#fbfdff; }
+    .card strong { display:block; color:#174ea6; margin-bottom:6px; }
+    .mini { background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:14px 0; }
+    @media (max-width:1000px) { .cards { grid-template-columns:1fr; } }
+    @media (max-width:900px) {
+      nav { position:static; width:auto; max-height:none; }
+      main { margin:0; padding:18px; }
+      article { padding:24px 20px; }
+      h1 { font-size:30px; }
+    }
+    @media print {
+      nav { display:none; }
+      main { margin:0; padding:0; }
+      article { border:0; box-shadow:none; }
+    }
+  </style>
+</head>
+<body>
+<nav aria-label="目录">
+  <strong>04 Backtest & Eval 导读</strong>
+  <a href="#overview">1. 这个文件想讲什么</a>
+  <a href="#terms">2. 必懂词汇</a>
+  <a href="#workflow">3. 总流程</a>
+  <a href="#setup">4. Cell 1-2: 设置和 spec</a>
+  <a href="#specs">5. YAML spec 是什么</a>
+  <a href="#predictors">6. Cell 3-4: 两个 baseline</a>
+  <a href="#backtest">7. Cell 5-6: 2025 回测</a>
+  <a href="#metrics">8. Cell 7-8: CRPS / MAE</a>
+  <a href="#save-backtest">9. Cell 9: 保存训练材料</a>
+  <a href="#eval">10. Cell 10-12: 2026 eval</a>
+  <a href="#scorecard">11. Cell 13-14: scorecard</a>
+  <a href="#stateless">12. Stateless 是什么意思</a>
+  <a href="#takeaways">13. 最后 takeaway</a>
+  <a href="#run">14. 运行提醒</a>
+</nav>
+
+<main><article>
+  <header id="overview">
+    <h1>04_systematic_backtest_eval.ipynb 小白中文讲解</h1>
+    <p class="lead">这份 notebook 是 energy/oil 例子的第四课。前三课主要是看单个案例、单个 origin、单个或少量任务；第四课开始变成“系统考试”：用同一套规则，让 baseline 模型在很多历史日期上反复预测，再统一评分。</p>
+    <p class="small">对应文件：<code>implementations/energy_oil_forecasting/04_systematic_backtest_eval.ipynb</code>。本文按当前 notebook、<code>energy_oil_backtest.yaml</code>、<code>energy_oil_eval.yaml</code>、<code>cached_multi_backtest()</code> 和 <code>score_backtest_results()</code> 写成。</p>
+  </header>
+
+  <div class="box good">
+    <strong>一句话总结：</strong>这个 notebook 用 2025 年做历史回测，比较 <code>Naive (Last Value)</code> 和 <code>AutoARIMA</code>；再用 2026 年早期高波动时期做 held-out evaluation。它的目的不是训练 Agent，而是建立 stateless baseline，给 Notebook 5/6 的 adaptive agent 作为对照。
+  </div>
+
+  <h2 id="terms">2. 必懂词汇</h2>
+  <table>
+    <thead>
+      <tr><th>英文</th><th>中文理解</th><th>在这个 notebook 里的意思</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>backtest</code></td><td>历史回测</td><td>站在过去的每个 origin，只用当时可见数据做预测，再和后来真实值评分。</td></tr>
+      <tr><td><code>eval</code> / <code>evaluation</code></td><td>评估</td><td>这里指 2026 年保留期/未用于选择的测试时期。</td></tr>
+      <tr><td><code>held-out</code></td><td>留出来不用来挑模型的数据</td><td>2026 eval 不用于根据 2025 表现做选择，主要看模型跨时期是否稳健。</td></tr>
+      <tr><td><code>stateless</code></td><td>无长期记忆/不学习</td><td>每次预测都按固定方法运行，不会从上一轮错误中更新策略。</td></tr>
+      <tr><td><code>baseline</code></td><td>基线模型</td><td>作为比较地板或参照的模型。</td></tr>
+      <tr><td><code>Naive Last Value</code></td><td>最后值预测</td><td>最简单方法：未来价格就等于最后一次看到的价格。</td></tr>
+      <tr><td><code>AutoARIMA</code></td><td>自动 ARIMA 时间序列模型</td><td>Notebook 当前主统计方法，会从历史价格里找局部自相关结构。</td></tr>
+      <tr><td><code>origin</code></td><td>预测出发日</td><td>每一个“站在这天做预测”的日期。</td></tr>
+      <tr><td><code>stride</code></td><td>步长</td><td>每隔多少个频率单位取一个 origin；这里 stride=5，约等于每周一次。</td></tr>
+      <tr><td><code>warmup</code></td><td>预热数据量</td><td>模型开始预测前至少要有多少历史观测。这里是 250 个交易日。</td></tr>
+      <tr><td><code>CRPS</code></td><td>连续概率预测评分</td><td>同时评价预测区间是否准、是否合理。越低越好。</td></tr>
+      <tr><td><code>MAE</code></td><td>平均绝对误差</td><td>点预测平均差真实值多少。越低越好。</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="workflow">3. 总流程：从“演示”变成“系统考试”</h2>
+  <div class="flow">
+    <span><b>1</b> 加载 WTI 数据</span>
+    <span><b>2</b> 读取 YAML 评估规则</span>
+    <span><b>3</b> 定义 baseline predictors</span>
+    <span><b>4</b> 跑 2025 weekly backtest</span>
+    <span><b>5</b> 算 CRPS / MAE</span>
+    <span><b>6</b> 保存结果给 Notebook 5/6</span>
+    <span><b>7</b> 跑 2026 held-out eval</span>
+    <span><b>8</b> 输出 stateless baseline scorecard</span>
+  </div>
+
+  <p>前三个 notebook 更像“展示某个方法怎么想”。Notebook 4 更像“统一考试平台”。同一个 <code>Predictor</code> 接口、同一个 <code>DataService</code>、同一个 YAML spec、同一套评分函数，把模型放在同一个规则下比较。</p>
+
+  <h2 id="setup">4. Cell 1-2: 设置和 spec loading</h2>
+  <p>开头导入核心工具：</p>
+  <pre><code>from aieng.forecasting.evaluation import (
+    MultiTargetBacktestSpec,
+    cached_multi_backtest,
+    describe_spec,
+)</code></pre>
+
+  <table>
+    <thead>
+      <tr><th>对象/函数</th><th>作用</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>MultiTargetBacktestSpec</code></td><td>从 YAML 里读出“要预测什么、在哪些日期预测、间隔多远、需要多少历史数据”。</td></tr>
+      <tr><td><code>cached_multi_backtest</code></td><td>跑回测，如果结果已经缓存就直接读取，避免重复计算。</td></tr>
+      <tr><td><code>describe_spec</code></td><td>把 spec 打印成人能读懂的说明。</td></tr>
+    </tbody>
+  </table>
+
+  <p>一个重要开关是：</p>
+  <pre><code>SMOKE_TEST = True</code></pre>
+  <p>如果是 <code>True</code>，notebook 用很小的 smoke spec，只跑少量 origin，适合本地快速测试。完整模式会跑更多 origin，慢很多。</p>
+
+  <div class="box warn">
+    <strong>小白提醒：</strong>你看到的结果取决于 <code>SMOKE_TEST</code>。如果它是 <code>True</code>，那不是完整 2025/2026 评估，只是确认流程能跑通的小测试。
+  </div>
+
+  <h2 id="specs">5. YAML spec 是什么？</h2>
+  <p>这个 notebook 读取两份主要 YAML 规格文件：</p>
+  <div class="cards">
+    <div class="card">
+      <strong><code>energy_oil_backtest.yaml</code></strong>
+      2025 weekly rolling backtest。从 <code>2025-01-06</code> 到 <code>2025-12-22</code>，每 5 个 business days 一个 origin，约 51 个 weekly origins。
+    </div>
+    <div class="card">
+      <strong><code>energy_oil_eval.yaml</code></strong>
+      2026 held-out evaluation。从 <code>2026-02-02</code> 到 <code>2026-03-23</code>，覆盖早期 2026 geopolitical price shock period，约 8 个 weekly origins。
+    </div>
+  </div>
+
+  <p>这两份 spec 都预测同一件事：</p>
+  <pre><code>task_id: wti_oil_price_forecast
+target_series_id: wti_crude_oil_price
+horizons: [5, 10, 21]
+frequency: B
+warmup: 250</code></pre>
+
+  <p>翻译成人话就是：预测 WTI 原油价格，在未来 5、10、21 个交易日的价格；每次预测前至少要有约 1 年交易日历史。</p>
+
+  <h2 id="predictors">6. Cell 3-4: 当前真正启用的两个 baseline</h2>
+  <p>Notebook 注释里保留了 Prophet、LLMP、News Agent 的可选比较，但当前真正启用的是：</p>
+  <pre><code>PREDICTORS = {
+    "Naive (Last Value)": LastValuePredictor(),
+    "AutoARIMA": DartsAutoARIMAPredictor(),
+}</code></pre>
+
+  <table>
+    <thead>
+      <tr><th>Predictor</th><th>小白理解</th><th>角色</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>Naive (Last Value)</code></td><td>未来价格等于现在最后一个价格。</td><td>最低地板。如果复杂模型连它都打不过，就很尴尬。</td></tr>
+      <tr><td><code>AutoARIMA</code></td><td>自动挑 ARIMA 结构的时间序列模型。</td><td>本 notebook 的主要统计 baseline，也是 Notebook 5 adaptive agent 学习时的重要参照。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box">
+    <strong>为什么暂时不把 Agent 作为主角？</strong>因为 Notebook 4 当前目标是把 stateless baseline 评估清楚，尤其是 AutoARIMA 在稳定时期和冲击时期的表现。Agent 的训练和对比主要放到后面的 Notebook 5/6。
+  </div>
+
+  <h2 id="backtest">7. Cell 5-6: 跑 2025 Historical Backtest</h2>
+  <pre><code>backtest_results = {}
+for name, predictor in PREDICTORS.items():
+    backtest_results[name] = cached_multi_backtest(
+        predictor,
+        backtest_spec,
+        data_service,
+    )</code></pre>
+
+  <p>这段代码对每个 predictor 做同样的事：</p>
+  <ol>
+    <li>从 YAML spec 生成一批 origin。</li>
+    <li>每个 origin 创建一个 <code>ForecastContext</code>，只包含当时可见数据。</li>
+    <li>调用 <code>predictor.predict(task, context)</code>。</li>
+    <li>等真实值可解析后，把预测和真实值比较。</li>
+    <li>保存 <code>BacktestResult</code>。</li>
+  </ol>
+
+  <p><code>cached_multi_backtest</code> 的作用是“有缓存就读缓存，没有就跑”。缓存路径在 <code>data/predictions/</code> 下，按 <code>spec_id</code>、<code>predictor_id</code>、<code>task_id</code> 组织。</p>
+
+  <h2 id="metrics">8. Cell 7-8: Performance Characterisation</h2>
+  <p>Notebook 使用 <code>score_backtest_results()</code> 汇总每个模型的表现：</p>
+  <pre><code>scores = score_backtest_results(results, data_service)</code></pre>
+
+  <p>它主要输出：</p>
+  <table>
+    <thead>
+      <tr><th>指标</th><th>意思</th><th>越低/越高</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>Mean CRPS</code></td><td>连续概率预测评分，同时考虑预测中心和区间校准。</td><td>越低越好。</td></tr>
+      <tr><td><code>MAE h=21d</code></td><td>21 个交易日 horizon 的点预测平均绝对误差。</td><td>越低越好。</td></tr>
+      <tr><td><code>80% CI Coverage</code></td><td>真实值落入 80% 预测区间的比例。</td><td>接近 80% 更理想，不是越高越好。</td></tr>
+    </tbody>
+  </table>
+
+  <h3>CRPS 怎么理解？</h3>
+  <p><strong>CRPS</strong> 可以理解为“概率版 MAE”。MAE 只看一个点预测和真实值差多少；CRPS 会看整个预测分布和真实值是否匹配。</p>
+  <ul>
+    <li>如果区间又准又不过分宽，CRPS 会低。</li>
+    <li>如果中心预测错很多，CRPS 会高。</li>
+    <li>如果区间太窄、真实值经常跑出去，CRPS 也会变差。</li>
+  </ul>
+
+  <p>Notebook 还打印 AutoARIMA 相对 Naive 的 CRPS improvement。小白读法是：AutoARIMA 比“未来等于现在”这个笨方法到底好多少。</p>
+
+  <h2 id="save-backtest">9. Cell 9: 保存 backtest 结果给 Notebook 5/6</h2>
+  <pre><code>_CURRICULUM_DIR = Path("adaptive_agent/curriculum")
+(_CURRICULUM_DIR / f"backtest_{_name}.json").write_text(...)</code></pre>
+
+  <p>这一步很重要：Notebook 4 不只是打印分数，它把 baseline 的 backtest 结果保存到：</p>
+  <pre><code>implementations/energy_oil_forecasting/adaptive_agent/curriculum/</code></pre>
+
+  <p>后面的 adaptive agent 会读取这些材料，学习 baseline 在哪些 regime、哪些 horizon、哪些波动环境下表现不好。</p>
+
+  <div class="box good">
+    <strong>小白类比：</strong>Notebook 4 像给 AutoARIMA 和 Naive 批改考试卷；Notebook 5 会把这些批改记录拿给 adaptive agent 学习；Notebook 6 再考 adaptive agent 是否真的进步。
+  </div>
+
+  <h2 id="eval">10. Cell 10-12: 2026 Held-Out Evaluation</h2>
+  <p>接下来 notebook 跑 2026 evaluation：</p>
+  <pre><code>for name, predictor in PREDICTORS.items():
+    eval_results[name] = cached_multi_backtest(
+        predictor,
+        eval_spec,
+        data_service,
+    )</code></pre>
+
+  <p>虽然函数名仍然叫 <code>cached_multi_backtest</code>，但传进去的是 <code>eval_spec</code>，也就是 2026 早期高波动时期。这个时期不用于 2025 baseline characterisation，而是作为 held-out test。</p>
+
+  <table>
+    <thead>
+      <tr><th>阶段</th><th>日期范围</th><th>用途</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>2025 Backtest</td><td>2025-01-06 到 2025-12-22</td><td>看 baseline 在历史时期表现，作为训练/分析材料。</td></tr>
+      <tr><td>2026 Eval</td><td>2026-02-02 到 2026-03-23</td><td>看 stateless baseline 在冲击时期的外推稳健性。</td></tr>
+    </tbody>
+  </table>
+
+  <p>Cell 12 又把 2026 eval 结果保存成：</p>
+  <pre><code>eval_Naive (Last Value).json
+eval_AutoARIMA.json</code></pre>
+  <p>这些文件会被 Notebook 6 用来和 adaptive agent 做对比。</p>
+
+  <h2 id="scorecard">11. Cell 13-14: 2026 Scorecard</h2>
+  <p>Scorecard 是最终表格，列出两个 stateless baseline 在 2026 eval period 的表现：</p>
+  <table>
+    <thead>
+      <tr><th>列</th><th>意思</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>Mean CRPS (2026)</code></td><td>2026 所有预测的平均 CRPS。</td></tr>
+      <tr><td><code>MAE h=21d (2026)</code></td><td>2026 里 21 个交易日预测的平均绝对误差。</td></tr>
+      <tr><td><code>80% CI Coverage</code></td><td>真实价格落在 80% 区间中的比例。</td></tr>
+    </tbody>
+  </table>
+
+  <p>这张表的意义是：它不是最终冠军榜，而是 <strong>stateless baseline scorecard</strong>。Notebook 6 里的 adaptive agent 必须和这张表比较，证明训练确实带来了价值。</p>
+
+  <h2 id="stateless">12. Stateless 是什么意思？</h2>
+  <p><strong>Stateless</strong> 字面意思是“没有状态”。在这里是说模型不会长期记住自己的错误，也不会更新策略。</p>
+
+  <table>
+    <thead>
+      <tr><th>能力</th><th>Stateless baseline</th><th>Adaptive agent</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>看历史价格</td><td>可以</td><td>可以</td></tr>
+      <tr><td>每次预测后总结错误</td><td>不可以</td><td>可以设计为可以</td></tr>
+      <tr><td>根据 regime 调整策略</td><td>有限或没有</td><td>目标就是学习这个</td></tr>
+      <tr><td>读取训练观察并改变预测方法</td><td>不可以</td><td>Notebook 5/6 要测试这个</td></tr>
+    </tbody>
+  </table>
+
+  <p>Notebook 最后的核心观点是：AutoARIMA 是一个干净、固定、可复现的 baseline；但它没有新闻上下文、没有错误反馈、没有策略演化。因此它在结构性冲击下可能系统性失败，而这些失败模式正是 adaptive agent 可以学习的内容。</p>
+
+  <h2 id="takeaways">13. 最后 takeaway</h2>
+  <ol>
+    <li><strong>Notebook 4 是系统评估，不是单点演示。</strong>它在多个 origin 上重复预测和评分。</li>
+    <li><strong>当前真正启用的模型是 Naive 和 AutoARIMA。</strong>其他 Prophet/LLMP/Agent 是可选注释，不是当前主线。</li>
+    <li><strong>2025 backtest 用来理解 baseline 表现。</strong>它告诉我们 AutoARIMA 比 Naive 好在哪里、差在哪里。</li>
+    <li><strong>2026 eval 是 held-out 冲击期。</strong>它测试 stateless baseline 在地缘政治冲击下是否稳健。</li>
+    <li><strong>结果会保存给 Notebook 5/6。</strong>后续 adaptive agent 要学习这些结果，并在 2026 eval 上证明改进。</li>
+  </ol>
+
+  <h2 id="run">14. 运行提醒</h2>
+  <table>
+    <thead>
+      <tr><th>问题</th><th>解释</th><th>建议</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>为什么我跑得很快？</td><td>可能 <code>SMOKE_TEST=True</code> 或结果已经缓存。</td><td>确认标题输出里是 SMOKE MODE 还是 FULL MODE。</td></tr>
+      <tr><td>为什么完整模式慢？</td><td>AutoARIMA 每个 origin 都可能重新拟合。</td><td>第一次慢正常；缓存后会快。</td></tr>
+      <tr><td>为什么不用 Agent？</td><td>Notebook 当前主线是 stateless baseline for adaptive training。</td><td>Agent 训练/比较在 Notebook 5/6。</td></tr>
+      <tr><td>为什么叫 protected arena？</td><td>意思是 2026 是独立测试期，不应该用来挑 2025 模型。</td><td>不要拿 2026 分数反过来调 2025 选择。</td></tr>
+      <tr><td>score 越低越好吗？</td><td>CRPS 和 MAE 都是误差。</td><td>是，越低越好；coverage 要看是否接近目标覆盖率。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box good">
+    <strong>最该记住的一句话：</strong>Notebook 4 的作用是给后续 adaptive agent 建一把“尺子”：先公平测量 stateless baseline，再让会学习的 agent 来挑战这把尺子。
+  </div>
+
+  <p class="small">下一步：<code>05_adaptive_agent_training.ipynb</code> 会让 agent 研究这些 baseline 结果并写出学习到的策略；<code>06_protected_eval.ipynb</code> 会检查训练后的 agent 是否真的更好。</p>
+</article></main>
+</body>
+</html>

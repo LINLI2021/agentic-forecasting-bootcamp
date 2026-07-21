@@ -1,4 +1,4 @@
-"""Build the telecom antenna-tilt dataset review meeting deck."""
+﻿"""Build the telecom antenna-tilt dataset review meeting deck."""
 
 from __future__ import annotations
 
@@ -221,7 +221,7 @@ def make_deck() -> tuple[Presentation, list[tuple[str, str]]]:  # noqa: PLR0915
     )
     add_text(
         slide,
-        "Samsung LTE/NR | Tilt-only | 24 hourly leads",
+        "Samsung LTE/NR | Tilt-only | 7 daily leads",
         0.72,
         3.08,
         7.2,
@@ -231,7 +231,7 @@ def make_deck() -> tuple[Presentation, list[tuple[str, str]]]:  # noqa: PLR0915
         bold=True,
     )
     timeline_y = 4.45
-    stages = [("History", PURPLE), ("Forecast", TEAL), ("Tilt activation", AMBER), ("24h ground truth", GREEN)]
+    stages = [("History", PURPLE), ("Forecast", TEAL), ("Tilt activation", AMBER), ("7-day ground truth", GREEN)]
     for index, (label, color) in enumerate(stages):
         x = 0.82 + index * 2.85
         circle = slide.shapes.add_shape(MSO_SHAPE.OVAL, Inches(x), Inches(timeline_y), Inches(0.34), Inches(0.34))
@@ -310,7 +310,7 @@ def make_deck() -> tuple[Presentation, list[tuple[str, str]]]:  # noqa: PLR0915
     add_panel(slide, 0.62, 1.98, 12.05, 1.0, fill=PURPLE_LIGHT, line=PURPLE)
     add_text(
         slide,
-        "Before a planned antenna tilt change, forecast the affected cell's KPI for hours 1-24 after actual activation.",
+        "Before a planned antenna tilt change, forecast the affected cell's daily KPI values for days 1-7 after actual activation.",
         0.94,
         2.25,
         11.4,
@@ -325,7 +325,7 @@ def make_deck() -> tuple[Presentation, list[tuple[str, str]]]:  # noqa: PLR0915
         ("KPI history", "8-12+ weeks", PURPLE),
         ("Prediction issued", "information cutoff", TEAL),
         ("Tilt activated", "actual activation", AMBER),
-        ("Observed KPI", "lead hours 1-24", GREEN),
+        ("Observed KPI", "lead days 1-7", GREEN),
     ]
     for i, (heading, sub, color) in enumerate(labels):
         x = 0.72 + i * 3.06
@@ -476,7 +476,7 @@ def make_deck() -> tuple[Presentation, list[tuple[str, str]]]:  # noqa: PLR0915
     add_text(slide, "Required join path", 0.9, 5.88, 1.62, 0.25, size=13, color=PURPLE, bold=True)
     add_text(
         slide,
-        "change_id → affected cell/sector → hourly KPI series → post-activation ground truth",
+        "change_id → affected cell/sector → daily aggregated KPI series → post-activation ground truth",
         2.42,
         5.83,
         9.68,
